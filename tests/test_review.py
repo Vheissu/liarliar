@@ -12,6 +12,7 @@ def test_unsupported_model_url_does_not_count_as_evidence():
     sources = source_index([call])
     rows = [{"start": 1, "end": 2, "text": "Example"}]
     claim = Check(
+        words="Example",
         first_segment=0,
         last_segment=0,
         claim="Example.",
@@ -23,6 +24,9 @@ def test_unsupported_model_url_does_not_count_as_evidence():
     claim.sources = ["javascript:alert(1)", url + "-fake"]
     result = verified_checks([claim], sources, rows)[0]
     assert result["finding"] == "unresolved" and not result["sources"]
+    claim.words = "A different sentence"
+    assert not verified_checks([claim], sources, rows)
+    claim.words = "Example"
     claim.last_segment = 17
     assert not verified_checks([claim], sources, rows)
 

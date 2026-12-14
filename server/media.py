@@ -209,3 +209,22 @@ def prepare(folder, source):
         "width": video["width"],
         "height": video["height"],
     }
+
+
+def poster(folder: Path, start: float) -> bool:
+    try:
+        ffmpeg(
+            "-ss",
+            start,
+            "-i",
+            folder / "video.mp4",
+            "-an",
+            "-frames:v",
+            "1",
+            "-q:v",
+            "3",
+            folder / "poster.jpg",
+        )
+    except MediaError:
+        return False
+    return (folder / "poster.jpg").is_file()

@@ -184,7 +184,14 @@ async def delete(job: str):
 async def asset(job: str, asset: str):
     folder = location(job)
     if (
-        asset not in {"report.json", "signals.json", "landmarks.bin", "video.mp4"}
+        asset
+        not in {
+            "report.json",
+            "signals.json",
+            "landmarks.bin",
+            "video.mp4",
+            "poster.jpg",
+        }
         or not (folder / asset).is_file()
     ):
         raise HTTPException(404, "File not found.")

@@ -1,0 +1,75 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from server import app as api
+
+LOCAL = {"X-Liar-Liar": "1"}
+
+
+@pytest.fixture
+def browser(monkeypatch, tmp_path):
+    monkeypatch.setattr(api, "JOBS", tmp_path / "jobs")
+    monkeypatch.setattr(api, "running", {})
+    monkeypatch.setattr(api, "launch", lambda *_: None)
+    with TestClient(api.app) as client:
+        yield client
+
+
+def test_input_validation(browser):
+    assert (
+        browser.post(
+            "/api/analyses", data={"url": "https://youtu.be/oXqDllZfe5g"}
+        ).status_code
+        == 403
+    )
+    assert (
+        browser.post(
+            "/api/analyses",
+            headers=LOCAL,
+            data={"url": "https://invalid.example/watch?v=oXqDllZfe5g"},
+        ).status_code
+        == 400
+    )
+    assert browser.get("/api/history").json()["jobs"] == []
+
+
+def test_video_job_and_removal(browser):
+    result = browser.post(
+        "/api/analyses", headers=LOCAL, data={"url": "https://youtu.be/oXqDllZfe5g?t=5"}
+    )
+    assert result.status_code == 202
+    job = result.json()
+    assert job["videoId"] == "oXqDllZfe5g"
+    assert browser.get("/api/history").json()["jobs"] == [job]
+    path = "/api/analyses/" + job["id"]
+    assert browser.get(path + "/meta.json").status_code == 404
+    assert browser.delete(path, headers=LOCAL).status_code == 200
+    assert browser.get("/api/history").json()["jobs"] == []
+
+
+def test_upload_is_private(browser):
+    response = browser.post(
+        "/api/analyses",
+        headers=LOCAL,
+        files={"video": ("../../test.mp4", b"bytes", "video/mp4")},
+    )
+    assert response.status_code == 202
+    job = response.json()
+    assert (api.JOBS / job["id"] / "input.upload").read_bytes() == b"bytes"
+    assert (
+        browser.get("/api/analyses/" + job["id"] + "/input.upload").status_code == 404
+    )
+
+
+def test_example_playback(browser):
+    prefix = "/api/analyses/sample/"
+    response = browser.get(prefix + "video.mp4", headers={"Range": "bytes=0-15"})
+    assert response.status_code == 206 and len(response.content) == 16
+    assert browser.get(prefix + "worker.log").status_code == 404
+    assert browser.delete(prefix[:-1], headers=LOCAL).status_code == 400
+    data = browser.get(prefix + "signals.json").json()
+    assert (
+        len(browser.get(prefix + "landmarks.bin").content)
+        == len(data["frames"]) * len(data["points"]) * 4
+    )
+    assert all(b[0] > a[0] for a, b in zip(data["frames"], data["frames"][1:]))

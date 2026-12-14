@@ -1,149 +1,319 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Activity, AlertCircle, CircleHelp, Clipboard, FileVideo, History as HistoryIcon, ScanLine, Upload, X } from 'lucide-react'
+import {
+  Activity,
+  AlertCircle,
+  CircleHelp,
+  Clipboard,
+  FileVideo,
+  History as HistoryIcon,
+  ScanLine,
+  Upload,
+  X,
+} from 'lucide-react'
 import { fetchData, loadAnalysis, type Analysis, type HistoryData, type Job } from './model'
 import { Dialog, Guide, History, RiskDetails } from './Dialogs'
 import { Player } from './Player'
 import './style.css'
 
 type Sheet = 'History' | 'How it works' | 'Claim risk'
-const headers = {'X-Liar-Liar':'1'}
-function YouTube(){
-  return <svg width="25" height="19" viewBox="0 0 28 20" fill="none" aria-hidden>
-    <path d="M27.4 3.1A3.6 3.6 0 0 0 25 .65C22.7 0 14 0 14 0S5.3 0 3 .65A3.6 3.6 0 0 0 .6 3C0 5.3 0 10 0 10s0 4.7.6 7A3.6 3.6 0 0 0 3 19.35C5.3 20 14 20 14 20s8.7 0 11-.65a3.6 3.6 0 0 0 2.4-2.4C28 14.7 28 10 28 10s0-4.7-.6-6.9Z" fill="#FF323C"/>
-    <path fill="#fff" d="M11.2 5.6 18.6 10l-7.4 4.4z"/>
-  </svg>
+const headers = { 'X-Liar-Liar': '1' }
+function YouTube() {
+  return (
+    <svg width="25" height="19" viewBox="0 0 28 20" fill="none" aria-hidden>
+      <path
+        d="M27.4 3.1A3.6 3.6 0 0 0 25 .65C22.7 0 14 0 14 0S5.3 0 3 .65A3.6 3.6 0 0 0 .6 3C0 5.3 0 10 0 10s0 4.7.6 7A3.6 3.6 0 0 0 3 19.35C5.3 20 14 20 14 20s8.7 0 11-.65a3.6 3.6 0 0 0 2.4-2.4C28 14.7 28 10 28 10s0-4.7-.6-6.9Z"
+        fill="#FF323C"
+      />
+      <path fill="#fff" d="M11.2 5.6 18.6 10l-7.4 4.4z" />
+    </svg>
+  )
 }
 
-function App(){
-  const [url,setURL] = useState('')
-  const [file,setFile] = useState<File|null>(null)
-  const [history,setHistory] = useState<HistoryData|null>(null)
-  const [id,setId] = useState('')
-  const [analysis,setAnalysis] = useState<Analysis|null>(null)
-  const [error,setError] = useState('')
-  const [sheet,setSheet] = useState<Sheet|null>(null)
-  const [busy,setBusy] = useState(false)
-  const [tracking,setTracking] = useState('')
+function App() {
+  const [url, setURL] = useState('')
+  const [file, setFile] = useState<File | null>(null)
+  const [history, setHistory] = useState<HistoryData | null>(null)
+  const [id, setId] = useState('')
+  const [analysis, setAnalysis] = useState<Analysis | null>(null)
+  const [error, setError] = useState('')
+  const [sheet, setSheet] = useState<Sheet | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [tracking, setTracking] = useState('')
   const input = useRef<HTMLInputElement>(null)
   const picker = useRef<HTMLInputElement>(null)
-  const job = history?.jobs.find(j=>j.id===tracking)
-  const refresh = useCallback(async()=>{
+  const job = history?.jobs.find((j) => j.id === tracking)
+  const refresh = useCallback(async () => {
     const h = await fetchData<HistoryData>('/api/history')
     setHistory(h)
     return h
-  },[])
+  }, [])
 
-  useEffect(()=>{
-    refresh().then(h=>{
-      const last = h.jobs.find(j=>j.state==='ready')
-      const ongoing = h.jobs.find(j=>j.state==='working')
-      if (ongoing) setTracking(ongoing.id)
-      setId(last?.id || 'sample')
-    }).catch(()=>setError('The local analysis server is unavailable.'))
-  },[refresh])
+  useEffect(() => {
+    refresh()
+      .then((h) => {
+        const requested = new URLSearchParams(location.search).get('v')
+        const last =
+          h.jobs.find((j) => j.state === 'ready' && j.videoId === requested) ??
+          h.jobs.find((j) => j.state === 'ready')
+        const ongoing = h.jobs.find((j) => j.state === 'working')
+        if (ongoing) setTracking(ongoing.id)
+        setId(last?.id || 'sample')
+      })
+      .catch(() => setError('The local analysis server is unavailable.'))
+  }, [refresh])
 
-  useEffect(()=>{
-    if(!id) return
+  useEffect(() => {
+    if (!id) return
     const controller = new AbortController()
-    loadAnalysis(id, controller.signal).then(setAnalysis).catch(e=>{
-      if (!controller.signal.aborted) setError(e.message)
-    })
-    return ()=>controller.abort()
-  },[id])
+    loadAnalysis(id, controller.signal)
+      .then(setAnalysis)
+      .catch((e) => {
+        if (!controller.signal.aborted) setError(e.message)
+      })
+    return () => controller.abort()
+  }, [id])
 
-  useEffect(()=>{
+  useEffect(() => {
     if (!tracking) return
-    let stopped = false, timer:number
-    async function poll(){
+    let stopped = false,
+      timer: number
+    async function poll() {
       try {
         const h = await refresh()
-        if(stopped) return
-        const item = h.jobs.find(j=>j.id===tracking)
-        if(item?.state==='working') {timer=window.setTimeout(poll,1500); return}
-        if(item?.state==='ready') {
-          setId(item.id);setError('');setURL('');setFile(null)
+        if (stopped) return
+        const item = h.jobs.find((j) => j.id === tracking)
+        if (item?.state === 'working') {
+          timer = window.setTimeout(poll, 1500)
+          return
         }
-        if(item?.state==='error')setError(item.stage)
+        if (item?.state === 'ready') {
+          setId(item.id)
+          setError('')
+          setURL('')
+          setFile(null)
+        }
+        if (item?.state === 'error') setError(item.stage)
         setTracking('')
       } catch {
-        if(!stopped) timer=window.setTimeout(poll,3500)
+        if (!stopped) timer = window.setTimeout(poll, 3500)
       }
     }
     void poll()
-    return ()=>{stopped=true;clearTimeout(timer)}
-  },[tracking,refresh])
+    return () => {
+      stopped = true
+      clearTimeout(timer)
+    }
+  }, [tracking, refresh])
 
-  async function submit(e:FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault()
     if (busy || tracking) return
     if (!url.trim() && !file) {
-      input.current?.focus(); setError('Paste a YouTube link or upload a video.'); return
+      input.current?.focus()
+      setError('Paste a YouTube link or upload a video.')
+      return
     }
     const body = new FormData()
-    if(file) body.set('video',file)
-    else body.set('url',url.trim())
+    if (file) body.set('video', file)
+    else body.set('url', url.trim())
     setError('')
     setBusy(true)
     try {
-      const created = await fetchData<Job>('/api/analyses',{method:'POST',headers,body})
+      const created = await fetchData<Job>('/api/analyses', { method: 'POST', headers, body })
       setTracking(created.id)
-    } catch(e){setError((e as Error).message)}
-    finally{setBusy(false)}
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
   }
 
-  async function remove(key:string) {
-    try{
-      await fetchData('/api/analyses/'+key,{method:'DELETE',headers})
-      if(key===tracking)setTracking('')
+  async function remove(key: string) {
+    try {
+      await fetchData('/api/analyses/' + key, { method: 'DELETE', headers })
+      if (key === tracking) setTracking('')
       const h = await refresh()
-      if(id===key)setId(h.jobs.find(item=>item.state==='ready')?.id || 'sample')
-    } catch(e){setSheet(null);setError((e as Error).message)}
+      if (id === key) setId(h.jobs.find((item) => item.state === 'ready')?.id || 'sample')
+    } catch (e) {
+      setSheet(null)
+      setError((e as Error).message)
+    }
   }
 
   async function paste() {
-    try{
+    try {
       const text = await navigator.clipboard.readText()
-      if(text) {setURL(text.trim());setError('')}
-      else setError('The clipboard is empty.')
-    } catch{setError('Use your keyboard to paste the link.')}
+      if (text) {
+        setURL(text.trim())
+        setError('')
+      } else setError('The clipboard is empty.')
+    } catch {
+      setError('Use your keyboard to paste the link.')
+    }
     input.current?.focus()
   }
   const running = !!tracking || busy
-  return <>
-    <header><div className="wrap bar">
-      <div className="brand"><img src="/flame.svg" alt=""/>Liar Liar</div>
-      <nav>
-        {history && <span className="model" title={history.hasKey?'OpenAI API key configured':'Set OPENAI_API_KEY to enable Astra'}><i className={history.hasKey?'online':''}/>{history.hasKey?'GPT-6.3 Astra':'Local only'}</span>}
-        <button aria-label="History" onClick={()=>setSheet('History')}><HistoryIcon size={18}/><span>History</span></button>
-        <button aria-label="How it works" onClick={()=>setSheet('How it works')}><CircleHelp size={18}/><span>How it works</span></button>
-      </nav>
-    </div></header>
-    <div className="wrap">
-      <form className="ingest" onSubmit={submit}>
-        <div className="input-line">
-          {file ? <FileVideo size={22}/>:<YouTube/>}
-          <input ref={input} value={file?.name || url} readOnly={!!file} onChange={e=>{setURL(e.target.value);setError('')}} aria-label="YouTube link" spellCheck={false} placeholder="Paste a YouTube link" disabled={running}/>
-          {file||url ? <button type="button" aria-label="Clear video" disabled={running} onClick={()=>{setFile(null);setURL('');setError('')}}><X size={18}/></button>:
-            <button type="button" aria-label="Paste link" disabled={running} onClick={paste}><Clipboard size={16}/><span>Paste</span></button>}
-          <button className="upload" type="button" disabled={running} onClick={()=>picker.current?.click()} aria-label="Upload video" title="Upload a video"><Upload size={17}/><span>Upload</span></button>
-          <input ref={picker} type="file" accept="video/*,.mkv" hidden onChange={e=>{const video = e.target.files?.[0]; if(video){setFile(video);setURL('');setError('')}e.target.value=''}}/>
+  return (
+    <>
+      <header>
+        <div className="wrap bar">
+          <div className="brand">
+            <img src="/flame.svg" alt="" />
+            Liar Liar
+          </div>
+          <nav>
+            {history && (
+              <span
+                className="model"
+                title={history.hasKey ? 'OpenAI API key configured' : 'Set OPENAI_API_KEY to enable Astra'}
+              >
+                <i className={history.hasKey ? 'online' : ''} />
+                {history.hasKey ? 'GPT-6.3 Astra' : 'Local only'}
+              </span>
+            )}
+            <button aria-label="History" onClick={() => setSheet('History')}>
+              <HistoryIcon size={18} />
+              <span>History</span>
+            </button>
+            <button aria-label="How it works" onClick={() => setSheet('How it works')}>
+              <CircleHelp size={18} />
+              <span>How it works</span>
+            </button>
+          </nav>
         </div>
-        <button className="analyse" type="submit" disabled={running}><ScanLine size={20}/>{running ? 'Analysing…' : <>Analyse<span> video</span></>}</button>
-      </form>
-      {error && <div className="warning" role="alert"><AlertCircle size={17}/>{error}<button aria-label="Dismiss" onClick={()=>setError('')}><X size={16}/></button></div>}
-      {running && <div className="progress" role="status">
-        <Activity size={19}/><div><strong>{job?.stage || (file?'Uploading video':'Starting analysis')}</strong><progress value={job?.progress} max={100}/></div>
-        {job && <><span>{Math.floor(job.progress)}%</span><button onClick={()=>void remove(job.id)}>Cancel</button></>}
-      </div>}
-      {analysis ? <Player key={analysis.report.id} data={analysis} explain={()=>setSheet('Claim risk')}/>:
-        !error && <div role="status" className="loading"><Activity size={32}/>Loading analysis</div>}
-    </div>
-    {sheet && <Dialog title={sheet} close={()=>setSheet(null)}>
-      {sheet==='History'? <History jobs={history?.jobs || []} active={id} remove={remove} open={key=>{setId(key);setSheet(null);setError('')}}/>:
-        sheet==='Claim risk' && analysis?<RiskDetails report={analysis.report}/>:<Guide/>}
-    </Dialog>}
-  </>
+      </header>
+      <div className="wrap">
+        <form className="ingest" onSubmit={submit}>
+          <div className="input-line">
+            {file ? <FileVideo size={22} /> : <YouTube />}
+            <input
+              ref={input}
+              value={file?.name || url}
+              readOnly={!!file}
+              onChange={(e) => {
+                setURL(e.target.value)
+                setError('')
+              }}
+              aria-label="YouTube link"
+              spellCheck={false}
+              placeholder="Paste a YouTube link"
+              disabled={running}
+            />
+            {file || url ? (
+              <button
+                type="button"
+                aria-label="Clear video"
+                disabled={running}
+                onClick={() => {
+                  setFile(null)
+                  setURL('')
+                  setError('')
+                }}
+              >
+                <X size={18} />
+              </button>
+            ) : (
+              <button type="button" aria-label="Paste link" disabled={running} onClick={paste}>
+                <Clipboard size={16} />
+                <span>Paste</span>
+              </button>
+            )}
+            <button
+              className="upload"
+              type="button"
+              disabled={running}
+              onClick={() => picker.current?.click()}
+              aria-label="Upload video"
+              title="Upload a video"
+            >
+              <Upload size={17} />
+              <span>Upload</span>
+            </button>
+            <input
+              ref={picker}
+              type="file"
+              accept="video/*,.mkv"
+              hidden
+              onChange={(e) => {
+                const video = e.target.files?.[0]
+                if (video) {
+                  setFile(video)
+                  setURL('')
+                  setError('')
+                }
+                e.target.value = ''
+              }}
+            />
+          </div>
+          <button className="analyse" type="submit" disabled={running}>
+            <ScanLine size={20} />
+            {running ? (
+              'Analysing…'
+            ) : (
+              <>
+                Analyse<span> video</span>
+              </>
+            )}
+          </button>
+        </form>
+        {error && (
+          <div className="warning" role="alert">
+            <AlertCircle size={17} />
+            {error}
+            <button aria-label="Dismiss" onClick={() => setError('')}>
+              <X size={16} />
+            </button>
+          </div>
+        )}
+        {running && (
+          <div className="progress" role="status">
+            <Activity size={19} />
+            <div>
+              <strong>{job?.stage || (file ? 'Uploading video' : 'Starting analysis')}</strong>
+              <progress value={job?.progress} max={100} />
+            </div>
+            {job && (
+              <>
+                <span>{Math.floor(job.progress)}%</span>
+                <button onClick={() => void remove(job.id)}>Cancel</button>
+              </>
+            )}
+          </div>
+        )}
+        {analysis ? (
+          <Player key={analysis.report.id} data={analysis} explain={() => setSheet('Claim risk')} />
+        ) : (
+          !error && (
+            <div role="status" className="loading">
+              <Activity size={32} />
+              Loading analysis
+            </div>
+          )
+        )}
+      </div>
+      {sheet && (
+        <Dialog title={sheet} close={() => setSheet(null)}>
+          {sheet === 'History' ? (
+            <History
+              jobs={history?.jobs || []}
+              active={id}
+              remove={remove}
+              open={(key) => {
+                setId(key)
+                setSheet(null)
+                setError('')
+              }}
+            />
+          ) : sheet === 'Claim risk' && analysis ? (
+            <RiskDetails report={analysis.report} />
+          ) : (
+            <Guide />
+          )}
+        </Dialog>
+      )}
+    </>
+  )
 }
 
-createRoot(document.getElementById('root')!).render(<App/>)
+createRoot(document.getElementById('root')!).render(<App />)

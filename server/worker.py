@@ -8,7 +8,7 @@ from threading import Lock
 
 from openai import APIStatusError, OpenAIError
 
-from .media import download, prepare
+from .media import download, poster, prepare
 from .review import changes, check_claims, describe
 from .settings import JOBS, MODEL, MediaError, save
 from .signals import measure
@@ -107,6 +107,7 @@ def analyse(folder: Path, meta: dict):
         stage="Complete",
         progress=100,
         startAt=visible,
+        poster=poster(folder, visible),
         model=MODEL if key else None,
     )
     save(
