@@ -18,6 +18,14 @@ Open [Liar Liar](http://127.0.0.1:8765). A new installation starts with a 32-sec
 
 If YouTube requires sign-in, upload a copy you have permission to use. The importer doesn’t read browser cookies.
 
+## Spot the tell
+
+Pick **Spot the tell** in the header. Watch a silent clip and guess which movement Liar Liar flagged. Click an answer or press **1**, **2** or **3**. The clip plays again at half speed and freezes on the tell. Switch between **Close-up** and **Full shot** on face replays.
+
+A game uses up to five different clips from the current person’s footage, or the full video if you haven’t set a focus. It skips camera cuts and competing gestures. The bundled sample has two rounds.
+
+Select a result to review the moment in the full video. For a rematch, choose **Challenge a friend** and pass the device over. Both players get the same clips and choices. The game runs locally using the saved analysis.
+
 ## Focus
 
 Enter one or more times after pasting a link or choosing a file. For a saved analysis, open **Focus** and enter times such as `01:55, 23:05.552`, or pause and select **Add current frame**. Seconds and hours are also accepted.

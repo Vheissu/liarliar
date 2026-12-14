@@ -109,3 +109,48 @@ export function tally(rounds: Round[], guesses: Move[]) {
   }
   return { points, streak, longest }
 }
+
+// Fit one fixed crop around the whole movement. Following the landmark
+// frame by frame would hide a nod or a shake and magnify tracking jitter.
+export function replayZoom(
+  move: Move,
+  landmarks: Uint16Array,
+  points: number[],
+  first: number,
+  last: number,
+  sourceAspect: number,
+  viewportAspect: number,
+) {
+  if (['rhythm', 'shrug', 'touch'].includes(move)) return null
+  const ids =
+    move === 'lips'
+      ? [61, 291, 0, 17]
+      : move === 'nod' || move === 'shake'
+        ? [10, 152, 234, 454]
+        : [33, 263, 160, 153, 385, 373]
+  const positions = ids.map((id) => points.indexOf(id))
+  if (positions.includes(-1)) return null
+  const w = Math.min(1, sourceAspect / viewportAspect),
+    h = Math.min(1, viewportAspect / sourceAspect)
+  let left = 1,
+    right = 0,
+    top = 1,
+    bottom = 0
+  for (let i = first; i <= last; i++)
+    for (const position of positions) {
+      const at = 2 * (i * points.length + position)
+      if (!landmarks[at] || !landmarks[at + 1]) return null
+      const x = 0.5 + (landmarks[at] / 10000 - 0.5) * w
+      const y = 0.5 + (landmarks[at + 1] / 10000 - 0.5) * h
+      left = Math.min(left, x)
+      right = Math.max(right, x)
+      top = Math.min(top, y)
+      bottom = Math.max(bottom, y)
+    }
+  if (right <= left || bottom <= top) return null
+  const scale = Math.min(3.2, 0.7 / (right - left), 0.55 / (bottom - top))
+  if (scale < 1.12) return null
+  const offset = (middle: number, target: number) =>
+    Math.max(1 - scale, Math.min(0, target - scale * middle))
+  return { scale, x: offset((left + right) / 2, 0.5), y: offset((top + bottom) / 2, 0.46) }
+}

@@ -104,6 +104,12 @@ export function Guide() {
         Open <strong>Tells</strong> to find a gesture. Select its time to replay it, or{' '}
         <strong>Details</strong> to see what triggered it and the research behind it.
       </p>
+      <h3>Spot the tell</h3>
+      <p>
+        Watch a silent clip and pick the movement the scanner caught. Use keys 1–3 or tap an answer to see
+        the slow-motion replay. After the last round, choose <strong>Challenge a friend</strong> to play the
+        same clips on this device.
+      </p>
       <h3>Words and gestures</h3>
       <p>
         <strong>Mismatch</strong> marks an affirmative word with a head shake or a negative word with a nod.{' '}

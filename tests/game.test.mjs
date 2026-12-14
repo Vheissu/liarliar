@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { deal, gameClips, moves, tally } from '../src/game.ts'
+import { deal, gameClips, moves, replayZoom, tally } from '../src/game.ts'
 
 const frames = Array.from({ length: 1201 }, (_, i) => [i / 20])
 const runs = new Int32Array(frames.length).fill(1)
@@ -64,4 +64,26 @@ test('a miss breaks the current streak while keeping the longest run', () => {
   const rounds = ['nod', 'gaze', 'shrug', 'closure'].map((answer) => ({ answer }))
   assert.deepEqual(tally(rounds, []), { points: 0, streak: 0, longest: 0 })
   assert.deepEqual(tally(rounds, ['nod', 'gaze', 'lips', 'closure']), { points: 3, streak: 1, longest: 2 })
+})
+
+test('the replay crop fits the movement across frames, including letterboxed video', () => {
+  const points = [61, 291, 0, 17]
+  const xy = new Uint16Array([
+    2000, 3200, 2800, 3200, 2400, 3000, 2400, 3400, 5200, 3200, 6000, 3200, 5600, 3000, 5600, 3400,
+  ])
+  for (const [video, view] of [
+    [16 / 9, 16 / 9],
+    [9 / 16, 16 / 9],
+    [16 / 9, 2.2],
+  ]) {
+    const crop = replayZoom('lips', xy, points, 0, 1, video, view)
+    assert.ok(crop.scale > 1 && crop.scale <= 3.2)
+    for (const x of [0.2, 0.6]) {
+      const displayed = crop.scale * (0.5 + (x - 0.5) * Math.min(1, video / view)) + crop.x
+      assert.ok(displayed > 0 && displayed < 1)
+    }
+  }
+  for (const kind of ['shrug', 'touch', 'rhythm', 'gaze'])
+    assert.equal(replayZoom(kind, xy, points, 0, 1, 1, 1), null)
+  assert.equal(replayZoom('lips', new Uint16Array(16), points, 0, 1, 1, 1), null)
 })

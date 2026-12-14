@@ -13,7 +13,7 @@ import {
   Users,
 } from 'lucide-react'
 import { Dialog } from './Dialogs'
-import { deal, gameClips, moves, tally, type Move, type Round } from './game'
+import { deal, gameClips, moves, replayZoom, tally, type Move, type Round } from './game'
 import { atTime, timecode, urlFor, type Analysis } from './model'
 import type { Tell } from './tells'
 import './game.css'
@@ -39,7 +39,17 @@ const icons = {
 }
 
 // Keep the centre of the feature clear so the replay doesn't obscure the movement.
-function Target({ data, current, answer }: { data: Analysis; current: number; answer: Move }) {
+function Target({
+  data,
+  current,
+  answer,
+  scale,
+}: {
+  data: Analysis
+  current: number
+  answer: Move
+  scale: number
+}) {
   if (answer === 'shrug' || answer === 'rhythm') return null
   const {
     landmarks,
@@ -50,6 +60,7 @@ function Target({ data, current, answer }: { data: Analysis; current: number; an
     lips = answer === 'lips'
   const ids = eyes ? [33, 263, 160, 153, 385, 373] : lips ? [61, 291, 0, 17] : [10, 152, 234, 454]
   const height = (1000 * report.height) / report.width
+  if (ids.some((id) => !points.includes(id))) return null
   const coords = ids.map((id) => (current * points.length + points.indexOf(id)) * 2)
   if (coords.some((p) => !landmarks[p] || !landmarks[p + 1])) return null
   const xs = coords.map((p) => landmarks[p] / 10),
@@ -65,7 +76,7 @@ function Target({ data, current, answer }: { data: Analysis; current: number; an
       <path
         fill="none"
         stroke="currentColor"
-        strokeWidth="2"
+        strokeWidth={2 / scale}
         vectorEffect="non-scaling-stroke"
         d={`M${x} ${y + k} v${-k}h${k} M${x + w - k} ${y}h${k}v${k} M${x} ${y + h - k}v${k}h${k} M${x + w - k} ${y + h}h${k}v${-k}`}
       />
@@ -80,6 +91,32 @@ function ClipPlayer({ data, round, revealed }: ClipProps) {
   const [time, setTime] = useState(start)
   const [mode, setMode] = useState<'loading' | 'playing' | 'paused' | 'ended' | 'error'>('loading')
   const [replay, restart] = useState(0)
+  const [wide, setWide] = useState(false)
+  const [aspect, setAspect] = useState(16 / 9)
+  const crop = useMemo(
+    () =>
+      revealed
+        ? replayZoom(
+            round.answer,
+            data.landmarks,
+            data.signals.points,
+            atTime(data.signals.frames, start),
+            atTime(data.signals.frames, end),
+            data.report.width / data.report.height,
+            aspect,
+          )
+        : null,
+    [data, start, end, round.answer, revealed, aspect],
+  )
+  useLayoutEffect(() => {
+    const viewer = ref.current!.parentElement!
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect
+      if (height && width) setAspect(width / height)
+    })
+    observer.observe(viewer)
+    return () => observer.disconnect()
+  }, [])
   useLayoutEffect(() => {
     const video = ref.current!
     let tick = 0,
@@ -116,10 +153,18 @@ function ClipPlayer({ data, round, revealed }: ClipProps) {
       tick = requestAnimationFrame(sample)
     }
     video.onpause = () => cancelAnimationFrame(tick)
+    function hide() {
+      if (document.hidden && !video.paused) {
+        video.pause()
+        setMode('paused')
+      }
+    }
+    document.addEventListener('visibilitychange', hide)
     if (video.readyState >= 1) startClip()
     else video.onloadedmetadata = startClip
     return () => {
       alive = false
+      document.removeEventListener('visibilitychange', hide)
       cancelAnimationFrame(tick)
       video.onplaying = video.onpause = video.onloadedmetadata = null
       video.removeEventListener('seeked', play)
@@ -138,17 +183,33 @@ function ClipPlayer({ data, round, revealed }: ClipProps) {
   const progress = (t: number) => 100 * Math.max(0, Math.min(1, (t - start) / (end - start))) + '%'
   return (
     <div className="quiz-clip">
-      <video
-        ref={ref}
-        muted
-        playsInline
-        preload="auto"
-        src={urlFor(data.report.id, 'video.mp4')}
-        onClick={toggle}
-        aria-label={revealed ? 'Slow motion replay' : 'Watch the clip'}
-        onError={() => setMode('error')}
-        style={{ visibility: mode === 'loading' ? 'hidden' : 'visible' }}
-      />
+      <div
+        className="quiz-lens"
+        style={{
+          transform:
+            crop && !wide ? `translate(${crop.x * 100}%,${crop.y * 100}%) scale(${crop.scale})` : undefined,
+        }}
+      >
+        <video
+          ref={ref}
+          muted
+          playsInline
+          preload="auto"
+          src={urlFor(data.report.id, 'video.mp4')}
+          onClick={toggle}
+          aria-label={revealed ? 'Slow motion replay' : 'Watch the clip'}
+          onError={() => setMode('error')}
+          style={{ visibility: mode === 'loading' ? 'hidden' : 'visible' }}
+        />
+        {revealed && mode !== 'loading' && time >= tell.start - 0.15 && time <= tell.end + 0.18 && (
+          <Target
+            data={data}
+            current={atTime(data.signals.frames, time)}
+            answer={round.answer}
+            scale={crop && !wide ? crop.scale : 1}
+          />
+        )}
+      </div>
       {mode === 'error' ? (
         <p role="alert">Couldn’t play this clip.</p>
       ) : mode === 'loading' ? (
@@ -157,9 +218,11 @@ function ClipPlayer({ data, round, revealed }: ClipProps) {
         <>
           {revealed && (
             <>
-              <span className="slow-motion">½ speed</span>
-              {time >= tell.start - 0.15 && time <= tell.end + 0.18 && (
-                <Target data={data} current={atTime(data.signals.frames, time)} answer={round.answer} />
+              <span className="slow-motion">{mode === 'ended' ? 'Freeze frame' : '½ speed'}</span>
+              {crop && (
+                <button className="clip-zoom" onClick={() => setWide(!wide)}>
+                  {wide ? 'Close-up' : 'Full shot'}
+                </button>
               )}
             </>
           )}

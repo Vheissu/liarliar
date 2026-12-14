@@ -79,6 +79,11 @@ dialog.quiz::backdrop {
   place-items: center;
   overflow: hidden;
 }
+.quiz-lens {
+  position: absolute;
+  inset: 0;
+  transform-origin: top left;
+}
 .quiz-target {
   position: absolute;
   inset: 0;
@@ -88,7 +93,8 @@ dialog.quiz::backdrop {
   pointer-events: none;
   filter: drop-shadow(0 1px 1px #000a);
 }
-.slow-motion {
+.slow-motion,
+.clip-zoom {
   position: absolute;
   top: 12px;
   left: 14px;
@@ -99,6 +105,12 @@ dialog.quiz::backdrop {
   padding: 4px 9px;
   border-radius: 4px;
   pointer-events: none;
+}
+.clip-zoom {
+  left: auto;
+  right: 12px;
+  pointer-events: auto;
+  padding: 7px 11px;
 }
 .clip-controls {
   background: linear-gradient(transparent, #050708e6);
@@ -203,7 +215,11 @@ dialog.quiz::backdrop {
   margin-top: 4px;
   line-height: 1.42;
 }
+.quiz .analyse svg {
+  margin: 0;
+}
 .quiz .analyse {
+  gap: 8px;
   font-size: 14px;
   height: 43px;
   padding: 0 17px;
@@ -275,6 +291,9 @@ dialog.quiz::backdrop {
 .score-players span {
   width: 18px;
   text-align: center;
+}
+.quiz-actions button:only-child {
+  margin-left: auto;
 }
 .quiz-actions {
   margin-top: 20px;
@@ -367,6 +386,11 @@ dialog.quiz::backdrop {
     padding: 12px 13px 0 5px;
     gap: 8px;
     font-size: 12px;
+  }
+  .clip-zoom {
+    right: 8px;
+    top: 8px;
+    font-size: 11px;
   }
   .slow-motion {
     font-size: 11px;
