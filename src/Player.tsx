@@ -1,0 +1,144 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ArrowUpRight, Captions, ChevronDown, Download, Maximize, Minimize, Pause, Play, ScanFace, StepBack, StepForward, Volume2, VolumeX, AlertCircle } from 'lucide-react'
+import { atTime, exportData, sampleURL, timecode, urlFor, type Analysis } from './model'
+import { Monitor } from './Graph'
+import { Gauge, Overlay } from './Overlay'
+import { Timeline } from './Timeline'
+import { Review } from './Review'
+
+export function Player({data,explain}:{data:Analysis, explain:()=>void}) {
+  const {report,signals} = data
+  const {frames} = signals
+  const video = useRef<HTMLVideoElement>(null)
+  const screen = useRef<HTMLDivElement>(null)
+  const [time,setTime] = useState(report.startAt)
+  const [playing,setPlaying] = useState(false)
+  const [muted,setMuted] = useState(false)
+  const [rate,setRate] = useState(1)
+  const [overlay,toggleOverlay] = useState(true)
+  const [full,setFull] = useState(false)
+  const [captions,showCaptions] = useState(false)
+  const [menu,setMenu] = useState(false)
+  const [error,setError] = useState('')
+  const current = atTime(frames,time)
+  const nativeURL = report.videoId ? 'https://www.youtube.com/watch?v='+report.videoId : report.id==='sample' ? sampleURL : undefined
+
+  const seek = useCallback((target:number)=>{
+    if (!video.current) return
+    const t = Math.max(0,Math.min(target,report.duration))
+    setTime(t)
+    video.current.currentTime=t
+  },[report.duration])
+
+  const toggle = useCallback(()=>{
+    const v = video.current
+    if (!v) return
+    if (v.paused) {
+      if (v.ended || v.currentTime >= report.duration) v.currentTime = 0
+      void v.play().catch(()=>setError('Playback failed. Reload this analysis to try again.'))
+    } else v.pause()
+  },[report.duration])
+
+  const step = useCallback((n:number)=>{
+    const v = video.current
+    if (!v) return
+    v.pause()
+    const index = Math.max(0, Math.min(frames.length-1, atTime(frames,v.currentTime)+n))
+    const t = frames[index][0]
+    const next = frames[index+1]?.[0] || report.duration
+    seek(t+Math.min(0.001, (next-t)/2))
+  },[frames,report.duration,seek])
+
+  useEffect(()=>{
+    const v = video.current!
+    const change = ()=>setFull(Boolean(document.fullscreenElement))
+    const key = (e:KeyboardEvent)=>{
+      if (e.altKey || e.metaKey || e.ctrlKey || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || document.querySelector('dialog[open]')) return
+      if (e.key===' ' && !(e.target instanceof HTMLButtonElement)){ e.preventDefault(); toggle() }
+      if (e.key===',' || e.key==='.') step(e.key===','?-1:1)
+      if (e.key==='ArrowLeft'||e.key==='ArrowRight') {e.preventDefault(); seek(v.currentTime+(e.key==='ArrowLeft'?-5:5))}
+    }
+    window.addEventListener('keydown',key)
+    document.addEventListener('fullscreenchange',change)
+    return ()=>{
+      window.removeEventListener('keydown',key)
+      document.removeEventListener('fullscreenchange',change)
+    }
+  },[seek,toggle,step])
+
+  useEffect(()=>{
+    const v = video.current!
+    if (!playing || !v.requestVideoFrameCallback) return
+    let id = 0
+    const sync:VideoFrameRequestCallback = (_,frame)=>{
+      if (!v.seeking && !v.paused) setTime(frame.mediaTime)
+      id=v.requestVideoFrameCallback(sync)
+    }
+    id=v.requestVideoFrameCallback(sync)
+    return ()=>v.cancelVideoFrameCallback(id)
+  },[playing])
+
+  function fullscreen() {
+    if (document.fullscreenElement) void document.exitFullscreen()
+    else if (screen.current?.requestFullscreen) void screen.current.requestFullscreen()
+    else (video.current as HTMLVideoElement & {webkitEnterFullscreen?:()=>void})?.webkitEnterFullscreen?.()
+  }
+  const caption = captions ? report.transcript.find(s=>s.start<=time && s.end>time)?.text : null
+  return <main>
+    <div className="video-heading">
+      <div className="title-wrap">
+        <h1 title={report.title}>{report.title}</h1>
+        {nativeURL && <a title="Open original video" aria-label="Open original video" href={nativeURL} target="_blank" rel="noreferrer"><ArrowUpRight size={18}/></a>}
+        <span className="channel">{report.channel}</span>
+      </div>
+      <div className="actions">
+        <button className="overlay-switch" aria-pressed={overlay} onClick={()=>toggleOverlay(!overlay)}>
+          <ScanFace size={17}/><span>Overlays</span><span className="switch"/>
+        </button>
+        <div className="popup-anchor" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setMenu(false)}}>
+          <button className="export" aria-label="Export analysis" onClick={()=>setMenu(!menu)} aria-expanded={menu}>
+            <Download size={16}/><span>Export</span><ChevronDown size={14}/>
+          </button>
+          {menu && <div className="popup">
+            <button onClick={()=>{exportData(data,'report');setMenu(false)}}>Analysis report <small>JSON</small></button>
+            <button onClick={()=>{exportData(data,'frames');setMenu(false)}}>Frame data <small>CSV</small></button>
+            {!!report.transcript.length && <button onClick={()=>{exportData(data,'text');setMenu(false)}}>Transcript <small>TXT</small></button>}
+          </div>}
+        </div>
+      </div>
+    </div>
+    {report.warnings.map(w=><p className="warning" key={w}><AlertCircle size={16}/>{w}</p>)}
+    <div className="console">
+      <Monitor frames={frames} current={current} seek={seek}/>
+      <div ref={screen} className="screen">
+        <video ref={video} src={urlFor(report.id,'video.mp4')} playsInline preload="auto"
+          onLoadedMetadata={()=>seek(report.startAt)} onClick={toggle} onDoubleClick={fullscreen}
+          onPlaying={()=>setPlaying(true)} onPause={()=>setPlaying(false)}
+          onTimeUpdate={e=>{const v=e.currentTarget;if(!('requestVideoFrameCallback' in v) || v.paused) setTime(v.currentTime)}}
+          onSeeked={e=>setTime(e.currentTarget.currentTime)}
+          onError={()=>setError('This browser couldn’t play the video.')}/>
+        {overlay && <><Overlay {...{data,current}}/><Gauge {...{data,explain}}/></>}
+        {caption && <div className="subtitle"><span>{caption}</span></div>}
+        {error && <div className="video-error">{error}</div>}
+        <div className="transport">
+          <button className="play" onClick={toggle} aria-label={playing?'Pause':'Play'} title={playing?'Pause':'Play'}>{playing?<Pause size={19} fill="currentColor"/>:<Play size={19} fill="currentColor"/>}</button>
+          <button aria-label="Previous frame" title="Previous frame (,)" onClick={()=>step(-1)}><StepBack size={19} fill="currentColor"/></button>
+          <button aria-label="Next frame" title="Next frame (.)" onClick={()=>step(1)}><StepForward size={19} fill="currentColor"/></button>
+          <span className="time"><strong>{timecode(time)}</strong> / {timecode(report.duration)}</span>
+          <span className="frame-no">Frame {String(current+1).padStart(String(frames.length).length,'0')}</span>
+          <span className="grow"/>
+          <button title={muted?'Unmute':'Mute'} aria-label={muted?'Unmute':'Mute'} onClick={()=>{video.current!.muted=!muted;setMuted(!muted)}}>{muted?<VolumeX/>:<Volume2/>}</button>
+          <label className="speed">{rate}×<select aria-label="Playback speed" value={rate} onChange={e=>{const n = +e.target.value;video.current!.playbackRate=n;setRate(n)}}>
+            {[0.25,0.5,0.75,1,1.25,1.5,2].map(n=><option value={n} key={n}>{n}×</option>)}
+          </select></label>
+          {report.transcript.length>0 && <button title="Captions" aria-label="Captions" aria-pressed={captions} onClick={()=>showCaptions(!captions)}><Captions/></button>}
+          <button title="Full screen" aria-label="Full screen" onClick={fullscreen}>{full?<Minimize/>:<Maximize/>}</button>
+        </div>
+        {full && <input className="fullscreen-scrub" aria-label="Seek full screen" type="range" min="0" max={report.duration} step="any" value={time} onChange={e=>seek(+e.target.value)}/>}
+      </div>
+      <Timeline {...{data,time,seek}}/>
+    </div>
+    <Review report={report} time={Math.floor(time*10)/10} seek={seek}/>
+    {report.id==='sample' && <p className="attribution">Sample excerpt from <a href={sampleURL}>PRISM: Snowden Interview</a> © 2013 Praxis Films / Laura Poitras. Trimmed and re-encoded under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.</p>}
+  </main>
+}
