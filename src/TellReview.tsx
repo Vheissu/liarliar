@@ -1,4 +1,4 @@
-import { memo } from 'react'
+import { memo, useLayoutEffect, useRef } from 'react'
 import {
   ArrowUpRight,
   AudioLines,
@@ -147,9 +147,20 @@ export const TellList = memo(function TellList({
   inspect: (t: Tell) => void
   replay: (t: Tell) => void
 }) {
+  const listRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const list = listRef.current
+    const row = list?.querySelector<HTMLElement>('[aria-current=true]')
+    if (!list || !row) return
+    if (
+      row.offsetTop < list.scrollTop ||
+      row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight
+    )
+      list.scrollTop = Math.max(0, row.offsetTop - list.clientHeight / 3)
+  }, [active, items])
   if (!items.length) return <p className="quiet">No tells match this selection.</p>
   return (
-    <div className="tell-list">
+    <div ref={listRef} className="tell-list">
       {items.map((tell) => {
         const spec = groups[tell.group]
         const label = timecode(tell.at, true)

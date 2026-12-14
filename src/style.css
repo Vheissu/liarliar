@@ -2055,6 +2055,7 @@ dialog ul {
   font-weight: 620;
 }
 .tell-list {
+  position: relative;
   max-height: 490px;
   overflow: auto;
 }

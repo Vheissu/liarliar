@@ -28,7 +28,7 @@ export function activityBins(tells: Tell[], duration: number) {
 }
 
 // Accumulate positions at one percentage point of eye width per cell.
-// Keep this independent of the moving playhead and the video frame rate.
+// Rebuild this map when focus changes, independently of the playhead.
 export function gazeDensity(eyes: EyeTrack, runs: Int32Array) {
   const grid = new Map<number, number>()
   let peak = 0

@@ -49,6 +49,8 @@ export function trackEyes({
       b = project(offset, sockets[1])
     if (!a || !b) return null
     // Eyes can have different resting offsets. Compare changes per eye later.
-    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, dx: a.x - b.x, dy: a.y - b.y }
+    // Keep the original horizontal mean from before landmark quantisation.
+    // The trace, overlay and gaze chart should agree on the same frame.
+    return { x: row[2], y: (a.y + b.y) / 2, dx: a.x - b.x, dy: a.y - b.y }
   })
 }
