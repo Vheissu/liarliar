@@ -3,7 +3,9 @@ import { ArrowUpRight, ArrowRight, Search, X, Play } from 'lucide-react'
 import { timecode, tracks, formatValue, type Report } from './model'
 import type { Cluster, Reading } from './behaviour'
 import { ClusterList } from './Clusters'
-const tabs = ['Clusters', 'Key moments', 'Transcript'] as const
+import { TellList, groups } from './TellReview'
+import type { Tell } from './tells'
+const tabs = ['Tells', 'Clusters', 'Key moments', 'Transcript'] as const
 export type ReviewTab = (typeof tabs)[number]
 export const Review = memo(function Review({
   report,
@@ -15,7 +17,21 @@ export const Review = memo(function Review({
   minimum,
   setMinimum,
   inspect,
+  tells,
+  selected,
+  activeTell,
+  tellFilter,
+  setTellFilter,
+  showTell,
+  replay,
 }: {
+  tells: Tell[]
+  selected: Tell[]
+  activeTell: Tell | undefined
+  tellFilter: string
+  setTellFilter: (value: string) => void
+  showTell: (tell: Tell) => void
+  replay: (tell: Tell) => void
   clusters: Cluster[]
   minimum: number
   setMinimum: (n: number) => void
@@ -64,11 +80,28 @@ export const Review = memo(function Review({
               }}
             >
               {i}
-              {i !== 'Transcript' && <small>{i === 'Clusters' ? clusters.length : moments.length}</small>}
+              {i !== 'Transcript' && (
+                <small>
+                  {i === 'Tells' ? selected.length : i === 'Clusters' ? clusters.length : moments.length}
+                </small>
+              )}
             </button>
           ))}
         </div>
-        {tab === 'Clusters' ? (
+        {tab === 'Tells' ? (
+          <select
+            aria-label="Filter tells"
+            value={tellFilter}
+            onChange={(e) => setTellFilter(e.target.value)}
+          >
+            <option value="All tells">All tells ({tells.length})</option>
+            {Object.keys(groups).map((g) => (
+              <option key={g} value={g}>
+                {g} ({tells.filter((t) => t.group === g).length})
+              </option>
+            ))}
+          </select>
+        ) : tab === 'Clusters' ? (
           <select
             aria-label="Filter clusters"
             value={minimum}
@@ -104,6 +137,9 @@ export const Review = memo(function Review({
           </select>
         )}
       </div>
+      {tab === 'Tells' && (
+        <TellList items={selected} active={activeTell} inspect={showTell} {...{ report, seek, replay }} />
+      )}
       {tab === 'Clusters' && (
         <ClusterList
           items={clusters}

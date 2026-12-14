@@ -20,6 +20,8 @@ import { atTime, exportData, sampleURL, timecode, urlFor, type Analysis } from '
 import { Monitor } from './Graph'
 import { Overlay } from './Overlay'
 import { Timeline } from './Timeline'
+import { findTells, type Tell } from './tells'
+import { TellOverlay, TellDetails } from './TellReview'
 import { Review, type ReviewTab } from './Review'
 import { FocusDialog, FocusBar, useFocus } from './Focus'
 import { ShiftDialog, ShiftMeter } from './Clusters'
@@ -39,8 +41,11 @@ export function Player({ data }: { data: Analysis }) {
   const [captions, showCaptions] = useState(false)
   const [menu, setMenu] = useState(false)
   const [error, setError] = useState('')
-  const [tab, setTab] = useState<ReviewTab>('Clusters')
+  const [tab, setTab] = useState<ReviewTab>('Tells')
   const [shiftDetail, inspect] = useState<Reading | null | undefined>(undefined)
+  const [tellFilter, setTellFilter] = useState('All tells')
+  const [selectedTell, setTell] = useState<Tell | null>(null)
+  const stop = useRef<number | null>(null)
   const [minimum, setMinimum] = useState(2)
   const current = atTime(frames, time)
   const nativeURL = report.videoId
@@ -52,6 +57,7 @@ export function Player({ data }: { data: Analysis }) {
   const seek = useCallback(
     (target: number) => {
       if (!video.current) return
+      stop.current = null
       const t = Math.max(0, Math.min(target, report.duration))
       setTime(t)
       video.current.currentTime = t
@@ -106,6 +112,53 @@ export function Player({ data }: { data: Analysis }) {
     () => behaviour.clusters.filter((c) => c.reading.count! >= minimum),
     [behaviour, minimum],
   )
+  const tells = useMemo(
+    () =>
+      findTells(
+        frames,
+        behaviour.runs,
+        report.answers ?? [],
+        report.transcript,
+        report.speakerTurns ?? report.transcript,
+      ),
+    [behaviour, frames, report],
+  )
+  const selected = useMemo(
+    () => (tellFilter === 'All tells' ? tells : tells.filter((t) => t.group === tellFilter)),
+    [tells, tellFilter],
+  )
+  const visibleTells = tab === 'Tells' ? selected : tells
+  const activeTell = visibleTells
+    .filter(
+      (t) =>
+        t.start <= time &&
+        time <= t.end + 0.65 &&
+        behaviour.runs[current] !== 0 &&
+        behaviour.runs[atTime(frames, t.at + 0.0001)] === behaviour.runs[current],
+    )
+    .sort((a, b) => Number(!!b.word) - Number(!!a.word) || Math.abs(a.at - time) - Math.abs(b.at - time))[0]
+  const showTell = useCallback((tell: Tell) => {
+    stop.current = null
+    video.current?.pause()
+    setTell(tell)
+  }, [])
+  const replay = useCallback(
+    (tell: Tell) => {
+      const v = video.current
+      if (!v) return
+      const index = atTime(frames, tell.at + 0.0001)
+      const span = skip ? focus?.ranges.find(([a, b]) => a <= index && index < b) : null
+      const start = Math.max(0, tell.start - 0.85, span ? frames[span[0]][0] + 0.0001 : 0)
+      const end = Math.min(report.duration, tell.end + 0.95, span ? frames[span[1] - 1][0] : Infinity)
+      jump(start)
+      stop.current = end
+      void v.play().catch(() => {
+        stop.current = null
+        setError('Couldn’t replay this moment.')
+      })
+    },
+    [focus, skip, frames, report.duration, jump],
+  )
   const reading = behaviour.readings[current]
   const inspectReading = useCallback((r: Reading | null) => {
     video.current?.pause()
@@ -113,16 +166,24 @@ export function Player({ data }: { data: Analysis }) {
   }, [])
   useEffect(() => {
     const v = video.current
-    if (!focus || !skip || !playing || mask[current] || !v || v.seeking) return
+    if (!v || !playing || v.seeking) return
+    if (stop.current != null && time >= stop.current) {
+      const end = stop.current
+      v.pause()
+      seek(end)
+      return
+    }
+    if (!focus || !skip || mask[current]) return
     const next = focus.ranges.find(([start]) => start > current)
     if (next) seek(frames[next[0]][0] + 0.0001)
     else {
       v.pause()
       seek(frames[focus.ranges.at(-1)![1] - 1][0] + 0.0001)
     }
-  }, [current, focus, skip, mask, playing, seek, frames])
+  }, [current, focus, skip, mask, playing, seek, frames, time])
 
   const toggle = useCallback(() => {
+    stop.current = null
     const v = video.current
     if (!v) return
     if (v.paused) {
@@ -260,7 +321,7 @@ export function Player({ data }: { data: Analysis }) {
               <div className="popup">
                 <button
                   onClick={() => {
-                    exportData(data, 'report', behaviour, focus, mask)
+                    exportData(data, 'report', behaviour, focus, mask, tells)
                     setMenu(false)
                   }}
                 >
@@ -268,7 +329,7 @@ export function Player({ data }: { data: Analysis }) {
                 </button>
                 <button
                   onClick={() => {
-                    exportData(data, 'frames', behaviour, focus, mask)
+                    exportData(data, 'frames', behaviour, focus, mask, tells)
                     setMenu(false)
                   }}
                 >
@@ -277,7 +338,7 @@ export function Player({ data }: { data: Analysis }) {
                 {!!report.transcript.length && (
                   <button
                     onClick={() => {
-                      exportData(data, 'text', behaviour, focus, mask)
+                      exportData(data, 'text', behaviour, focus, mask, tells)
                       setMenu(false)
                     }}
                   >
@@ -323,6 +384,7 @@ export function Player({ data }: { data: Analysis }) {
               {!!mask[current] && <Overlay {...{ data, current }} />}
               <div className="meters">
                 <ShiftMeter reading={reading} explain={() => inspectReading(reading)} />
+                {activeTell && <TellOverlay tell={activeTell} inspect={showTell} />}
               </div>
             </>
           )}
@@ -411,12 +473,14 @@ export function Player({ data }: { data: Analysis }) {
         </div>
         <Timeline
           {...{ data, time, seek, focus }}
+          tells={tab === 'Tells' ? selected : null}
           moments={filtered.moments}
           clusters={tab === 'Clusters' ? clusters : null}
         />
       </div>
       <Review
         report={filtered}
+        {...{ tells, selected, activeTell, tellFilter, setTellFilter, showTell, replay }}
         clusters={clusters}
         minimum={minimum}
         setMinimum={setMinimum}
@@ -430,6 +494,9 @@ export function Player({ data }: { data: Analysis }) {
         tab={tab}
         setTab={setTab}
       />
+      {selectedTell && (
+        <TellDetails tell={selectedTell} report={report} close={() => setTell(null)} replay={replay} />
+      )}
       {shiftDetail !== undefined && (
         <ShiftDialog
           reading={shiftDetail}

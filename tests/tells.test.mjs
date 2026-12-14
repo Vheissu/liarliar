@@ -166,3 +166,33 @@ test('voice and posture movements use their own prior levels', () => {
   ]
   assert.ok(scan(() => {}, null, 30, null, text).some((e) => e.kind === 'delay'))
 })
+
+test('a noun after no and a mixed answer do not produce false word conflicts', () => {
+  const rows = Array.from({ length: 240 }, (_, i) => {
+    const row = [i / 30, 100, 0, 0, 2, 0, 0, 0, -50, -50, 60, 0, 0, 0, 0]
+    gesture(row, i / 30, 11)
+    return row
+  })
+  const run = new Int32Array(rows.length).fill(1)
+  const words = [{ word: 'no', start: 3.9, end: 4.1, segment: 3 }]
+  for (const text of ['They had no creativity.', 'Yeah, no, I think so.', 'Yes or no?']) {
+    assert.equal(findTells(rows, run, words, [{ start: 3, end: 5, text }]).filter((t) => t.word).length, 0)
+  }
+  const turns = [
+    { start: 3, end: 4, speaker: 'A' },
+    { start: 4, end: 5, speaker: 'B' },
+  ]
+  const [tell] = findTells(rows, run, words, [{ start: 3, end: 5, text: 'No, I disagree.' }], turns)
+  assert.equal(tell.group, 'Mismatch')
+  assert.equal(tell.voiceChange, true)
+})
+
+test('switching to a higher voice cannot manufacture a pitch rise', () => {
+  const frames = Array.from({ length: 300 }, (_, i) => [i / 30, i < 90 ? 105 : 158, 0, 0, 1, 0])
+  const runs = new Int32Array(300).fill(1)
+  const turns = [
+    { start: 0, end: 3, speaker: 'A' },
+    { start: 3, end: 10, speaker: 'B' },
+  ]
+  assert.ok(!findTells(frames, runs, [], [], turns).some((t) => t.kind === 'pitch'))
+})

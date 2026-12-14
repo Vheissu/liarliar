@@ -5,7 +5,11 @@ import { Minus, Plus } from 'lucide-react'
 import type { Cluster, Focus } from './behaviour'
 import type { Moment } from './model'
 
+import { groups } from './TellReview'
+import type { Tell } from './tells'
+
 interface TimelineProps {
+  tells: Tell[] | null
   clusters: Cluster[] | null
   focus: Focus | null
   moments: Moment[]
@@ -51,7 +55,7 @@ const Wave = memo(function Wave({ samples, from, to }: { samples: number[]; from
   return <canvas ref={ref} />
 })
 
-export function Timeline({ data, time, seek, clusters, focus, moments }: TimelineProps) {
+export function Timeline({ data, time, seek, clusters, focus, moments, tells }: TimelineProps) {
   const { signals, report } = data
   const [zoom, setZoom] = useState(1)
   const [offset, setOffset] = useState(0)
@@ -77,17 +81,31 @@ export function Timeline({ data, time, seek, clusters, focus, moments }: Timelin
   const fraction = (t: number) => Math.max(0, Math.min(1, (t - from) / length))
   const x = fraction(time) * 100 + '%'
   const ticks = 12
-  const markers = clusters
-    ? clusters.map((c) => ({
-        start: c.peak,
-        title: c.reading.count + ' shifts',
-        colour: c.reading.count === 4 ? '#ff849c' : c.reading.count === 3 ? '#ffc076' : '#76f4bf',
+  const markers: { start: number; title: string; colour: string; order?: number }[] = tells
+    ? tells.map((t) => ({
+        start: t.at,
+        title: t.title,
+        colour: groups[t.group].colour,
+        order: t.group === 'Mismatch' ? 3 : t.group === 'In sync' ? 2 : 1,
       }))
-    : moments.map((m) => ({
-        start: m.start,
-        title: tracks[m.metric].title,
-        colour: tracks[m.metric].colour,
-      }))
+    : clusters
+      ? clusters.map((c) => ({
+          start: c.peak,
+          title: c.reading.count + ' shifts',
+          colour: c.reading.count === 4 ? '#ff849c' : c.reading.count === 3 ? '#ffc076' : '#76f4bf',
+        }))
+      : moments.map((m) => ({
+          start: m.start,
+          title: tracks[m.metric].title,
+          colour: tracks[m.metric].colour,
+        }))
+  const pins = new Map<number, (typeof markers)[number]>()
+  for (const marker of markers) {
+    if (marker.start < from || marker.start > from + length) continue
+    const slot = Math.floor(fraction(marker.start) * slots)
+    const previous = pins.get(slot)
+    if (!previous || (marker.order ?? 0) > (previous.order ?? 0)) pins.set(slot, marker)
+  }
   return (
     <section className="timeline" aria-label="Video timeline">
       <div
@@ -123,24 +141,16 @@ export function Timeline({ data, time, seek, clusters, focus, moments }: Timelin
               })}
             </div>
           )}
-          {markers
-            .filter((m) => m.start >= from && m.start <= from + length)
-            .filter(
-              (m, i, all) =>
-                !clusters ||
-                i === 0 ||
-                Math.floor(fraction(m.start) * slots) !== Math.floor(fraction(all[i - 1].start) * slots),
-            )
-            .map((m, i) => (
-              <button
-                key={i}
-                onClick={() => seek(m.start + 0.0001)}
-                style={{ left: fraction(m.start) * 100 + '%', color: m.colour }}
-                title={timecode(m.start) + ' · ' + m.title}
-                aria-label={m.title + ' at ' + timecode(m.start)}
-                className="mark"
-              />
-            ))}
+          {[...pins.values()].map((m, i) => (
+            <button
+              key={i}
+              onClick={() => seek(m.start + 0.0001)}
+              style={{ left: fraction(m.start) * 100 + '%', color: m.colour }}
+              title={timecode(m.start) + ' · ' + m.title}
+              aria-label={m.title + ' at ' + timecode(m.start)}
+              className="mark"
+            />
+          ))}
           <div className="playhead" style={{ left: x }} />
           <input
             type="range"

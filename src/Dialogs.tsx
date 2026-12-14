@@ -98,8 +98,14 @@ export function Guide() {
   return (
     <div className="guide">
       <p>
-        Select a cluster to replay simultaneous changes in voice and movement. Open its details to compare
-        the measurements with the person’s recent baseline.
+        Open <strong>Tells</strong> to find a gesture. Select its time to replay it, or{' '}
+        <strong>Details</strong> to see what triggered it and the research behind it.
+      </p>
+      <h3>Words and gestures</h3>
+      <p>
+        <strong>Mismatch</strong> marks an affirmative word with a head shake or a negative word with a nod.{' '}
+        <strong>In sync</strong> marks agreement. The app checks English responses with word timestamps and
+        visible jaw movement. A gesture can also be emphasis or a listener’s reaction.
       </p>
       <h3>Focus</h3>
       <p>
@@ -132,8 +138,8 @@ export function Guide() {
       <h3>Data</h3>
       <p>
         Video and measurements are stored locally. With a key, the app sends audio to OpenAI for
-        transcription and speaker labels. GPT-6.3 Astra reviews selected frame pairs and measurements. API
-        charges apply.
+        transcription and speaker labels. A second audio pass times individual answer words. GPT-6.3 Astra
+        reviews selected frame pairs and measurements. API charges apply.
       </p>
       <h3>Research</h3>
       <ul>

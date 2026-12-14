@@ -1,4 +1,5 @@
 import type { Answer, Frame, Segment } from './model'
+import type { SpeakerTurn } from './behaviour'
 
 export type TellGroup = 'Mismatch' | 'In sync' | 'Eyes' | 'Face' | 'Body' | 'Voice'
 export type Tell = {
@@ -10,6 +11,8 @@ export type Tell = {
   at: number
   end: number
   word?: string
+  segment?: number
+  voiceChange?: boolean
 }
 type Add = (event: Tell) => void
 
@@ -117,6 +120,7 @@ function answers(rows: Frame[], words: Answer[], add: Add) {
       kind: side ? 'shake' : 'nod',
       group: agrees ? 'In sync' : 'Mismatch',
       word: word.word,
+      segment: word.segment,
       title: '“' + word.word + '” with a ' + (side ? 'head shake' : 'nod'),
       detail:
         (side ? 'Side-to-side' : 'Vertical') +
@@ -223,7 +227,7 @@ function gestures(rows: Frame[], add: Add) {
         kind: 'lips',
         group: 'Face',
         title: 'Lips pressed together',
-        detail: 'Lip pressure rose as the jaw closed and held for about a quarter of a second.',
+        detail: 'The lip press reading rose while the jaw stayed closed for about a quarter of a second.',
         start: t - 0.15,
         at: t + 0.1,
         end: t + 0.25,
@@ -371,7 +375,27 @@ function activity(rows: Frame[], add: Add) {
 
 // Process a continuous face track at a time. The player supplies shot IDs so
 // an edit or focus boundary cannot be mistaken for a behavioural change.
-export function findTells(frames: Frame[], runs: Int32Array, words: Answer[], transcript: Segment[]) {
+// "No creativity" and "yeah, no" do not express unambiguous answers.
+function answerInContext(answer: Answer, text: string) {
+  if (/\b(?:yeah|yes|yep)[, ]+(?:no|nah|nope)\b|\b(?:yes or no|no or yes)\b/i.test(text)) return false
+  if (
+    answer.word === 'no' &&
+    text &&
+    !/\bno(?:[.,!?…]|$|\s+(?:I|we|you|he|she|they|it|that|there|no)\b)/i.test(text)
+  )
+    return false
+  return true
+}
+
+export function findTells(
+  frames: Frame[],
+  runs: Int32Array,
+  answersTimed: Answer[],
+  transcript: Segment[],
+  turns: SpeakerTurn[] = transcript,
+) {
+  const byTime = new Map(transcript.map((s) => [s.start, s.text]))
+  const words = answersTimed.filter((word) => answerInContext(word, byTime.get(word.segment) ?? ''))
   const events: Tell[] = []
   let word = 0
   let phrase = 0
@@ -389,7 +413,18 @@ export function findTells(frames: Frame[], runs: Int32Array, words: Answer[], tr
     const add: Add = (event) => {
       const id = event.group === 'Mismatch' || event.group === 'In sync' ? 'answer' : event.kind
       if (event.at - (latest.get(id) ?? -Infinity) < (id === 'answer' ? 0.55 : 3)) return
+      if (event.kind === 'pitch') {
+        // Do not compare a listener's voice with the next speaker's pitch.
+        const talkers = turns.filter((t) => t.speaker && t.start < event.end && t.end > event.start - 2.5)
+        if (new Set(talkers.map((t) => t.speaker)).size > 1) return
+      }
       latest.set(id, event.at)
+      if (event.word) {
+        const labels = turns.filter(
+          (t) => t.speaker && t.start <= event.end + 0.12 && t.end >= event.start - 0.12,
+        )
+        event.voiceChange = new Set(labels.map((t) => t.speaker)).size > 1
+      }
       events.push({
         ...event,
         start: Math.max(a, event.start),
@@ -410,7 +445,7 @@ export function findTells(frames: Frame[], runs: Int32Array, words: Answer[], tr
         question = transcript[phrase - 1]
       if (!question || !question.text.trim().endsWith('?') || question.end < a) continue
       const gap = reply.start - question.end
-      if (gap >= 1.5 && gap <= 6) {
+      if (gap >= 1.5 && gap <= 6 && (!question.speaker || question.speaker !== reply.speaker)) {
         add({
           kind: 'delay',
           group: 'Voice',

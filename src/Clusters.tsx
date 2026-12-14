@@ -21,19 +21,47 @@ function Bars({ reading }: { reading: Reading | null }) {
 }
 
 export function ShiftMeter({ reading, explain }: { reading: Reading | null; explain: () => void }) {
+  const count = reading?.count
   return (
     <button
-      className="shift-meter"
+      className="gauge"
       onClick={explain}
       aria-label="Signal shifts"
-      title="Compare signals with the recent baseline"
+      title="See changes from baseline"
     >
-      <span className="gauge-label">
-        Signal shifts <Info size={12} />
-      </span>
-      <span className="shift-value">
-        <strong>{reading?.count ?? '–'}</strong>
-        <Bars reading={reading} />
+      <svg viewBox="0 0 52 52" aria-hidden>
+        {metrics.map((metric, i) => {
+          const shift = reading?.signals.find((s) => s.metric === metric)
+          return (
+            <g key={metric} stroke={shift?.shifted ? tracks[metric].colour : shift ? '#617174' : '#344046'}>
+              {Array.from({ length: 7 }, (_, n) => (
+                <path
+                  key={n}
+                  strokeWidth="2.8"
+                  d="M26 2v6"
+                  transform={'rotate(' + (-139 + i * 71 + n * 10) + ' 26 26)'}
+                />
+              ))}
+            </g>
+          )
+        })}
+        {count != null && (
+          <path
+            d="M26 26V12"
+            stroke="white"
+            strokeLinecap="round"
+            strokeWidth={2.4}
+            transform={'rotate(' + (-136 + count * 68) + ' 26 26)'}
+          />
+        )}
+        <circle cx="26" cy="26" r="3" fill="#e1e8eb" />
+      </svg>
+      <span>
+        <span className="gauge-label">
+          Signal shifts <Info size={12} />
+        </span>
+        <strong>{count ?? '–'}</strong>
+        <span className="out-of"> / 4</span>
       </span>
     </button>
   )

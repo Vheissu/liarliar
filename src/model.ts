@@ -1,3 +1,4 @@
+import type { Tell } from './tells'
 import type { Behaviour, Focus, SpeakerTurn } from './behaviour'
 import { Activity, Eye, PersonStanding, ScanFace } from 'lucide-react'
 
@@ -74,7 +75,7 @@ export function timecode(time: number, decimals = false) {
     pad(mm) +
     ':' +
     pad(ss) +
-    (decimals ? '.' + pad(Math.floor(seconds * 100) % 100) : '')
+    (decimals ? '.' + pad(Math.floor(seconds * 100 + 0.000001) % 100) : '')
   )
 }
 
@@ -127,6 +128,7 @@ export function exportData(
   behaviour: Behaviour,
   focus: Focus | null,
   mask: Uint8Array,
+  tells: Tell[],
 ) {
   const { report, signals } = analysis
   const data = {
@@ -139,6 +141,7 @@ export function exportData(
             frameRanges: focus.ranges,
             definition: 'Zero-based frames, start inclusive and end exclusive.',
           },
+          tells,
           behaviour: {
             definition:
               'Distinct sustained shifts in two seconds relative to recent readings. No measure of honesty.',

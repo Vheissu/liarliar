@@ -1,0 +1,224 @@
+import { memo } from 'react'
+import {
+  ArrowUpRight,
+  AudioLines,
+  ChevronRight,
+  CircleCheck,
+  Eye,
+  Hand,
+  MessageSquareDiff,
+  Play,
+  ScanFace,
+  RotateCcw,
+} from 'lucide-react'
+import { Dialog } from './Dialogs'
+import { excerpt } from './behaviour'
+import { timecode, type Report } from './model'
+import type { Tell, TellGroup } from './tells'
+
+export const groups = {
+  Mismatch: { icon: MessageSquareDiff, colour: '#ff9284' },
+  'In sync': { icon: CircleCheck, colour: '#76f4bf' },
+  Eyes: { icon: Eye, colour: '#74bdff' },
+  Face: { icon: ScanFace, colour: '#ffc076' },
+  Body: { icon: Hand, colour: '#ff849c' },
+  Voice: { icon: AudioLines, colour: '#a0d5c0' },
+} satisfies Record<TellGroup, { icon: typeof Eye; colour: string }>
+
+const ekman = [
+  'Paul Ekman on gestures',
+  'https://www.paulekman.com/blog/nonverbal-communication-and-deception/',
+]
+const gesture = ['Sporer & Schwandt on movement', 'https://doi.org/10.1037/1076-8971.13.1.1']
+const voice = ['Sporer & Schwandt on speech', 'https://doi.org/10.1002/acp.1190']
+const blink = ['Leal & Vrij on blinking', 'https://doi.org/10.1007/s10919-008-0051-0']
+const head = {
+  source: ekman,
+  note: 'Ekman calls a brief gesture that contradicts the words an emblematic slip. Listen for emphasis, a quotation or a response to the other speaker before reading it as disagreement.',
+}
+const fieldNotes: Record<string, { source: string[]; note: string }> = {
+  nod: head,
+  shake: head,
+  rebound: {
+    source: blink,
+    note: 'In a small experiment, participants blinked less while giving a fabricated account and more just afterwards. Check where this pause falls in the answer. Concentrating can produce a similar pattern.',
+  },
+  burst: {
+    source: blink,
+    note: 'Timing matters more than the blink count. Compare the burst with the last long pause and the end of the sentence. Dry eyes and glare also cause rapid blinking.',
+  },
+  lips: {
+    source: [
+      'Joe Navarro on lip compression',
+      'https://www.psychologytoday.com/us/blog/spycatcher/200911/the-lips-dont-lie',
+    ],
+    note: 'Navarro looks for lip compression as a sign of tension. Compare the hold with the person’s usual pauses between words.',
+  },
+  touch: {
+    source: [
+      'Joe Navarro on self-touch',
+      'https://www.psychologytoday.com/us/blog/spycatcher/200911/body-language-secrets-of-the-neck',
+    ],
+    note: 'Navarro describes face and neck touching as possible self-soothing. The camera measures proximity in the image. Replay to check whether the hand actually makes contact.',
+  },
+  shrug: {
+    source: ekman,
+    note: 'Ekman describes a partial shrug that can slip out while someone sounds certain. Check the words and whether the person is simply changing position.',
+  },
+  freeze: {
+    source: [
+      'Joe Navarro on stillness',
+      'https://www.psychologytoday.com/us/blog/spycatcher/201108/body-language-basics',
+    ],
+    note: 'A sudden stop can mark a shift in attention or tension. Replay the preceding question and listen for a pause at the same time.',
+  },
+  quiet: {
+    source: gesture,
+    note: 'Some studies found less hand movement during fabricated accounts. This comparison uses the same visible wrist before and after the slowdown.',
+  },
+  rhythm: {
+    source: ['Hillman, Vrij & Mann on hand gestures', 'https://doi.org/10.1111/j.2044-8333.2011.02014.x'],
+    note: 'In one interview experiment, truth tellers used more rhythmic gestures. Watch whether the hand movements follow the stressed words.',
+  },
+  gaze: {
+    source: ['Wiseman et al. on eye movements', 'https://doi.org/10.1371/journal.pone.0040259'],
+    note: 'Check what happens when the eyes return. The speaker may be looking at someone or recalling a detail. Looking left or right has no established meaning for honesty.',
+  },
+  pitch: {
+    source: voice,
+    note: 'Studies found a small average rise in pitch during deceptive speech. Listen for a change in emphasis, background music or a different voice.',
+  },
+  delay: {
+    source: voice,
+    note: 'Longer response times appeared in some deception studies. Check the difficulty of the question, interruptions and editing before interpreting the gap.',
+  },
+}
+
+function words(tell: Tell, report: Report) {
+  return (
+    (tell.segment != null && report.transcript.find((s) => s.start === tell.segment)?.text) ||
+    excerpt(report.transcript, tell.at)
+  )
+}
+
+export function TellOverlay({ tell, inspect }: { tell: Tell; inspect: (tell: Tell) => void }) {
+  const spec = groups[tell.group]
+  return (
+    <button className="live-tell" onClick={() => inspect(tell)} aria-label={'Inspect ' + tell.title}>
+      <span style={{ color: spec.colour }}>
+        <spec.icon size={14} />
+        {tell.group}
+        {tell.voiceChange && <small>Voice change</small>}
+      </span>
+      <strong>{tell.title}</strong>
+    </button>
+  )
+}
+
+export const TellList = memo(function TellList({
+  items,
+  report,
+  active,
+  seek,
+  inspect,
+  replay,
+}: {
+  items: Tell[]
+  report: Report
+  active: Tell | undefined
+  seek: (time: number) => void
+  inspect: (t: Tell) => void
+  replay: (t: Tell) => void
+}) {
+  if (!items.length) return <p className="quiet">No tells match this selection.</p>
+  return (
+    <div className="tell-list">
+      {items.map((tell) => {
+        const spec = groups[tell.group]
+        const label = timecode(tell.at, true)
+        return (
+          <div className="tell-row" key={tell.kind + '-' + tell.at} aria-current={active === tell}>
+            <button
+              className="jump"
+              aria-label={'Replay ' + tell.title + ' at ' + label}
+              onClick={() => replay(tell)}
+              title="Replay this moment"
+            >
+              <Play size={12} fill="currentColor" />
+              {label}
+            </button>
+            <button
+              className="tell-jump"
+              aria-label={'Jump to ' + tell.title + ' at ' + label}
+              onClick={() => seek(tell.at + 0.0001)}
+            >
+              <span className="tell-type" style={{ color: spec.colour }}>
+                <spec.icon size={17} />
+                {tell.group}
+              </span>
+              <span className="tell-name">{tell.title}</span>
+              <span className="note">{words(tell, report) || tell.detail}</span>
+            </button>
+            <button
+              className="inspect"
+              aria-label={'Details for ' + tell.title + ' at ' + label}
+              onClick={() => inspect(tell)}
+            >
+              Details
+              <ChevronRight size={15} />
+            </button>
+          </div>
+        )
+      })}
+    </div>
+  )
+})
+
+export function TellDetails({
+  tell,
+  report,
+  close,
+  replay,
+}: {
+  tell: Tell
+  report: Report
+  close: () => void
+  replay: (t: Tell) => void
+}) {
+  const spec = groups[tell.group]
+  const quote = words(tell, report)
+  const { note, source } = fieldNotes[tell.kind]
+  return (
+    <Dialog title={tell.title} close={close}>
+      <div className="tell-type" style={{ color: spec.colour }}>
+        <spec.icon size={17} />
+        {tell.group}
+        <span className="number">{timecode(tell.at, true)}</span>
+      </div>
+      {quote && <blockquote>{quote}</blockquote>}
+      <p>{tell.detail}</p>
+      {tell.voiceChange && (
+        <p className="voice-change">The speaker label changes here. Check whose voice you hear.</p>
+      )}
+      <h3>What to watch</h3>
+      <p>
+        {tell.group === 'In sync'
+          ? 'The word and head movement point the same way. Listen for the word landing on the gesture, or a listener nodding along.'
+          : note}
+      </p>
+      <a className="reading-link" href={source[1]} rel="noreferrer" target="_blank">
+        {source[0]} <ArrowUpRight size={14} />
+      </a>
+      <button
+        className="analyse replay"
+        onClick={() => {
+          close()
+          replay(tell)
+        }}
+      >
+        <RotateCcw size={16} />
+        Replay moment
+      </button>
+    </Dialog>
+  )
+}
