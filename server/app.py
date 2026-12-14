@@ -1,0 +1,195 @@
+import json
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import time
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Annotated
+from uuid import uuid4
+
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from .media import MAX_BYTES, youtube_id
+from .settings import JOBS, MODEL, ROOT, save
+
+running: dict[str, subprocess.Popen] = {}
+SAMPLE = ROOT / "sample"
+
+
+def stop(job: str):
+    process = running.pop(job, None)
+    if process is not None and process.poll() is None:
+        os.killpg(process.pid, signal.SIGTERM)
+        try:
+            process.wait(timeout=4)
+        except subprocess.TimeoutExpired:
+            os.killpg(process.pid, signal.SIGKILL)
+            process.wait()
+
+
+def job_status(folder: Path):
+    job = folder.name
+    done = job in running and running[job].poll() is not None
+    data = json.loads((folder / "meta.json").read_text())
+    if done:
+        running.pop(job)
+        if data["state"] == "working":
+            data.update(
+                state="error", stage="Processing stopped before the analysis finished."
+            )
+            save(folder / "meta.json", data)
+    return data
+
+
+@asynccontextmanager
+async def lifespan(_):
+    JOBS.mkdir(exist_ok=True, parents=True)
+    for path in JOBS.glob("*/meta.json"):
+        meta = json.loads(path.read_text())
+        if meta["state"] == "working":
+            meta.update(
+                state="error", stage="The server restarted during analysis. Try again."
+            )
+            save(path, meta)
+    yield
+    for job in list(running):
+        stop(job)
+
+
+app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None)
+app.add_middleware(
+    TrustedHostMiddleware,
+    allowed_hosts=["127.0.0.1", "localhost", "testserver", "[::1]"],
+)
+
+
+@app.middleware("http")
+async def local_requests(request: Request, call_next):
+    if (
+        request.method not in {"GET", "HEAD"}
+        and request.headers.get("X-Liar-Liar") != "1"
+    ):
+        return JSONResponse(
+            {"detail": "Open the local app to start or delete an analysis."}, 403
+        )
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
+def location(job):
+    if job == "sample":
+        return SAMPLE
+    if re.fullmatch("[0-9a-f]{32}", job) and (JOBS / job / "meta.json").is_file():
+        return JOBS / job
+    raise HTTPException(404, "Analysis not found.")
+
+
+@app.get("/api/history")
+async def history():
+    jobs = [job_status(path.parent) for path in JOBS.glob("*/meta.json")]
+    return {
+        "jobs": sorted(jobs, key=lambda item: item["created"], reverse=True),
+        "hasKey": bool(os.getenv("OPENAI_API_KEY")),
+        "model": MODEL,
+    }
+
+
+def launch(folder, job):
+    with (folder / "worker.log").open("w") as log:
+        running[job] = subprocess.Popen(
+            [sys.executable, "-m", "server.worker", job],
+            cwd=ROOT,
+            stdout=log,
+            stderr=log,
+            start_new_session=True,
+        )
+
+
+@app.post("/api/analyses", status_code=202)
+async def start(
+    url: Annotated[str, Form()] = "", video: Annotated[UploadFile | None, File()] = None
+):
+    if bool(url.strip()) == bool(video):
+        raise HTTPException(400, "Paste a YouTube link or select a video file.")
+    key = ""
+    if url.strip():
+        try:
+            key = youtube_id(url)
+        except ValueError as exc:
+            raise HTTPException(
+                400, "Use a YouTube video link, including watch, Shorts or youtu.be."
+            ) from exc
+    if video and video.size and video.size > MAX_BYTES:
+        raise HTTPException(413, "Choose a file smaller than 2 GB.")
+    if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+        raise HTTPException(503, "Install FFmpeg and ffprobe to read videos.")
+    if any(p.poll() is None for p in running.values()):
+        raise HTTPException(409, "Finish or cancel the current analysis first.")
+    job = uuid4().hex
+    folder = JOBS / job
+    folder.mkdir(parents=True, mode=0o700)
+    meta = {
+        "id": job,
+        "title": Path(video.filename or "Local file").stem[:180]
+        if video
+        else "YouTube video",
+        "channel": "Local file" if video else "YouTube",
+        "videoId": key,
+        "date": "",
+        "created": int(time.time()),
+        "state": "working",
+        "stage": "Starting analysis",
+        "progress": 1,
+    }
+    try:
+        if video:
+            with (folder / "input.upload").open("wb") as out:
+                while chunk := await video.read(1024 * 1024):
+                    if out.tell() + len(chunk) > MAX_BYTES:
+                        raise HTTPException(413, "Choose a file smaller than 2 GB.")
+                    out.write(chunk)
+        if any(p.poll() is None for p in running.values()):
+            raise HTTPException(409, "Finish or cancel the current analysis first.")
+        save(folder / "meta.json", meta)
+        launch(folder, job)
+    except Exception:
+        shutil.rmtree(folder, ignore_errors=True)
+        raise
+    return meta
+
+
+@app.delete("/api/analyses/{job}")
+async def delete(job: str):
+    folder = location(job)
+    if folder == SAMPLE:
+        raise HTTPException(400, "The example is built in.")
+    stop(job)
+    shutil.rmtree(folder)
+    return {"deleted": job}
+
+
+@app.get("/api/analyses/{job}/{asset}")
+async def asset(job: str, asset: str):
+    folder = location(job)
+    if (
+        asset not in {"report.json", "signals.json", "landmarks.bin", "video.mp4"}
+        or not (folder / asset).is_file()
+    ):
+        raise HTTPException(404, "File not found.")
+    return FileResponse(folder / asset)
+
+
+if (ROOT / "dist").is_dir():
+    app.mount("/", StaticFiles(directory=ROOT / "dist", html=True), name="ui")

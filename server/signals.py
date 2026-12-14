@@ -1,11 +1,15 @@
 """Frame measurements. No truth labels or source checks enter this module."""
 
 import hashlib
+import io
 import json
 import math
+import os
 import subprocess
+import threading
 import urllib.request
 from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import cv2
@@ -191,7 +195,8 @@ def shoulder_speed(result, history, t, width, height):
 
 
 def timestamps(path):
-    # Presentation timestamps keep frame stepping accurate on variable-rate recordings.
+    # The playback copy is MP4 with one H.264 access unit per packet. Sort by
+    # presentation time, excluding discard packets from edits and preroll.
     data = subprocess.check_output(
         [
             "ffprobe",
@@ -200,13 +205,17 @@ def timestamps(path):
             "-select_streams",
             "v:0",
             "-show_entries",
-            "frame=best_effort_timestamp_time",
+            "packet=pts_time,flags",
             "-of",
             "json",
             str(path),
         ]
     )
-    return [float(f["best_effort_timestamp_time"]) for f in json.loads(data)["frames"]]
+    return sorted(
+        float(p["pts_time"])
+        for p in json.loads(data)["packets"]
+        if "D" not in p.get("flags", "") and "pts_time" in p
+    )
 
 
 def measure(folder: Path, progress=lambda value: None):
@@ -217,16 +226,72 @@ def measure(folder: Path, progress=lambda value: None):
         raise MediaError("The clip has no readable video frames.")
     ticks, pitch, waveform = pitch_and_wave(folder / "audio.wav")
     indices = np.searchsorted(ticks, times) if len(ticks) else None
+    # Use contiguous ranges only where OpenCV can seek by a constant frame rate.
+    # Variable-rate streams always decode in order, from the beginning.
+    regular = (
+        len(times) > 1 and np.ptp(np.diff(times)) < 0.00001 and abs(times[0]) < 0.001
+    )
+    workers = (
+        min(4, max(1, (os.cpu_count() or 1) // 3), max(1, len(times) // 3200))
+        if regular
+        else 1
+    )
+    boundaries = np.linspace(0, len(times), workers + 1, dtype=int)
+    face_path, pose_path = model_path("face"), model_path("pose")
+    counts = [0] * workers
+    lock = threading.Lock()
+
+    def track(index):
+        first, stop = int(boundaries[index]), int(boundaries[index + 1])
+
+        def report(n):
+            with lock:
+                counts[index] = n
+                progress(sum(counts) / len(times))
+
+        return measure_range(
+            path,
+            times,
+            first,
+            stop,
+            ticks,
+            pitch,
+            indices,
+            face_path,
+            pose_path,
+            report,
+        )
+
+    readings = []
+    with (
+        ThreadPoolExecutor(workers) as pool,
+        (folder / "landmarks.bin").open("wb") as out,
+    ):
+        for rows, landmarks in pool.map(track, range(workers)):
+            readings.extend(rows)
+            out.write(landmarks)
+    return {"frames": readings, "points": POINTS, "wave": waveform}
+
+
+def measure_range(
+    path, times, first, stop, ticks, pitch, indices, face_path, pose_path, progress
+):
     face_opts = vision.FaceLandmarkerOptions(
-        base_options=mp.tasks.BaseOptions(model_asset_path=model_path("face")),
+        base_options=mp.tasks.BaseOptions(model_asset_path=face_path),
         running_mode=vision.RunningMode.VIDEO,
         output_facial_transformation_matrixes=True,
     )
     pose_opts = vision.PoseLandmarkerOptions(
-        base_options=mp.tasks.BaseOptions(model_asset_path=model_path("pose")),
+        base_options=mp.tasks.BaseOptions(model_asset_path=pose_path),
         running_mode=vision.RunningMode.VIDEO,
     )
     capture = cv2.VideoCapture(str(path))
+    # A short overlap establishes tracking state before each range boundary.
+    start = max(0, first - 24)
+    if start and not capture.set(cv2.CAP_PROP_POS_FRAMES, start):
+        capture.release()
+        raise MediaError("Couldn’t seek in this video.")
+    output = io.BytesIO()
     tracking = deque()
     last_time = -1
     previous = None
@@ -236,9 +301,9 @@ def measure(folder: Path, progress=lambda value: None):
         with (
             vision.FaceLandmarker.create_from_options(face_opts) as face,
             vision.PoseLandmarker.create_from_options(pose_opts) as pose,
-            (folder / "landmarks.bin").open("wb") as output,
         ):
-            for n, t in enumerate(times):
+            for n in range(start, stop):
+                t = times[n]
                 ok, frame = capture.read()
                 if not ok:
                     raise MediaError(
@@ -264,6 +329,8 @@ def measure(folder: Path, progress=lambda value: None):
                 f = face.detect_for_video(rgb, ms)
                 p = pose.detect_for_video(rgb, ms)
                 body = shoulder_speed(p, tracking, t, w, h)
+                if n < first:
+                    continue
                 eyes = yaw = hz = None
                 if f.face_landmarks and f.facial_transformation_matrixes:
                     pts = f.face_landmarks[0]
@@ -283,8 +350,8 @@ def measure(folder: Path, progress=lambda value: None):
                     if pitch[k] > 0 and abs(ticks[k] - t) < 0.035:
                         hz = round(float(pitch[k]), 1)
                 readings.append([round(t, 6), hz, eyes, yaw, body, int(cut)])
-                if n % 96 == 0 or n + 1 == len(times):
-                    progress((n + 1) / len(times))
+                if n % 96 == 0 or n + 1 == stop:
+                    progress(n + 1 - first)
     finally:
         capture.release()
-    return {"frames": readings, "points": POINTS, "wave": waveform}
+    return readings, output.getvalue()

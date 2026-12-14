@@ -1,0 +1,137 @@
+import json
+import os
+import sys
+import traceback
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from threading import Lock
+
+from openai import APIStatusError, OpenAIError
+
+from .media import download, prepare
+from .review import changes, check_claims, describe
+from .settings import JOBS, MODEL, MediaError, save
+from .signals import measure
+from .transcript import transcribe
+
+
+def model_error(error):
+    if isinstance(error, APIStatusError):
+        if error.status_code == 401:
+            return "OpenAI rejected the API key."
+        if error.status_code == 429:
+            return "OpenAI returned a usage or rate limit."
+        if error.status_code in (403, 404):
+            return "OpenAI didn’t grant access to this model."
+    if isinstance(error, OpenAIError):
+        return "The OpenAI request failed."
+    return "The response couldn’t be processed."
+
+
+def analyse(folder: Path, meta: dict):
+    lock = Lock()
+    warnings = []
+    scores = {"tracking": 0, "speech": 0}
+
+    def status(stage, progress):
+        meta.update(stage=stage, progress=round(progress, 1))
+        save(folder / "meta.json", meta)
+
+    def advance(part, n):
+        with lock:
+            scores[part] = n
+            message = (
+                "Tracking video frames"
+                if scores["tracking"] < 1
+                else "Checking the transcript"
+            )
+            status(message, 9 + 66 * scores["tracking"] + 17 * scores["speech"])
+
+    def optional(label, task, default):
+        try:
+            return task()
+        except Exception as error:  # noqa: BLE001 - report failures at the job boundary
+            # Keep measurements available even if just one remote step fails.
+            print(f"{label}: {type(error).__name__}", file=sys.stderr)
+            warnings.append(f"{label} unavailable. {model_error(error)}")
+            return default
+
+    if meta["videoId"]:
+        status("Fetching video from YouTube", 2)
+        source, details = download(folder, meta["videoId"])
+        meta.update(details)
+    else:
+        source = folder / "input.upload"
+    status("Preparing video and audio", 6)
+    meta.update(prepare(folder, source))
+    source.unlink(missing_ok=True)
+    status("Loading tracking models", 9)
+    key = bool(os.environ.get("OPENAI_API_KEY"))
+    if not key:
+        warnings.append(
+            "Add OPENAI_API_KEY on the server to enable transcription and Astra review."
+        )
+
+    def speech():
+        text, checks = [], []
+        if key and (folder / "audio.wav").is_file():
+            text = optional(
+                "Transcript",
+                lambda: transcribe(folder, lambda x: advance("speech", x * 0.7)),
+                [],
+            )
+            if text:
+                checks = optional(
+                    "Claim checks", lambda: check_claims(meta.copy(), text), []
+                )
+        advance("speech", 1)
+        return text, checks
+
+    with ThreadPoolExecutor(1) as pool:
+        transcript = pool.submit(speech)
+        data = measure(folder, lambda x: advance("tracking", x))
+        save(folder / "signals.json", data)
+        text, checks = transcript.result()
+
+    (folder / "audio.wav").unlink(missing_ok=True)
+    (folder / "transcript.json").unlink(missing_ok=True)
+    status("Reviewing key frames", 94)
+    moments = changes(data["frames"])
+    if key and moments:
+        moments = optional(
+            "Visual notes", lambda: describe(folder, moments, data["frames"]), moments
+        )
+    visible = next((f[0] for f in data["frames"] if None not in f[1:5] and not f[5]), 0)
+    meta.update(
+        state="ready",
+        stage="Complete",
+        progress=100,
+        startAt=visible,
+        model=MODEL if key else None,
+    )
+    save(
+        folder / "report.json",
+        dict(
+            **meta, transcript=text, checks=checks, moments=moments, warnings=warnings
+        ),
+    )
+    save(folder / "meta.json", meta)
+
+
+def run(folder):
+    meta = json.loads((folder / "meta.json").read_text())
+    try:
+        analyse(folder, meta)
+    except Exception as error:  # noqa: BLE001 - report failures at the job boundary
+        traceback.print_exc()
+        reason = (
+            str(error)
+            if isinstance(error, MediaError)
+            else "Analysis stopped. Check the server log and try again."
+        )
+        meta.update(state="error", stage=reason)
+        save(folder / "meta.json", meta)
+
+
+if __name__ == "__main__":
+    run(JOBS / sys.argv[1])
