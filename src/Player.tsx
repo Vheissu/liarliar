@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useMemo } from 'react'
 import {
   ArrowUpRight,
   Captions,
@@ -14,6 +14,7 @@ import {
   Volume2,
   VolumeX,
   AlertCircle,
+  UserRoundSearch,
 } from 'lucide-react'
 import { atTime, exportData, sampleURL, timecode, urlFor, type Analysis } from './model'
 import { Monitor } from './Graph'
@@ -21,6 +22,9 @@ import { Gauge, Overlay } from './Overlay'
 import { Timeline } from './Timeline'
 import { Review, findings, Evidence } from './Review'
 import { Dialog } from './Dialogs'
+import { FocusDialog, FocusBar, useFocus } from './Focus'
+import { ShiftDialog, ShiftMeter } from './Clusters'
+import { analyseBehaviour, focusMask, type Reading } from './behaviour'
 
 export function Player({ data, explain }: { data: Analysis; explain: () => void }) {
   const { report, signals } = data
@@ -36,7 +40,9 @@ export function Player({ data, explain }: { data: Analysis; explain: () => void 
   const [captions, showCaptions] = useState(false)
   const [menu, setMenu] = useState(false)
   const [error, setError] = useState('')
-  const [tab, setTab] = useState(report.moments.length ? 0 : report.checks.length ? 1 : 2)
+  const [tab, setTab] = useState(3)
+  const [shiftDetail, inspect] = useState<Reading | null | undefined>(undefined)
+  const [minimum, setMinimum] = useState(2)
   const [detail, showDetail] = useState<typeof report.checks>([])
   const activeChecks = report.checks.filter((item) => item.start <= time && time < item.end)
   const finding = activeChecks.length === 1 ? findings[activeChecks[0].finding] : null
@@ -70,14 +76,67 @@ export function Player({ data, explain }: { data: Analysis; explain: () => void 
     [seek],
   )
 
+  const control = useFocus(data, jump)
+  const { focus, skip } = control
+  const mask = useMemo(() => focusMask(frames.length, focus), [focus, frames])
+  const behaviour = useMemo(
+    () =>
+      analyseBehaviour(
+        frames,
+        report.speakerTurns ?? report.transcript,
+        mask,
+        data.landmarks,
+        signals.points,
+      ),
+    [data, mask, frames, report, signals],
+  )
+  const filtered = useMemo(
+    () =>
+      focus
+        ? {
+            ...report,
+            moments: report.moments.filter((m) => mask[atTime(frames, m.start)]),
+          }
+        : report,
+    [report, focus, mask, frames],
+  )
+  const displayFrames = useMemo(
+    () =>
+      focus
+        ? frames.map((f, i) => (mask[i] ? f : ([f[0], null, null, null, null, 1] as typeof f)))
+        : frames,
+    [focus, frames, mask],
+  )
+  const clusters = useMemo(
+    () => behaviour.clusters.filter((c) => c.reading.count! >= minimum),
+    [behaviour, minimum],
+  )
+  const reading = behaviour.readings[current]
+  const inspectReading = useCallback((r: Reading | null) => {
+    video.current?.pause()
+    inspect(r)
+  }, [])
+  useEffect(() => {
+    const v = video.current
+    if (!focus || !skip || !playing || mask[current] || !v || v.seeking) return
+    const next = focus.ranges.find(([start]) => start > current)
+    if (next) seek(frames[next[0]][0] + 0.0001)
+    else {
+      v.pause()
+      seek(frames[focus.ranges.at(-1)![1] - 1][0] + 0.0001)
+    }
+  }, [current, focus, skip, mask, playing, seek, frames])
+
   const toggle = useCallback(() => {
     const v = video.current
     if (!v) return
     if (v.paused) {
-      if (v.ended || v.currentTime >= report.duration) v.currentTime = 0
+      if (focus && skip && atTime(frames, v.currentTime) >= focus.ranges.at(-1)![1] - 1)
+        seek(frames[focus.ranges[0][0]][0] + 0.0001)
+      else if (v.ended || v.currentTime >= report.duration) v.currentTime = 0
       void v.play().catch(() => setError('Playback failed. Reload this analysis to try again.'))
     } else v.pause()
-  }, [report.duration])
+  }, [report.duration, focus, skip, seek, frames])
 
   const step = useCallback(
     (n: number) => {
@@ -164,6 +223,19 @@ export function Player({ data, explain }: { data: Analysis; explain: () => void 
         </div>
         <div className="actions">
           <button
+            className="focus-button"
+            aria-label="Focus on a person"
+            aria-pressed={!!focus}
+            title="Focus on a person"
+            onClick={() => {
+              video.current?.pause()
+              control.edit()
+            }}
+          >
+            <UserRoundSearch size={18} />
+            <span>Focus</span>
+          </button>
+          <button
             aria-label="Overlays"
             className="overlay-switch"
             aria-pressed={overlay}
@@ -193,7 +265,7 @@ export function Player({ data, explain }: { data: Analysis; explain: () => void 
               <div className="popup">
                 <button
                   onClick={() => {
-                    exportData(data, 'report')
+                    exportData(data, 'report', behaviour, focus, mask)
                     setMenu(false)
                   }}
                 >
@@ -201,7 +273,7 @@ export function Player({ data, explain }: { data: Analysis; explain: () => void 
                 </button>
                 <button
                   onClick={() => {
-                    exportData(data, 'frames')
+                    exportData(data, 'frames', behaviour, focus, mask)
                     setMenu(false)
                   }}
                 >
@@ -210,7 +282,7 @@ export function Player({ data, explain }: { data: Analysis; explain: () => void 
                 {!!report.transcript.length && (
                   <button
                     onClick={() => {
-                      exportData(data, 'text')
+                      exportData(data, 'text', behaviour, focus, mask)
                       setMenu(false)
                     }}
                   >
@@ -228,8 +300,10 @@ export function Player({ data, explain }: { data: Analysis; explain: () => void 
           {w}
         </p>
       ))}
+      <FocusBar control={control} data={data} current={current} jump={jump} />
+      {control.open && <FocusDialog control={control} time={time} />}
       <div className="console">
-        <Monitor frames={frames} current={current} seek={seek} />
+        <Monitor frames={displayFrames} current={current} seek={seek} reading={reading} />
         <div ref={screen} className="screen">
           <video
             ref={video}
@@ -237,7 +311,7 @@ export function Player({ data, explain }: { data: Analysis; explain: () => void 
             src={urlFor(report.id, 'video.mp4')}
             playsInline
             preload="auto"
-            onLoadedMetadata={() => seek(report.startAt)}
+            onLoadedMetadata={() => seek(focus?.examples[0] ?? report.startAt)}
             onClick={toggle}
             onDoubleClick={fullscreen}
             onPlaying={() => setPlaying(true)}
@@ -251,14 +325,17 @@ export function Player({ data, explain }: { data: Analysis; explain: () => void 
           />
           {overlay && (
             <>
-              <Overlay {...{ data, current }} />
-              <Gauge
-                data={data}
-                explain={() => {
-                  video.current?.pause()
-                  explain()
-                }}
-              />
+              {!!mask[current] && <Overlay {...{ data, current }} />}
+              <div className="meters">
+                <Gauge
+                  data={data}
+                  explain={() => {
+                    video.current?.pause()
+                    explain()
+                  }}
+                />
+                <ShiftMeter reading={reading} explain={() => inspectReading(reading)} />
+              </div>
             </>
           )}
           {overlay && activeChecks.length > 0 && (
@@ -364,10 +441,19 @@ export function Player({ data, explain }: { data: Analysis; explain: () => void 
             />
           )}
         </div>
-        <Timeline {...{ data, time, seek }} checking={tab === 1} />
+        <Timeline
+          {...{ data, time, seek, focus }}
+          checking={tab === 1}
+          moments={filtered.moments}
+          clusters={tab === 3 ? clusters : null}
+        />
       </div>
       <Review
-        report={report}
+        report={filtered}
+        clusters={clusters}
+        minimum={minimum}
+        setMinimum={setMinimum}
+        inspect={inspectReading}
         time={
           tab === 2 ? (report.transcript.find((s) => s.start <= time && s.end > time)?.start ?? -1) : time
         }
@@ -375,6 +461,14 @@ export function Player({ data, explain }: { data: Analysis; explain: () => void 
         tab={tab}
         setTab={setTab}
       />
+      {shiftDetail !== undefined && (
+        <ShiftDialog
+          reading={shiftDetail}
+          close={() => inspect(undefined)}
+          behaviour={behaviour}
+          focusedOut={!mask[current] && !shiftDetail}
+        />
+      )}
       {detail.length > 0 && (
         <Dialog title="Claim checks" close={() => showDetail([])}>
           {detail.map((item, i) => (

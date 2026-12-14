@@ -137,6 +137,18 @@ export function Guide() {
         Use the traces to find a moment. Open <strong>Claim checks</strong> to compare what was said with
         the linked sources. Body language alone can’t establish that someone lied.
       </p>
+      <h3>Focus</h3>
+      <p>
+        Add timestamps where the box tracks the same face. The line under the waveform shows matching
+        stretches. Turn off <strong>Skip others</strong> to watch the full conversation. A match can be
+        wrong, especially in wide shots. Claim checks cover everyone.
+      </p>
+      <h3>Clusters</h3>
+      <p>
+        The dashed lines show recent baseline readings. Two or more sustained shifts in two seconds form a
+        cluster. Tap <strong>Signal shifts</strong> to compare the readings. A cut, a change of speaker or a
+        tracking break resets the baseline.
+      </p>
       <h3>Signals</h3>
       <p>
         Pitch estimates the frequency of voiced sound. The eye trace follows horizontal iris position as a
@@ -145,7 +157,8 @@ export function Guide() {
       </p>
       <p>
         Gaps mean there’s no reliable reading. Glasses, music and camera movement can affect the traces. The
-        face in view may belong to someone listening.
+        face in view may belong to someone listening. Speaker labels apply within short audio sections and
+        can change between them.
       </p>
       <h3>Claim checks</h3>
       <p>
@@ -160,8 +173,8 @@ export function Guide() {
       <h3>Data</h3>
       <p>
         Recordings and measurements stay on this computer. With an API key, the app sends audio to OpenAI
-        for transcription, plus the transcript, video details, selected frame pairs and measurements for
-        analysis. Claim checks use web search. API charges apply.
+        for transcription and speaker labels, plus the transcript, video details, selected frame pairs and
+        measurements for analysis. Claim checks use web search. API charges apply.
       </p>
       <h3>Research</h3>
       <ul>

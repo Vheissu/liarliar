@@ -3,9 +3,14 @@ import { timecode, tracks, type Analysis } from './model'
 import { Minus, Plus } from 'lucide-react'
 
 import { findings } from './Review'
+import type { Cluster, Focus } from './behaviour'
+import type { Moment } from './model'
 
 interface TimelineProps {
   checking: boolean
+  clusters: Cluster[] | null
+  focus: Focus | null
+  moments: Moment[]
   data: Analysis
   time: number
   seek: (time: number) => void
@@ -48,11 +53,20 @@ const Wave = memo(function Wave({ samples, from, to }: { samples: number[]; from
   return <canvas ref={ref} />
 })
 
-export function Timeline({ data, time, seek, checking }: TimelineProps) {
+export function Timeline({ data, time, seek, checking, clusters, focus, moments }: TimelineProps) {
   const { signals, report } = data
   const [zoom, setZoom] = useState(1)
   const [offset, setOffset] = useState(0)
   const [over, setOver] = useState<number | null>(null)
+  const chart = useRef<HTMLDivElement>(null)
+  const [slots, setSlots] = useState(48)
+  useEffect(() => {
+    const observer = new ResizeObserver(([e]) =>
+      setSlots(Math.max(1, Math.floor(e.contentRect.width / 19))),
+    )
+    observer.observe(chart.current!)
+    return () => observer.disconnect()
+  }, [])
   const length = report.duration / zoom
   const from = Math.min(report.duration - length, Math.max(0, offset))
   const changeZoom = (factor: number) => {
@@ -65,17 +79,23 @@ export function Timeline({ data, time, seek, checking }: TimelineProps) {
   const fraction = (t: number) => Math.max(0, Math.min(1, (t - from) / length))
   const x = fraction(time) * 100 + '%'
   const ticks = 12
-  const markers = checking
-    ? report.checks.map((c) => ({
-        start: c.start,
-        title: findings[c.finding].label,
-        colour: findings[c.finding].colour,
+  const markers = clusters
+    ? clusters.map((c) => ({
+        start: c.peak,
+        title: c.reading.count + ' shifts',
+        colour: c.reading.count === 4 ? '#ff849c' : c.reading.count === 3 ? '#ffc076' : '#76f4bf',
       }))
-    : report.moments.map((m) => ({
-        start: m.start,
-        title: tracks[m.metric].title,
-        colour: tracks[m.metric].colour,
-      }))
+    : checking
+      ? report.checks.map((c) => ({
+          start: c.start,
+          title: findings[c.finding].label,
+          colour: findings[c.finding].colour,
+        }))
+      : moments.map((m) => ({
+          start: m.start,
+          title: tracks[m.metric].title,
+          colour: tracks[m.metric].colour,
+        }))
   return (
     <section className="timeline" aria-label="Video timeline">
       <div
@@ -86,7 +106,7 @@ export function Timeline({ data, time, seek, checking }: TimelineProps) {
         }}
         onPointerLeave={() => setOver(null)}
       >
-        <div className="chart">
+        <div ref={chart} className="chart">
           <div className="wave">
             <Wave
               samples={signals.wave}
@@ -100,12 +120,29 @@ export function Timeline({ data, time, seek, checking }: TimelineProps) {
               }}
             />
           </div>
+          {focus && (
+            <div className="focus-rail" aria-hidden="true">
+              {focus.ranges.map(([a, b]) => {
+                const left = fraction(signals.frames[a][0])
+                const right = fraction(signals.frames[b]?.[0] ?? report.duration)
+                return right <= left ? null : (
+                  <i key={a} style={{ left: left * 100 + '%', width: (right - left) * 100 + '%' }} />
+                )
+              })}
+            </div>
+          )}
           {markers
             .filter((m) => m.start >= from && m.start <= from + length)
+            .filter(
+              (m, i, all) =>
+                !clusters ||
+                i === 0 ||
+                Math.floor(fraction(m.start) * slots) !== Math.floor(fraction(all[i - 1].start) * slots),
+            )
             .map((m, i) => (
               <button
                 key={i}
-                onClick={() => seek(m.start)}
+                onClick={() => seek(m.start + 0.0001)}
                 style={{ left: fraction(m.start) * 100 + '%', color: m.colour }}
                 title={timecode(m.start) + ' · ' + m.title}
                 aria-label={m.title + ' at ' + timecode(m.start)}

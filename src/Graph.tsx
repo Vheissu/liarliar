@@ -1,9 +1,17 @@
 import { useState } from 'react'
+import type { Reading, Shift } from './behaviour'
 import { AudioLines, ChevronDown, Check } from 'lucide-react'
 import { atTime, formatValue, metrics, tracks, type Frame, type Metric } from './model'
 
-type TraceProps = { frames: Frame[]; metric: Metric; start: number; length: number; current: number }
-function Trace({ frames, metric, start, length, current }: TraceProps) {
+type TraceProps = {
+  shift?: Shift
+  frames: Frame[]
+  metric: Metric
+  start: number
+  length: number
+  current: number
+}
+function Trace({ frames, metric, start, length, current, shift }: TraceProps) {
   const spec = tracks[metric]
   const { col, colour } = spec
   const first = atTime(frames, start)
@@ -34,6 +42,7 @@ function Trace({ frames, metric, start, length, current }: TraceProps) {
       <div className="signal-label">
         <spec.icon size={17} strokeWidth={1.8} />
         <span>{spec.title}</span>
+        {shift?.shifted && <i className="shift-flag" title="Sustained shift in the last two seconds" />}
         <output>
           {formatValue(metric, measured)}
           {measured != null && <span>{spec.unit}</span>}
@@ -41,6 +50,19 @@ function Trace({ frames, metric, start, length, current }: TraceProps) {
       </div>
       <div className="paper">
         <svg viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true">
+          {shift && (
+            <line
+              x1={0}
+              x2={400}
+              y1={y(shift.baseline)}
+              y2={y(shift.baseline)}
+              stroke="currentColor"
+              opacity=".46"
+              strokeDasharray="5 6"
+              strokeWidth="1"
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
           <path
             d={path}
             stroke="currentColor"
@@ -61,10 +83,12 @@ function Trace({ frames, metric, start, length, current }: TraceProps) {
 }
 
 export function Monitor({
+  reading,
   frames,
   current,
   seek,
 }: {
+  reading: Reading | null
   frames: Frame[]
   current: number
   seek: (time: number) => void
@@ -118,7 +142,11 @@ export function Monitor({
         }}
       >
         {metrics.map((metric) => (
-          <Trace key={metric} {...{ metric, frames, start, length, current }} />
+          <Trace
+            key={metric}
+            {...{ metric, frames, start, length, current }}
+            shift={reading?.signals.find((s) => s.metric === metric)}
+          />
         ))}
       </div>
     </section>

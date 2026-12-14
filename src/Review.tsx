@@ -18,14 +18,24 @@ export const findings = {
   contradicted: { label: 'Contradicted', icon: CircleX, colour: '#ff8d85' },
   unresolved: { label: 'Unresolved', icon: CircleHelp, colour: '#b1bec7' },
 }
-const tabs = ['Key moments', 'Claim checks', 'Transcript']
+import type { Cluster, Reading } from './behaviour'
+import { ClusterList } from './Clusters'
+const tabs = ['Key moments', 'Claim checks', 'Transcript', 'Clusters']
 export const Review = memo(function Review({
   report,
   time,
   seek,
   tab,
   setTab,
+  clusters,
+  minimum,
+  setMinimum,
+  inspect,
 }: {
+  clusters: Cluster[]
+  minimum: number
+  setMinimum: (n: number) => void
+  inspect: (reading: Reading) => void
   report: Report
   time: number
   seek: (t: number) => void
@@ -65,9 +75,9 @@ export const Review = memo(function Review({
     <section className="review">
       <div className="review-head">
         <div className="tabs">
-          {tabs.map((name, i) => (
+          {[3, 0, 1, 2].map((i) => (
             <button
-              key={name}
+              key={i}
               className={tab === i ? 'selected' : ''}
               aria-pressed={tab === i}
               onClick={() => {
@@ -75,12 +85,24 @@ export const Review = memo(function Review({
                 setFilter('all')
               }}
             >
-              {name}
-              {i !== 2 && <small>{i === 0 ? moments.length : checks.length}</small>}
+              {tabs[i]}
+              {i !== 2 && (
+                <small>{i === 3 ? clusters.length : i === 0 ? moments.length : checks.length}</small>
+              )}
             </button>
           ))}
         </div>
-        {tab === 2 ? (
+        {tab === 3 ? (
+          <select
+            aria-label="Filter clusters"
+            value={minimum}
+            onChange={(e) => setMinimum(+e.target.value)}
+          >
+            <option value="2">2+ shifts</option>
+            <option value="3">3+ shifts</option>
+            <option value="4">All four shifts</option>
+          </select>
+        ) : tab === 2 ? (
           <div className="search">
             <Search size={16} />
             <input
@@ -112,6 +134,15 @@ export const Review = memo(function Review({
           </select>
         )}
       </div>
+      {tab === 3 && (
+        <ClusterList
+          items={clusters}
+          report={report}
+          active={clusters.find((c) => time >= c.start && time < c.end)}
+          seek={seek}
+          inspect={inspect}
+        />
+      )}
       {tab === 0 && (
         <div>
           {moments.length === 0 && <p className="quiet">No large changes were measured in this clip.</p>}

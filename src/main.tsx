@@ -14,6 +14,7 @@ import {
 import { fetchData, loadAnalysis, type Analysis, type HistoryData, type Job } from './model'
 import { Dialog, Guide, History, RiskDetails } from './Dialogs'
 import { Player } from './Player'
+import { parseTimes } from './behaviour'
 import './style.css'
 
 type Sheet = 'History' | 'How it works' | 'Claim risk'
@@ -32,6 +33,7 @@ function YouTube() {
 
 function App() {
   const [url, setURL] = useState('')
+  const [examples, setExamples] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [history, setHistory] = useState<HistoryData | null>(null)
   const [id, setId] = useState('')
@@ -91,6 +93,7 @@ function App() {
           setId(item.id)
           setError('')
           setURL('')
+          setExamples('')
           setFile(null)
         }
         if (item?.state === 'error') setError(item.stage)
@@ -120,6 +123,7 @@ function App() {
     setError('')
     setBusy(true)
     try {
+      if (examples.trim()) for (const t of parseTimes(examples)) body.append('timestamps', String(t))
       const created = await fetchData<Job>('/api/analyses', { method: 'POST', headers, body })
       setTracking(created.id)
     } catch (e) {
@@ -132,6 +136,11 @@ function App() {
   async function remove(key: string) {
     try {
       await fetchData('/api/analyses/' + key, { method: 'DELETE', headers })
+      try {
+        localStorage.removeItem('liarliar.focus.' + key)
+      } catch {
+        /* Storage may be unavailable. */
+      }
       if (key === tracking) setTracking('')
       const h = await refresh()
       if (id === key) setId(h.jobs.find((item) => item.state === 'ready')?.id || 'sample')
@@ -192,6 +201,7 @@ function App() {
               value={file?.name || url}
               readOnly={!!file}
               onChange={(e) => {
+                if (!e.target.value.trim()) setExamples('')
                 setURL(e.target.value)
                 setError('')
               }}
@@ -207,6 +217,7 @@ function App() {
                 disabled={running}
                 onClick={() => {
                   setFile(null)
+                  setExamples('')
                   setURL('')
                   setError('')
                 }}
@@ -256,6 +267,21 @@ function App() {
               </>
             )}
           </button>
+          {(url.trim() || file) && (
+            <label className="reference-input">
+              <span>
+                Focus timestamps <small>(optional)</small>
+              </span>
+              <input
+                type="text"
+                placeholder="01:55, 23:05"
+                value={examples}
+                onChange={(e) => setExamples(e.target.value)}
+                disabled={running}
+              />
+              <small>Choose clear views of the same person.</small>
+            </label>
+          )}
         </form>
         {error && (
           <div className="warning" role="alert">

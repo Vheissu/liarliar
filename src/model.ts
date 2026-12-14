@@ -1,3 +1,4 @@
+import type { Behaviour, Focus, SpeakerTurn } from './behaviour'
 import { Activity, Eye, PersonStanding, ScanFace } from 'lucide-react'
 
 export const tracks = {
@@ -27,6 +28,7 @@ export interface Check {
   sources: string[]
 }
 export interface Segment {
+  speaker?: string
   start: number
   end: number
   text: string
@@ -44,6 +46,8 @@ export interface Job {
   state: 'working' | 'error' | 'ready'
 }
 export interface Report extends Job {
+  speakerTurns?: SpeakerTurn[]
+  examples?: number[]
   duration: number
   width: number
   height: number
@@ -134,13 +138,33 @@ export function risk(checks: Check[]) {
   }
 }
 
-export function exportData(analysis: Analysis, kind: 'report' | 'frames' | 'text') {
+export function exportData(
+  analysis: Analysis,
+  kind: 'report' | 'frames' | 'text',
+  behaviour: Behaviour,
+  focus: Focus | null,
+  mask: Uint8Array,
+) {
   const { report, signals } = analysis
   const data = {
     report: () =>
       JSON.stringify(
         {
           ...report,
+          focus: focus && {
+            examples: focus.examples,
+            frameRanges: focus.ranges,
+            definition:
+              'Zero-based frames, start inclusive and end exclusive. Source checks cover the full recording.',
+          },
+          behaviour: {
+            definition:
+              'Distinct sustained shifts in two seconds relative to recent readings. No measure of honesty.',
+            scope: behaviour.labelled
+              ? 'Speaker turn and continuous shot'
+              : 'Continuous shot, movement only',
+            clusters: behaviour.clusters,
+          },
           claimRisk: {
             ...risk(report.checks),
             definition: 'Percent of selected claims needing review. Excludes all physical signals.',
@@ -150,8 +174,22 @@ export function exportData(analysis: Analysis, kind: 'report' | 'frames' | 'text
         2,
       ),
     frames: () =>
-      'time_seconds,pitch_hz,iris_percent,head_yaw_degrees,shoulder_percent_per_second,cut\n' +
-      signals.frames.map((f) => f.join(',')).join('\n'),
+      'time_seconds,pitch_hz,iris_percent,head_yaw_degrees,shoulder_percent_per_second,cut,in_focus,speaker,signal_shifts,shifted_signals\n' +
+      signals.frames
+        .map((f, i) => {
+          const reading = behaviour.readings[i]
+          return [
+            ...f,
+            focus ? mask[i] : '',
+            reading?.speaker,
+            reading?.count,
+            reading?.signals
+              .filter((s) => s.shifted)
+              .map((s) => s.metric)
+              .join('|'),
+          ].join(',')
+        })
+        .join('\n'),
     text: () => report.transcript.map((s) => '[' + timecode(s.start) + '] ' + s.text).join('\n'),
   }[kind]()
   const ext = { report: 'json', frames: 'csv', text: 'txt' }[kind]

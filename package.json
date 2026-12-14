@@ -8,7 +8,7 @@
     "api": "uv run uvicorn server.app:app --host 127.0.0.1 --port 8765",
     "start": "npm run build && npm run api",
     "build": "tsc --noEmit && vite build",
-    "test": "uv run python -m pytest -q"
+    "test": "uv run python -m pytest -q && node --experimental-strip-types --test tests/*.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/schibsted-grotesk": "^5.3.1",

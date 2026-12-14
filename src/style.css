@@ -1760,3 +1760,428 @@ dialog ul {
     transform: translate(18px, 3px);
   }
 }
+
+/* The four segments correspond to the four traces, in reading order. */
+.meters {
+  position: absolute;
+  left: 2.4%;
+  top: 4.1%;
+  z-index: 2;
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+  border: 1px solid #ffffff24;
+  border-radius: 9px;
+  background: rgba(5, 12, 16, 0.88);
+}
+.meters .gauge {
+  position: static;
+  background: none;
+  border: none;
+  border-radius: 0;
+}
+.shift-meter {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 5px 14px;
+  border-left: 1px solid #ffffff24;
+  color: #fff;
+}
+.shift-meter:hover:not(:disabled) {
+  background: #0e1419;
+}
+.shift-value {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.shift-value strong {
+  font: 670 23px/1.2 Schibsted;
+  font-variant-numeric: tabular-nums;
+}
+.shift-bars {
+  display: inline-flex;
+  gap: 3px;
+  height: 13px;
+  align-items: stretch;
+}
+.shift-bars i {
+  width: 5px;
+  border-radius: 1px;
+}
+.shift-flag {
+  display: block;
+  height: 7px;
+  width: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.basis {
+  color: var(--text);
+  font-size: 13px;
+}
+.baseline {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin: 14px 0 19px;
+}
+.baseline th,
+.baseline td {
+  text-align: right;
+  font-weight: 500;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.baseline th:first-child {
+  text-align: left;
+}
+.baseline th small,
+.baseline thead th {
+  font-size: 12px;
+  color: var(--muted);
+}
+.baseline th svg {
+  margin-right: 3px;
+}
+.baseline td {
+  font: 500 12px var(--numeric);
+  white-space: nowrap;
+}
+.baseline td:last-child {
+  min-width: 65px;
+}
+.cluster-list {
+  max-height: 480px;
+  overflow: auto;
+}
+.cluster-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  border-bottom: 1px solid #232a2e;
+  padding-right: 8px;
+}
+.cluster-row:hover {
+  background: #12191b;
+}
+.cluster-row[aria-current='true'] {
+  background: #11231e;
+}
+.cluster-jump {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  text-align: left;
+  align-items: center;
+  grid-template-columns: 97px 118px minmax(280px, auto) minmax(0, 1fr);
+  font-size: 14px;
+  gap: 15px;
+  padding: 18px 12px;
+}
+.cluster-jump:hover .jump svg {
+  color: var(--accent);
+}
+.cluster-jump .note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.summary,
+.changed,
+.changed > span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.changed {
+  gap: 14px;
+}
+.changed > span {
+  gap: 6px;
+  font-weight: 510;
+  font-size: 13px;
+}
+.inspect {
+  font-size: 13px;
+  color: #b9c7ce;
+  gap: 3px;
+  padding: 10px 4px;
+}
+.ingest {
+  flex-wrap: wrap;
+}
+.reference-input {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 0 0 100%;
+  color: #dbe4e7;
+  font-size: 14px;
+}
+.reference-input small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.reference-input input,
+.focus-form input {
+  background: #0c1013;
+  border-radius: 6px;
+  padding: 10px 12px;
+  border: 1px solid #39474f;
+  font-size: 14px;
+  min-width: 0;
+}
+.reference-input input {
+  flex: 1;
+  max-width: 350px;
+}
+.focus-button[aria-pressed='true'],
+.add-time {
+  color: var(--accent);
+}
+.focus-form label {
+  display: block;
+  font-weight: 550;
+  margin: 20px 0 7px;
+}
+.focus-form input {
+  width: 100%;
+  font-size: 16px;
+}
+.add-time {
+  margin: 14px 0 18px;
+  font-size: 14px;
+}
+.focus-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+.focus-actions .analyse {
+  height: 41px;
+  padding: 0 16px;
+}
+.focus-bar {
+  margin: -3px 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 13px;
+  color: #bfcbd0;
+}
+.focus-bar > button:first-child {
+  color: var(--accent);
+  justify-content: flex-start;
+  max-width: 43%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.focus-bar button {
+  height: auto;
+  min-height: 30px;
+}
+.focus-bar label {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+.focus-bar input {
+  accent-color: var(--accent);
+  width: 14px;
+  height: 14px;
+}
+.appearances {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.appearances button {
+  width: 26px;
+}
+.focus-rail {
+  position: absolute;
+  background: #64737e33;
+  height: 3px;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+.focus-rail i {
+  position: absolute;
+  height: 100%;
+  background: var(--accent);
+}
+@media (max-width: 1100px) {
+  .cluster-jump {
+    grid-template-columns: 98px 110px minmax(0, 1fr);
+    gap: 9px;
+  }
+  .cluster-jump .note {
+    grid-column: 3;
+  }
+  .changed {
+    flex-wrap: wrap;
+    gap: 5px 12px;
+  }
+  .actions {
+    gap: 15px;
+  }
+}
+@media (max-width: 800px) {
+  .reference-input > small,
+  .focus-button span {
+    display: none;
+  }
+  .focus-button {
+    height: 32px;
+  }
+  .tabs {
+    gap: 14px;
+  }
+  .tabs button {
+    font-size: 14px;
+  }
+  .cluster-jump {
+    grid-template-columns: 98px 1fr;
+  }
+  .cluster-jump .note,
+  .changed {
+    grid-column: 1/-1;
+  }
+  .cluster-jump {
+    padding: 13px 0;
+  }
+  .cluster-row {
+    padding-right: 0;
+    gap: 8px;
+  }
+  .cluster-row .inspect {
+    align-self: flex-start;
+    padding-top: 14px;
+  }
+}
+@media (max-width: 720px) {
+  .tabs {
+    gap: 6px;
+  }
+  .tabs button {
+    font-size: 13px;
+  }
+  .reference-input {
+    font-size: 12px;
+    gap: 7px;
+  }
+  .reference-input small {
+    display: none;
+  }
+  .reference-input input {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .focus-bar {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 0 9px;
+    font-size: 12px;
+  }
+  .focus-bar > button:first-child {
+    max-width: none;
+    grid-column: 1/3;
+  }
+  .focus-bar > button:last-child {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .focus-bar label {
+    margin: 0;
+  }
+  .actions {
+    gap: 10px;
+  }
+  .focus-button {
+    height: 29px;
+  }
+}
+@media (max-width: 540px) {
+  .tabs button {
+    font-size: 12px;
+  }
+  .tabs small {
+    display: none;
+  }
+  .tabs .selected small {
+    display: inline;
+  }
+  .baseline th small,
+  .baseline th svg {
+    display: none;
+  }
+  .baseline th {
+    font-size: 11px;
+  }
+  .baseline td {
+    font-size: 11px;
+    min-width: 0;
+  }
+  .baseline td:last-child {
+    min-width: 47px;
+  }
+  .changed > span {
+    font-size: 12px;
+  }
+}
+@media (max-width: 380px) {
+  .tabs .selected small {
+    display: none;
+  }
+  .tabs button {
+    font-size: 11.5px;
+  }
+  .actions {
+    gap: 6px;
+  }
+}
+@container (max-width:660px) {
+  .meters {
+    border-radius: 6px;
+  }
+  .shift-value strong {
+    font-size: 16px;
+  }
+  .shift-meter {
+    gap: 0;
+    padding: 4px 10px;
+  }
+  .shift-value {
+    gap: 6px;
+  }
+  .shift-bars {
+    height: 11px;
+    gap: 2px;
+  }
+  .shift-bars i {
+    width: 4px;
+  }
+}
+@container (max-width:500px) {
+  .shift-meter {
+    padding: 2px 6px;
+  }
+  .shift-value strong {
+    font-size: 13px;
+  }
+  .shift-bars {
+    height: 9px;
+  }
+  .shift-bars i {
+    width: 3px;
+  }
+}
