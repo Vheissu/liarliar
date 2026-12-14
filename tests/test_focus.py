@@ -51,7 +51,7 @@ def test_different_requests_do_not_share_speaker_ids(tmp_path, monkeypatch):
     )
     with wave.open(str(tmp_path / "audio.wav"), "wb") as fp:
         fp.setparams((1, 2, 20, 0, "NONE", ""))
-        fp.writeframes(bytes(601 * 20 * 2))
+        fp.writeframes(bytes(121 * 20 * 2))
     rows = transcript.transcribe(tmp_path)
     assert [s["speaker"] for s in rows] == ["A", "B"]
-    assert rows[-1]["start"] == 600
+    assert rows[-1]["start"] == 120
