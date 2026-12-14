@@ -1,6 +1,6 @@
 # Liar Liar
 
-Paste a YouTube link or upload a video to review speech and movement frame by frame. Choose a change in the signal monitor to replay it alongside the transcript.
+Paste a YouTube link or upload a video to review speech and movement frame by frame. Open **Tells** to replay a gesture alongside the words spoken at that moment.
 
 ## Run locally
 
@@ -24,9 +24,17 @@ Enter one or more times after pasting a link or choosing a file. For a saved ana
 
 Choose examples where the box tracks the same person. The first request downloads [OpenCV SFace](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface) and matches short stretches of footage locally. If two examples disagree, choose a clearer frame. The line below the waveform marks the matches.
 
-Use the arrows to jump between appearances. **Skip others** plays matching stretches in sequence. Clear focus to restore the full timeline. The graphs, clusters and key moments follow the selection. The transcript covers the whole recording.
+Use the arrows to jump between appearances. **Skip others** plays matching stretches in sequence. Clear focus to restore the full timeline. The graphs, tells, clusters and key moments follow the selection. The transcript covers the whole recording.
 
 The tracker follows one face at a time. It can miss someone in a group shot or match a similar face. A visible person may be listening to another speaker. The audio comes from the recording’s mix.
+
+## Tells
+
+Choose **Mismatch** to find a head shake near an affirmative response, or a nod near a negative one. **In sync** finds the opposite pairings. The word matcher recognises short English responses and requires word timing and visible jaw movement. A voice change near the gesture is marked in **Details**.
+
+Other filters cover the eyes, face, body and voice. Click a timestamp to replay a short clip, click the row to pause on the relevant frame, or open **Details** for the measurement and a link to the research. The [research notes](docs/research.md) explain what each detector looks for.
+
+Older recordings retain their original measurements. Analyse them again to add wrist, shoulder, eyelid, lip, jaw and head pitch readings and word timing.
 
 ## Playback
 
@@ -35,7 +43,7 @@ The tracker follows one face at a time. It can miss someone in a group shot or m
 | Space | Play or pause |
 | Left or right arrow | Skip five seconds |
 | Comma or full stop | Step one frame back or forward |
-| Coloured diamond | Jump to a cluster or a change |
+| Coloured diamond | Jump to a tell, cluster or change |
 | Overlays | Show or hide face tracking and signals |
 | Export | Save the report, frame data or transcript |
 
@@ -58,7 +66,7 @@ A dashed line marks each signal’s recent median. Open **Signal shifts** to see
 
 A change of speaker, a cut or a break in tracking resets the baseline. With too little history, the player shows a dash. Recordings without speaker labels use visual signals alone. The [research notes](docs/research.md) cover the thresholds and limits.
 
-The JSON export includes cluster details and any selected frame ranges. The CSV keeps every frame, with columns for focus, speaker label, shift count and the signals that changed.
+The JSON report includes detected tells, word timings, cluster details and selected frame ranges. The CSV keeps every frame. It includes the additional facial and pose readings, focus, speaker label, shift count and the signals that changed. Empty cells indicate missing data.
 
 ## Data
 
@@ -66,7 +74,7 @@ The local server stores video, measurements and reports in `.data/jobs/`. Remove
 
 The local matcher discards face vectors after grouping. It caches anonymous frame ranges alongside the recording. The browser remembers selected timestamps for each analysis.
 
-With an API key, the server sends two-minute audio sections to [OpenAI for transcription and speaker labels](https://developers.openai.com/api/docs/guides/speech-to-text). Labels are local to each section. Whisper can supply plain transcription if speaker labelling is unavailable. GPT-6.3 Astra receives selected frame pairs and their measurements for visual notes. No web search runs during analysis. API usage incurs charges. Local deletion only removes files on this machine.
+With an API key, the server sends two-minute audio sections to [OpenAI for transcription and speaker labels](https://developers.openai.com/api/docs/guides/speech-to-text). Labels are local to each section. Whisper can supply plain transcription if speaker labelling is unavailable. When the transcript includes candidate responses, a second pass sends the relevant audio sections to Whisper for word timestamps. GPT-6.3 Astra receives selected frame pairs and measurements for visual notes. The app runs the tell detectors locally and never searches the web during analysis. API usage incurs charges. Local deletion only removes files on this machine.
 
 ## Development
 
