@@ -1,0 +1,325 @@
+.chart-toggle[aria-pressed='true'] {
+  color: var(--accent);
+}
+.charts {
+  display: grid;
+  grid-template-columns: minmax(242px, 23.5%) 1fr minmax(250px, 25%);
+  gap: 0;
+  margin: 22px 0 6px;
+  padding: 4px 0;
+}
+.charts section {
+  min-width: 0;
+}
+.mix {
+  display: flex;
+  gap: clamp(12px, 1.4vw, 24px);
+  align-items: center;
+  padding-right: clamp(14px, 1.8vw, 30px);
+}
+.dial {
+  position: relative;
+  width: 48%;
+  aspect-ratio: 1;
+}
+.dial svg {
+  width: 100%;
+  height: 100%;
+}
+.dial circle[stroke-dashoffset] {
+  cursor: pointer;
+}
+.dial button {
+  position: absolute;
+  inset: 21%;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 12px;
+  border-radius: 50%;
+}
+.dial strong {
+  font-weight: 640;
+  color: var(--text);
+  font-size: clamp(21px, 2vw, 30px);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+.mix-labels {
+  flex: 1;
+  display: grid;
+}
+.mix-labels button {
+  color: #c4cfd6;
+  font-size: 13px;
+  gap: 8px;
+  font-weight: 500;
+  line-height: 24px;
+}
+.mix-labels button[aria-pressed='true'] {
+  color: white;
+  font-weight: 700;
+}
+.mix-labels button[aria-pressed='true'] i {
+  outline: 1px solid #d4dfe7;
+  outline-offset: 2px;
+}
+.mix-labels button span {
+  margin-left: auto;
+  font-size: 12px;
+}
+.mix-labels i {
+  height: 7px;
+  width: 7px;
+  border-radius: 2px;
+}
+.activity-chart {
+  padding-inline: clamp(18px, 2.15vw, 38px);
+  border-inline: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+}
+.plot-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  line-height: 23px;
+  gap: 6px;
+}
+.plot-title h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.plot-title span,
+.plot-title button {
+  color: #a9b6bf;
+  font-size: 12px;
+  font-weight: 500;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.histogram {
+  display: flex;
+  flex: 1;
+  position: relative;
+  min-height: 84px;
+  margin: 12px 0 25px 22px;
+  background: linear-gradient(to bottom, #273038 1px, transparent 1px) 0 0 / 100% 33.333%;
+  border-bottom: 1px solid #36424a;
+}
+.histogram button {
+  flex: 1;
+  min-width: 0;
+  flex-direction: column-reverse;
+  justify-content: flex-start;
+  gap: 0;
+  height: 100%;
+  position: relative;
+  display: flex;
+}
+.histogram button[aria-disabled='true'] {
+  cursor: default;
+}
+.histogram button:hover,
+.histogram button:focus-visible {
+  background-color: #253038;
+}
+.histogram button i {
+  width: 75%;
+  display: block;
+  max-width: 30px;
+  box-sizing: border-box;
+  border-top: 1px solid var(--base);
+  margin: 0 auto;
+  border-radius: 1.4px;
+}
+.activity-time {
+  position: absolute;
+  top: -4px;
+  bottom: -1px;
+  width: 1px;
+  background: #fff;
+  pointer-events: none;
+}
+.activity-time::after {
+  content: '';
+  display: block;
+  width: 7px;
+  height: 7px;
+  background: white;
+  transform: translate(-3px, -1px) rotate(45deg);
+}
+.counts,
+.activity-axis {
+  position: absolute;
+  font: 11px var(--numeric);
+  color: var(--muted);
+  pointer-events: none;
+}
+.counts {
+  right: calc(100% + 9px);
+  top: -5px;
+  bottom: -5px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: right;
+}
+.activity-axis {
+  top: calc(100% + 9px);
+  left: 0;
+  width: 100%;
+}
+.activity-axis span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.activity-axis span:first-child {
+  transform: none;
+}
+.activity-axis span:last-child {
+  transform: translateX(-100%);
+}
+.gaze-chart {
+  padding-left: clamp(18px, 2.1vw, 36px);
+  display: flex;
+  flex-direction: column;
+}
+.scope {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 4px;
+}
+.scope svg {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  max-height: 126px;
+}
+.axis-readings {
+  display: grid;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 11px;
+  min-width: 56px;
+}
+.axis-readings strong {
+  display: block;
+  margin-top: 2px;
+  color: #abcff7;
+  font-size: 13px;
+  font-weight: 500;
+}
+@media (max-width: 1080px) {
+  .chart-toggle span {
+    display: none;
+  }
+  .chart-toggle {
+    height: 32px;
+  }
+}
+@media (max-width: 920px) {
+  .charts {
+    grid-template-columns: minmax(240px, 43%) 1fr;
+    row-gap: 18px;
+  }
+  .activity-chart {
+    grid-row: 2;
+    grid-column: 1/-1;
+    border-inline: 0;
+    border-top: 1px solid var(--line);
+    padding: 15px 0 0;
+  }
+  .mix {
+    padding-right: 6%;
+    gap: 7%;
+  }
+  .gaze-chart {
+    border-left: 1px solid var(--line);
+    padding-left: 6%;
+  }
+}
+@media (max-width: 600px) {
+  .charts {
+    grid-template-columns: 1fr;
+    margin-top: 12px;
+    row-gap: 14px;
+  }
+  .mix {
+    gap: 6%;
+    padding: 0;
+  }
+  .dial {
+    width: 32%;
+    max-width: 132px;
+  }
+  .mix-labels {
+    display: flex;
+    flex-direction: column;
+    flex-wrap: wrap;
+    height: 102px;
+    gap: 0 6%;
+  }
+  .mix-labels button {
+    gap: 5px;
+    font-size: 12px;
+    height: 34px;
+  }
+  .mix-labels button:nth-child(-n + 3) {
+    width: 50%;
+  }
+  .mix-labels button:nth-child(n + 4) {
+    width: 44%;
+  }
+  .gaze-chart {
+    grid-row: 3;
+    border-left: none;
+    border-top: 1px solid var(--line);
+    padding: 12px 0 0;
+  }
+  .scope {
+    gap: 6%;
+    padding: 0 5%;
+  }
+  .axis-readings {
+    min-width: 60px;
+    gap: 10px;
+  }
+  .histogram {
+    min-height: 78px;
+  }
+  .activity-axis {
+    font-size: 10px;
+  }
+}
+@media (max-width: 410px) {
+  .mix-labels button {
+    font-size: 11.5px;
+    gap: 4px;
+  }
+  .mix-labels button span {
+    font-size: 11.5px;
+  }
+  .mix-labels i {
+    width: 5px;
+    height: 5px;
+  }
+  .mix {
+    gap: 4%;
+  }
+  .dial {
+    width: 29%;
+  }
+  .dial button {
+    font-size: 10px;
+  }
+  .activity-axis:has(span:nth-child(5)) span:nth-child(even) {
+    display: none;
+  }
+}

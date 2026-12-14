@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, useMemo } from 'react'
 import {
   ArrowUpRight,
   Captions,
+  ChartNoAxesCombined,
   ChevronDown,
   Download,
   Maximize,
@@ -17,6 +18,7 @@ import {
   UserRoundSearch,
 } from 'lucide-react'
 import { atTime, exportData, sampleURL, timecode, urlFor, type Analysis } from './model'
+import { Charts } from './Charts'
 import { Monitor } from './Graph'
 import { Overlay } from './Overlay'
 import { Timeline } from './Timeline'
@@ -37,6 +39,7 @@ export function Player({ data }: { data: Analysis }) {
   const [muted, setMuted] = useState(false)
   const [rate, setRate] = useState(1)
   const [overlay, toggleOverlay] = useState(true)
+  const [charts, toggleCharts] = useState(true)
   const [full, setFull] = useState(false)
   const [captions, showCaptions] = useState(false)
   const [menu, setMenu] = useState(false)
@@ -125,6 +128,10 @@ export function Player({ data }: { data: Analysis }) {
     [behaviour, frames, report, data.eyes],
   )
   const selected = useMemo(() => filterTells(tells, tellFilter), [tells, tellFilter])
+  const chartFilter = useCallback((name: string) => {
+    setTab('Tells')
+    setTellFilter(name)
+  }, [])
   const visibleTells = tab === 'Tells' ? selected : tells
   const activeTell = visibleTells
     .filter(
@@ -288,6 +295,16 @@ export function Player({ data }: { data: Analysis }) {
           >
             <UserRoundSearch size={18} />
             <span>Focus</span>
+          </button>
+          <button
+            className="chart-toggle"
+            aria-label="Charts"
+            title="Charts"
+            aria-pressed={charts}
+            onClick={() => toggleCharts(!charts)}
+          >
+            <ChartNoAxesCombined size={18} />
+            <span>Charts</span>
           </button>
           <button
             aria-label="Overlays"
@@ -476,6 +493,15 @@ export function Player({ data }: { data: Analysis }) {
           clusters={tab === 'Clusters' ? clusters : null}
         />
       </div>
+      {charts && (
+        <Charts
+          {...{ data, current, tells, jump }}
+          filter={tab === 'Tells' ? tellFilter : 'All tells'}
+          selected={visibleTells}
+          runs={behaviour.runs}
+          choose={chartFilter}
+        />
+      )}
       <Review
         report={filtered}
         {...{ tells, selected, activeTell, tellFilter, setTellFilter, showTell, replay }}
