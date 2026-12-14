@@ -82,7 +82,23 @@ const fieldNotes: Record<string, { source: string[]; note: string }> = {
   },
   gaze: {
     source: ['Wiseman et al. on eye movements', 'https://doi.org/10.1371/journal.pone.0040259'],
-    note: 'Check what happens when the eyes return. The speaker may be looking at someone or recalling a detail. Looking left or right has no established meaning for honesty.',
+    note: 'What word lands just before the glance? Watch for the moment the eyes flick back to their starting position.',
+  },
+  away: {
+    source: ['Glenberg et al. on gaze and recall', 'https://pubmed.ncbi.nlm.nih.gov/9701957/'],
+    note: 'Watch for a detail the speaker has to dig up. In memory experiments, people often looked away when a question got harder.',
+  },
+  steady: {
+    source: ['Mann et al. on eye contact', 'https://doi.org/10.1007/s10919-012-0132-y'],
+    note: 'In an airport study, people who lied appeared to make more deliberate eye contact. Replay the change from scanning to holding still. Can you see who they’re looking at?',
+  },
+  closure: {
+    source: ['Hömke et al. on long blinks', 'https://doi.org/10.1371/journal.pone.0208030'],
+    note: 'Look for the end of a sentence or a nod. In a conversation experiment, speakers gave shorter answers when a virtual listener blinked slowly.',
+  },
+  pause: {
+    source: ['Zhang et al. on speech timing', 'https://doi.org/10.1371/journal.pone.0263852'],
+    note: 'Players in a bluffing game paused longer and more often when they lied. Listen for what comes next, especially a restart or a change of wording.',
   },
   pitch: {
     source: voice,

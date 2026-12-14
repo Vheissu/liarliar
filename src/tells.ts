@@ -1,3 +1,5 @@
+import type { EyeTrack } from './eyes'
+import { gazeTells } from './gaze.ts'
 import type { Answer, Frame, Segment } from './model'
 import type { SpeakerTurn } from './behaviour'
 
@@ -13,6 +15,7 @@ export type Tell = {
   word?: string
   segment?: number
   voiceChange?: boolean
+  gaze?: { direction: string; shift: number; onset: number; returned: boolean }
 }
 type Add = (event: Tell) => void
 
@@ -138,7 +141,10 @@ function answers(rows: Frame[], words: Answer[], add: Add) {
 
 function eyelids(rows: Frame[], add: Add) {
   let closing: number | null = null,
-    open = false
+    open = false,
+    strongest = 0,
+    shutFrames = 0,
+    totalFrames = 0
   const blinks: number[] = []
   for (const row of rows) {
     const t = row[0],
@@ -149,7 +155,15 @@ function eyelids(rows: Frame[], add: Add) {
       blinks.length = 0
       continue
     }
-    if (v >= 0.43 && open && closing == null) closing = t
+    if (v >= 0.43 && open && closing == null) {
+      closing = t
+      strongest = shutFrames = totalFrames = 0
+    }
+    if (closing != null && v > 0.21) {
+      totalFrames++
+      strongest = Math.max(strongest, v)
+      if (v >= 0.5 && row[2] == null) shutFrames++
+    }
     if (v > 0.21) continue
     if (closing != null && t - closing >= 0.055 && t - closing <= 0.48) {
       const last = blinks.at(-1),
@@ -182,7 +196,25 @@ function eyelids(rows: Frame[], add: Add) {
       }
       blinks.push(closing)
     }
-    if (closing != null && t - closing > 0.48) blinks.length = 0
+    if (closing != null && t - closing > 0.48) {
+      blinks.length = 0
+      if (
+        t - closing >= 0.55 &&
+        t - closing <= 2.5 &&
+        strongest >= 0.65 &&
+        shutFrames >= 0.7 * totalFrames
+      ) {
+        add({
+          kind: 'closure',
+          group: 'Eyes',
+          title: 'Long blink',
+          start: closing,
+          at: (closing + t) / 2,
+          end: t,
+          detail: 'Both eyelids dropped for ' + (t - closing).toFixed(2) + ' s before reopening.',
+        })
+      }
+    }
     closing = null
     open = true
   }
@@ -195,32 +227,6 @@ function gestures(rows: Frame[], add: Add) {
   for (let t = rows[0][0] + 0.85; t < last - 0.25; t += 0.15) {
     const prior = window(t - 0.85, t - 0.1)
     const now = window(t, t + 0.25)
-    const before = typical(prior, 2, 0.65),
-      after = typical(now, 2)
-    const gaze = Math.abs(after - before)
-    if (
-      gaze >= 9 &&
-      span(values(window(t - 0.45, t + 0.3), YAW)) < 5 &&
-      span(values(window(t - 0.45, t + 0.3), PITCH)) < 5
-    ) {
-      const back = window(t + 0.25, t + 1.65).find((r) => r[2] != null && Math.abs(r[2] - before) < 3)
-      if (back && Math.abs(back[YAW]! - typical(prior, YAW)) < 6) {
-        add({
-          kind: 'gaze',
-          group: 'Eyes',
-          title: 'Gaze breaks and returns',
-          start: t - 0.1,
-          at: t,
-          end: back[0],
-          detail:
-            'The irises shifted ' +
-            Math.round(gaze) +
-            '% of eye width and returned within ' +
-            (back[0] - t).toFixed(1) +
-            ' s while the head stayed level.',
-        })
-      }
-    }
     const pressure = typical(now, PRESS)
     if (pressure >= 0.28 && pressure - typical(prior, PRESS) > 0.16 && typical(now, JAW) < 0.035) {
       add({
@@ -373,8 +379,45 @@ function activity(rows: Frame[], add: Add) {
   }
 }
 
-// Process a continuous face track at a time. The player supplies shot IDs so
-// an edit or focus boundary cannot be mistaken for a behavioural change.
+// Use agreement between the speaker timestamps and the pitch track. A
+// missing frequency alone can simply be an unvoiced consonant.
+function pauses(rows: Frame[], turns: SpeakerTurn[], add: Add) {
+  const start = rows[0][0],
+    end = rows.at(-1)![0]
+  for (let i = 1; i < turns.length; i++) {
+    const left = turns[i - 1],
+      right = turns[i]
+    if (left.end < start + 0.35 || right.start > end - 0.35) continue
+    const gap = right.start - left.end
+    if (gap < 0.8 || gap > 2.5 || !left.speaker || left.speaker !== right.speaker) continue
+    if (
+      turns.some(
+        (t) => t.start < right.start + 0.35 && t.end > left.end - 0.35 && t.speaker !== left.speaker,
+      )
+    )
+      continue
+    const within = (a: number, b: number) => rows.slice(locate(rows, a), locate(rows, b))
+    const middle = within(left.end + 0.1, right.start - 0.1)
+    if (middle.length < 4 || values(middle, 1).length > middle.length * 0.1) continue
+    const speaking = (clip: Frame[]) =>
+      values(clip, 1).length >= Math.max(2, clip.length * 0.25) && span(values(clip, JAW)) > 0.035
+    if (!speaking(within(left.end - 0.35, left.end)) || !speaking(within(right.start, right.start + 0.35)))
+      continue
+    add({
+      kind: 'pause',
+      group: 'Voice',
+      title: 'Mid-speech pause',
+      start: left.end,
+      at: right.start,
+      end: right.start + 0.35,
+      detail:
+        'The same voice resumes after a ' +
+        gap.toFixed(1) +
+        ' s gap. The jaw moves on both sides of the pause.',
+    })
+  }
+}
+
 // "No creativity" and "yeah, no" do not express unambiguous answers.
 function answerInContext(answer: Answer, text: string) {
   if (/\b(?:yeah|yes|yep)[, ]+(?:no|nah|nope)\b|\b(?:yes or no|no or yes)\b/i.test(text)) return false
@@ -387,12 +430,25 @@ function answerInContext(answer: Answer, text: string) {
   return true
 }
 
+export const eyeFilters = {
+  'Gaze shifts': ['gaze', 'away'],
+  'Steady gaze': ['steady'],
+  Blinks: ['burst', 'rebound', 'closure'],
+}
+export function filterTells(tells: Tell[], filter: string) {
+  if (filter === 'All tells') return tells
+  const kinds = eyeFilters[filter as keyof typeof eyeFilters]
+  return tells.filter((t) => (kinds ? kinds.includes(t.kind) : t.group === filter))
+}
+
+// Keep every detector inside a continuous, in-focus face track.
 export function findTells(
   frames: Frame[],
   runs: Int32Array,
   answersTimed: Answer[],
   transcript: Segment[],
   turns: SpeakerTurn[] = transcript,
+  eyes?: EyeTrack,
 ) {
   const byTime = new Map(transcript.map((s) => [s.start, s.text]))
   const words = answersTimed.filter((word) => answerInContext(word, byTime.get(word.segment) ?? ''))
@@ -437,8 +493,10 @@ export function findTells(
     while (end < words.length && words[end].start <= b) end++
     answers(rows, words.slice(word, end), add)
     eyelids(rows, add)
+    gazeTells(rows, eyes, i, add)
     gestures(rows, add)
     activity(rows, add)
+    pauses(rows, turns, add)
     while (phrase < transcript.length && transcript[phrase].start < a) phrase++
     for (; phrase < transcript.length && transcript[phrase].start <= b; phrase++) {
       const reply = transcript[phrase],

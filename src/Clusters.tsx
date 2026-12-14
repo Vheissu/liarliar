@@ -147,8 +147,7 @@ export function ShiftDialog({
       )}
       <p>
         A cluster starts when at least two signals shift for two consecutive samples within two seconds.
-        Each signal counts once. The score describes changes in behaviour and can’t tell you whether someone
-        lied.
+        Each signal counts once.
       </p>
       {!behaviour.labelled && (
         <p>This recording has no speaker labels. Only movement within the same shot counts.</p>

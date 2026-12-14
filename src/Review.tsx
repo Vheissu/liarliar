@@ -4,7 +4,7 @@ import { timecode, tracks, formatValue, type Report } from './model'
 import type { Cluster, Reading } from './behaviour'
 import { ClusterList } from './Clusters'
 import { TellList, groups } from './TellReview'
-import type { Tell } from './tells'
+import { eyeFilters, filterTells, type Tell } from './tells'
 const tabs = ['Tells', 'Clusters', 'Key moments', 'Transcript'] as const
 export type ReviewTab = (typeof tabs)[number]
 export const Review = memo(function Review({
@@ -100,6 +100,13 @@ export const Review = memo(function Review({
                 {g} ({tells.filter((t) => t.group === g).length})
               </option>
             ))}
+            <optgroup label="Eyes">
+              {Object.keys(eyeFilters).map((key) => (
+                <option key={key} value={key}>
+                  {key} ({filterTells(tells, key).length})
+                </option>
+              ))}
+            </optgroup>
           </select>
         ) : tab === 'Clusters' ? (
           <select

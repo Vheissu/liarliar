@@ -20,7 +20,7 @@ import { atTime, exportData, sampleURL, timecode, urlFor, type Analysis } from '
 import { Monitor } from './Graph'
 import { Overlay } from './Overlay'
 import { Timeline } from './Timeline'
-import { findTells, type Tell } from './tells'
+import { filterTells, findTells, type Tell } from './tells'
 import { TellOverlay, TellDetails } from './TellReview'
 import { Review, type ReviewTab } from './Review'
 import { FocusDialog, FocusBar, useFocus } from './Focus'
@@ -120,13 +120,11 @@ export function Player({ data }: { data: Analysis }) {
         report.answers ?? [],
         report.transcript,
         report.speakerTurns ?? report.transcript,
+        data.eyes,
       ),
-    [behaviour, frames, report],
+    [behaviour, frames, report, data.eyes],
   )
-  const selected = useMemo(
-    () => (tellFilter === 'All tells' ? tells : tells.filter((t) => t.group === tellFilter)),
-    [tells, tellFilter],
-  )
+  const selected = useMemo(() => filterTells(tells, tellFilter), [tells, tellFilter])
   const visibleTells = tab === 'Tells' ? selected : tells
   const activeTell = visibleTells
     .filter(
