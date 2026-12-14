@@ -1,0 +1,428 @@
+import type { Answer, Frame, Segment } from './model'
+
+export type TellGroup = 'Mismatch' | 'In sync' | 'Eyes' | 'Face' | 'Body' | 'Voice'
+export type Tell = {
+  kind: string
+  group: TellGroup
+  title: string
+  detail: string
+  start: number
+  at: number
+  end: number
+  word?: string
+}
+type Add = (event: Tell) => void
+
+// Positions in the frame table. Older six-column recordings still support gaze and stillness.
+const YAW = 3,
+  BODY = 4,
+  LEFT = 6,
+  RIGHT = 7,
+  SHOULDER_L = 8,
+  SHOULDER_R = 9,
+  DISTANCE = 10,
+  PITCH = 11,
+  BLINK = 12,
+  PRESS = 13,
+  JAW = 14
+const degrees = (v: number) => Math.round(v) + '°'
+function median(numbers: number[]) {
+  if (!numbers.length) return NaN
+  numbers.sort((a, b) => a - b)
+  const j = numbers.length >> 1
+  return (numbers[j] + numbers[(numbers.length - 1) >> 1]) / 2
+}
+function values(rows: Frame[], col: number) {
+  return rows.map((f) => f[col]).filter((v): v is number => v != null && Number.isFinite(v))
+}
+function typical(rows: Frame[], col: number, coverage = 0.8) {
+  const vs = values(rows, col)
+  return vs.length >= Math.max(2, rows.length * coverage) ? median(vs) : NaN
+}
+function span(v: number[]) {
+  return v.length ? Math.max(...v) - Math.min(...v) : 0
+}
+function locate(rows: Frame[], time: number) {
+  let a = 0,
+    b = rows.length
+  while (a < b) {
+    const mid = (a + b) >>> 1
+    if (rows[mid][0] < time) a = mid + 1
+    else b = mid
+  }
+  return a
+}
+
+// Look for two *opposing* legs with a turning point near the word. A turn
+// to a new position, however large, should never look like a nod or shake.
+function reversal(rows: Frame[], col: number, word: Answer, min: number) {
+  if (rows.length < 6 || rows.some((r) => r[col] == null)) return null
+  const v = rows.map((_r, i) => median(values(rows.slice(Math.max(0, i - 1), i + 2), col)))
+  let best = null
+  for (let k = 2; k < v.length - 2; k++) {
+    const at = rows[k][0]
+    if (at < word.start - 0.28 || at > word.end + 0.38) continue
+    for (const sign of [1, -1]) {
+      let before = 0,
+        after = 0,
+        a = k,
+        b = k
+      for (let i = k - 1; i >= 0 && at - rows[i][0] <= 0.48; i--) {
+        const delta = (v[k] - v[i]) * sign
+        if (delta > before) {
+          before = delta
+          a = i
+        }
+      }
+      for (let i = k + 1; i < v.length && rows[i][0] - at <= 0.48; i++) {
+        const delta = (v[k] - v[i]) * sign
+        if (delta > after) {
+          after = delta
+          b = i
+        }
+      }
+      const size = Math.min(before, after)
+      if (size < min || size < Math.max(before, after) * 0.48 || rows[b][0] - rows[a][0] < 0.18) continue
+      if (rows[a][0] > word.end + 0.1 || rows[b][0] < word.start - 0.1) continue
+      if (!best || size > best.size) best = { size, start: rows[a][0], end: rows[b][0], at }
+    }
+  }
+  return best
+}
+
+function answers(rows: Frame[], words: Answer[], add: Add) {
+  for (const word of words) {
+    const start = word.start,
+      end = word.end,
+      centre = (start + end) / 2
+    if (centre < rows[0][0] || centre > rows.at(-1)![0] || end - start > 1.25) continue
+    const clip = rows.slice(locate(rows, start - 0.53), locate(rows, end + 0.72))
+    const jaw = values(
+      clip.filter((r) => r[0] >= start - 0.18 && r[0] <= end + 0.2),
+      JAW,
+    )
+    // Reject static listening faces. This cannot guarantee speaker identity.
+    if (jaw.length < 3 || span(jaw) < 0.032 || Math.max(...jaw) < 0.045) continue
+    const shake = reversal(clip, YAW, word, 6)
+    const nod = reversal(clip, PITCH, word, 4)
+    const strengthX = (shake?.size ?? 0) / 6,
+      strengthY = (nod?.size ?? 0) / 4
+    if (Math.max(strengthX, strengthY) < 1.25 * Math.min(strengthX, strengthY)) continue
+    const side = strengthX > strengthY
+    const movement = side ? shake : nod
+    if (!movement) continue
+    const negative = ['no', 'nope', 'nah', 'never'].includes(word.word)
+    const agrees = side === negative
+    add({
+      kind: side ? 'shake' : 'nod',
+      group: agrees ? 'In sync' : 'Mismatch',
+      word: word.word,
+      title: '“' + word.word + '” with a ' + (side ? 'head shake' : 'nod'),
+      detail:
+        (side ? 'Side-to-side' : 'Vertical') +
+        ' movement reversed by ' +
+        degrees(movement.size) +
+        ' near the word “' +
+        word.word +
+        '”.',
+      start: Math.min(start, movement.start),
+      at: start,
+      end: Math.max(end, movement.end),
+    })
+  }
+}
+
+function eyelids(rows: Frame[], add: Add) {
+  let closing: number | null = null,
+    open = false
+  const blinks: number[] = []
+  for (const row of rows) {
+    const t = row[0],
+      v = row[BLINK]
+    if (v == null || Math.abs(row[YAW]!) > 46) {
+      open = false
+      closing = null
+      blinks.length = 0
+      continue
+    }
+    if (v >= 0.43 && open && closing == null) closing = t
+    if (v > 0.21) continue
+    if (closing != null && t - closing >= 0.055 && t - closing <= 0.48) {
+      const last = blinks.at(-1),
+        prev = blinks.at(-2)
+      if (last != null && prev != null && closing - last <= 1.6 && last - prev >= 4) {
+        add({
+          kind: 'rebound',
+          group: 'Eyes',
+          title: 'Blink pause and return',
+          start: last,
+          at: closing,
+          end: t,
+          detail:
+            'After a ' +
+            (last - prev).toFixed(1) +
+            ' s gap, two blinks landed within ' +
+            (closing - last).toFixed(1) +
+            ' s.',
+        })
+      } else if (prev != null && closing - prev < 2) {
+        add({
+          kind: 'burst',
+          group: 'Eyes',
+          title: 'Blink burst',
+          start: prev,
+          at: closing,
+          end: t,
+          detail: 'Three blinks in ' + (closing - prev).toFixed(1) + ' s.',
+        })
+      }
+      blinks.push(closing)
+    }
+    if (closing != null && t - closing > 0.48) blinks.length = 0
+    closing = null
+    open = true
+  }
+}
+
+function gestures(rows: Frame[], add: Add) {
+  if (rows.length < 5) return
+  const last = rows.at(-1)![0]
+  const window = (a: number, b: number) => rows.slice(locate(rows, a), locate(rows, b))
+  for (let t = rows[0][0] + 0.85; t < last - 0.25; t += 0.15) {
+    const prior = window(t - 0.85, t - 0.1)
+    const now = window(t, t + 0.25)
+    const before = typical(prior, 2, 0.65),
+      after = typical(now, 2)
+    const gaze = Math.abs(after - before)
+    if (
+      gaze >= 9 &&
+      span(values(window(t - 0.45, t + 0.3), YAW)) < 5 &&
+      span(values(window(t - 0.45, t + 0.3), PITCH)) < 5
+    ) {
+      const back = window(t + 0.25, t + 1.65).find((r) => r[2] != null && Math.abs(r[2] - before) < 3)
+      if (back && Math.abs(back[YAW]! - typical(prior, YAW)) < 6) {
+        add({
+          kind: 'gaze',
+          group: 'Eyes',
+          title: 'Gaze breaks and returns',
+          start: t - 0.1,
+          at: t,
+          end: back[0],
+          detail:
+            'The irises shifted ' +
+            Math.round(gaze) +
+            '% of eye width and returned within ' +
+            (back[0] - t).toFixed(1) +
+            ' s while the head stayed level.',
+        })
+      }
+    }
+    const pressure = typical(now, PRESS)
+    if (pressure >= 0.28 && pressure - typical(prior, PRESS) > 0.16 && typical(now, JAW) < 0.035) {
+      add({
+        kind: 'lips',
+        group: 'Face',
+        title: 'Lips pressed together',
+        detail: 'Lip pressure rose as the jaw closed and held for about a quarter of a second.',
+        start: t - 0.15,
+        at: t + 0.1,
+        end: t + 0.25,
+      })
+    }
+    const hand = typical(now, DISTANCE, 0.65)
+    if (hand < 33 && typical(prior, DISTANCE, 0.4) > 50) {
+      add({
+        kind: 'touch',
+        group: 'Face',
+        title: 'Hand moves towards face',
+        start: t - 0.6,
+        at: t + 0.1,
+        end: t + 0.25,
+        detail:
+          'The nearest visible hand moved to within ' +
+          Math.round(hand) +
+          '% of a shoulder width of the nose in the image.',
+      })
+    }
+    const l = typical(now, SHOULDER_L) - typical(prior, SHOULDER_L)
+    const r = typical(now, SHOULDER_R) - typical(prior, SHOULDER_R)
+    if (
+      Math.max(l, r) > 7 &&
+      Math.abs(l - r) > 8 &&
+      Math.abs(Math.min(l, r)) < 4 &&
+      span(values(window(t - 0.5, t + 0.25), YAW)) < 9
+    ) {
+      const col = l > r ? SHOULDER_L : SHOULDER_R
+      const rest = typical(prior, col)
+      const back = window(t + 0.25, t + 1.4).find((f) => f[col] != null && Math.abs(f[col] - rest) < 3)
+      if (back)
+        add({
+          kind: 'shrug',
+          group: 'Body',
+          title: 'One-sided shrug',
+          start: t - 0.25,
+          at: t + 0.1,
+          end: back[0],
+          detail:
+            'One shoulder rose by ' +
+            Math.round(Math.max(l, r)) +
+            '% of shoulder width and settled while the other stayed close to baseline.',
+        })
+    }
+  }
+}
+
+function activity(rows: Frame[], add: Add) {
+  const last = rows.at(-1)![0]
+  for (let t = rows[0][0] + 2.5; t < last - 1.35; t += 0.25) {
+    const past = rows.slice(locate(rows, t - 2.5), locate(rows, t))
+    const next = rows.slice(locate(rows, t), locate(rows, t + 1.4))
+    const earlier = typical(past, BODY),
+      speed = typical(next, BODY)
+    if (
+      earlier >= 6 &&
+      speed < earlier * 0.35 &&
+      span(values(next, YAW)) < 4 &&
+      span(values(next, PITCH)) < 4 &&
+      span(values(past, YAW)) >= 7
+    ) {
+      add({
+        kind: 'freeze',
+        group: 'Body',
+        title: 'Posture goes still',
+        start: t,
+        at: t + 0.7,
+        end: t + 1.35,
+        detail:
+          'Head movement settled and median shoulder speed dropped ' +
+          Math.round(100 * (1 - speed / earlier)) +
+          '% over 1.4 s.',
+      })
+    }
+    for (const col of [LEFT, RIGHT]) {
+      const base = typical(past, col),
+        recent = typical(next, col, 0.9)
+      if (base > 38 && recent < Math.min(14, base * 0.3)) {
+        add({
+          kind: 'quiet',
+          group: 'Body',
+          title: 'Hand gestures slow',
+          start: t,
+          at: t + 0.7,
+          end: t + 1.35,
+          detail:
+            'A tracked wrist slowed ' +
+            Math.round(100 * (1 - recent / base)) +
+            '% relative to the shoulders and stayed visible.',
+        })
+      }
+      if (values(past, col).length < past.length * 0.9 || values(past, 1).length < past.length * 0.3)
+        continue
+      const peaks: number[] = []
+      let armed = true
+      for (const f of past) {
+        const v = f[col]
+        if (v == null) {
+          armed = false
+          continue
+        }
+        if (v < 25) armed = true
+        if (v >= 70 && armed) {
+          peaks.push(f[0])
+          armed = false
+        }
+      }
+      if (peaks.length >= 3) {
+        const [a, b, c] = peaks.slice(-3)
+        if (b - a > 0.25 && c - b > 0.25 && Math.abs(b - a - (c - b)) < 0.22 && t - c < 0.35) {
+          add({
+            kind: 'rhythm',
+            group: 'Body',
+            title: 'Rhythmic hand gestures',
+            start: a,
+            at: b,
+            end: c,
+            detail:
+              'Three wrist movements about ' + ((c - a) / 2).toFixed(1) + ' s apart during voiced audio.',
+          })
+        }
+      }
+    }
+    const pitch = typical(past, 1, 0.4),
+      current = typical(next, 1, 0.55)
+    if (current > pitch * 1.32 && current < pitch * 1.8 && current - pitch > 30) {
+      add({
+        kind: 'pitch',
+        group: 'Voice',
+        title: 'Pitch lifts',
+        start: t,
+        at: t + 0.6,
+        end: t + 1.35,
+        detail:
+          'Median pitch rose from ' +
+          Math.round(pitch) +
+          ' to ' +
+          Math.round(current) +
+          ' Hz and stayed higher for 1.4 s.',
+      })
+    }
+  }
+}
+
+// Process a continuous face track at a time. The player supplies shot IDs so
+// an edit or focus boundary cannot be mistaken for a behavioural change.
+export function findTells(frames: Frame[], runs: Int32Array, words: Answer[], transcript: Segment[]) {
+  const events: Tell[] = []
+  let word = 0
+  let phrase = 0
+  for (let i = 0; i < frames.length;) {
+    if (!runs[i]) {
+      i++
+      continue
+    }
+    let j = i + 1
+    while (j < frames.length && runs[j] === runs[i] && frames[j][0] - frames[j - 1][0] <= 0.16) j++
+    const rows = frames.slice(i, j)
+    const a = rows[0][0],
+      b = rows.at(-1)![0]
+    const latest = new Map<string, number>()
+    const add: Add = (event) => {
+      const id = event.group === 'Mismatch' || event.group === 'In sync' ? 'answer' : event.kind
+      if (event.at - (latest.get(id) ?? -Infinity) < (id === 'answer' ? 0.55 : 3)) return
+      latest.set(id, event.at)
+      events.push({
+        ...event,
+        start: Math.max(a, event.start),
+        at: Math.max(a, event.at),
+        end: Math.min(b, event.end),
+      })
+    }
+    while (word < words.length && words[word].end < a) word++
+    let end = word
+    while (end < words.length && words[end].start <= b) end++
+    answers(rows, words.slice(word, end), add)
+    eyelids(rows, add)
+    gestures(rows, add)
+    activity(rows, add)
+    while (phrase < transcript.length && transcript[phrase].start < a) phrase++
+    for (; phrase < transcript.length && transcript[phrase].start <= b; phrase++) {
+      const reply = transcript[phrase],
+        question = transcript[phrase - 1]
+      if (!question || !question.text.trim().endsWith('?') || question.end < a) continue
+      const gap = reply.start - question.end
+      if (gap >= 1.5 && gap <= 6) {
+        add({
+          kind: 'delay',
+          group: 'Voice',
+          title: 'Pause before replying',
+          start: question.end,
+          at: reply.start,
+          end: reply.start + 0.5,
+          detail: 'The transcript leaves ' + gap.toFixed(1) + ' s between the question and the next words.',
+        })
+      }
+    }
+    i = j
+  }
+  return events.sort((a, b) => a.at - b.at)
+}

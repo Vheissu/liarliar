@@ -18,7 +18,12 @@ export type Reading = {
   count: number | null
 }
 export type Cluster = { start: number; peak: number; end: number; reading: Reading }
-export type Behaviour = { readings: (Reading | null)[]; clusters: Cluster[]; labelled: boolean }
+export type Behaviour = {
+  runs: Int32Array
+  readings: (Reading | null)[]
+  clusters: Cluster[]
+  labelled: boolean
+}
 
 export function parseTimes(value: string, duration = Infinity) {
   if (!value.trim()) throw new Error('Add a timestamp where the person is visible.')
@@ -143,6 +148,8 @@ export function analyseBehaviour(
   const { speakers, labelled } = speakerTrack(frames, turns)
   const readings: (Reading | null)[] = Array(frames.length).fill(null)
   const clusters: Cluster[] = []
+  const runs = new Int32Array(frames.length)
+  let run = 0
   const left = points.indexOf(234),
     right = points.indexOf(454)
   let history: Bin[] = []
@@ -156,9 +163,11 @@ export function analyseBehaviour(
     const f = frames[i],
       t = f[0],
       speaker = speakers[i]
-    const visible = f[3] != null && !!mask[i] && (!labelled || !!speaker)
-    let reset = !!f[5] || !mask[i] || t - lastVisible > 0.35 || speaker !== speakers[i - 1]
-    if (visible && landmarks && left >= 0 && right >= 0) {
+    const trackedFace = f[3] != null && !!mask[i]
+    const visible = trackedFace && (!labelled || !!speaker)
+    const reset = !!f[5] || !mask[i] || t - lastVisible > 0.35 || speaker !== speakers[i - 1]
+    let split = !!f[5] || !runs[i - 1] || (i > 0 && t - frames[i - 1][0] > 0.16)
+    if (trackedFace && landmarks && left >= 0 && right >= 0) {
       const a = (i * points.length + left) * 2,
         b = (i * points.length + right) * 2
       const x = (landmarks[a] + landmarks[b]) / 2,
@@ -170,18 +179,21 @@ export function analyseBehaviour(
           Math.hypot(x - previousFace.x, y - previousFace.y) > 0.48 * scale ||
           Math.abs(size - previousFace.size) > 0.4 * scale
         )
-          reset = true
+          split = true
       }
       previousFace = { x, y, size }
     }
-    if (reset) {
+    if (trackedFace) {
+      if (split) run++
+      runs[i] = run
+    } else previousFace = undefined
+    if (reset || split) {
       if (active) active.end = t
       history = []
       active = undefined
       reading = null
       first = i
       since = t
-      if (!visible) previousFace = undefined
     }
     if (!visible) {
       reading = null
@@ -226,7 +238,7 @@ export function analyseBehaviour(
     readings[i] = reading
   }
   if (active) active.end = frames.at(-1)![0]
-  return { readings, clusters, labelled }
+  return { readings, clusters, labelled, runs }
 }
 
 export function excerpt(segments: Segment[], time: number) {
