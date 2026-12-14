@@ -17,6 +17,7 @@ import mediapipe as mp
 import numpy as np
 import parselmouth
 
+from .hands import Wrists
 from .settings import DATA, MediaError
 
 vision = mp.tasks.vision
@@ -273,6 +274,29 @@ def measure(folder: Path, progress=lambda value: None):
     return {"frames": readings, "points": POINTS, "wave": waveform}
 
 
+def expressions(face):
+    """Pitch angle and bilateral blendshape scores. Missing tracking never means open eyes."""
+    if not face.face_landmarks or not face.facial_transformation_matrixes:
+        return [None] * 4
+    r = face.facial_transformation_matrixes[0]
+    angle = round(math.degrees(math.atan2(-r[1, 2], math.hypot(r[0, 2], r[2, 2]))), 2)
+    if not face.face_blendshapes:
+        return [angle, None, None, None]
+    scores = {c.category_name: c.score for c in face.face_blendshapes[0]}
+
+    def bilateral(name, combine):
+        a, b = scores.get(name + "Left"), scores.get(name + "Right")
+        return round(combine(a, b), 3) if a is not None and b is not None else None
+
+    jaw = scores.get("jawOpen")
+    return [
+        angle,
+        bilateral("eyeBlink", min),
+        bilateral("mouthPress", lambda a, b: (a + b) / 2),
+        round(jaw, 3) if jaw is not None else None,
+    ]
+
+
 def measure_range(
     path, times, first, stop, ticks, pitch, indices, face_path, pose_path, progress
 ):
@@ -280,6 +304,7 @@ def measure_range(
         base_options=mp.tasks.BaseOptions(model_asset_path=face_path),
         running_mode=vision.RunningMode.VIDEO,
         output_facial_transformation_matrixes=True,
+        output_face_blendshapes=True,
     )
     pose_opts = vision.PoseLandmarkerOptions(
         base_options=mp.tasks.BaseOptions(model_asset_path=pose_path),
@@ -293,6 +318,7 @@ def measure_range(
         raise MediaError("Couldn’t seek in this video.")
     output = io.BytesIO()
     tracking = deque()
+    wrists = Wrists()
     last_time = -1
     previous = None
     readings = []
@@ -320,6 +346,7 @@ def measure_range(
                 previous = thumb
                 if cut:
                     tracking.clear()
+                    wrists.clear()
                 rgb = mp.Image(
                     image_format=mp.ImageFormat.SRGB,
                     data=cv2.cvtColor(frame, cv2.COLOR_BGR2RGB),
@@ -329,6 +356,10 @@ def measure_range(
                 f = face.detect_for_video(rgb, ms)
                 p = pose.detect_for_video(rgb, ms)
                 body = shoulder_speed(p, tracking, t, w, h)
+                nose = f.face_landmarks[0][1] if f.face_landmarks else None
+                hands = wrists.measure(
+                    p, t, w, h, (nose.x, nose.y) if nose is not None else None
+                )
                 if n < first:
                     continue
                 eyes = yaw = hz = None
@@ -349,7 +380,19 @@ def measure_range(
                         k -= 1
                     if pitch[k] > 0 and abs(ticks[k] - t) < 0.035:
                         hz = round(float(pitch[k]), 1)
-                readings.append([round(t, 6), hz, eyes, yaw, body, int(cut)])
+                # 6–10: wrists, shoulders, hand proximity. 11–14: pitch, eyelids, lips and jaw.
+                readings.append(
+                    [
+                        round(t, 6),
+                        hz,
+                        eyes,
+                        yaw,
+                        body,
+                        int(cut),
+                        *hands,
+                        *expressions(f),
+                    ]
+                )
                 if n % 96 == 0 or n + 1 == stop:
                     progress(n + 1 - first)
     finally:

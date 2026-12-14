@@ -8,6 +8,7 @@ from threading import Lock
 
 from openai import APIStatusError, OpenAIError
 
+from .answers import align_answers
 from .media import download, poster, prepare
 from .review import changes, describe
 from .settings import JOBS, MODEL, MediaError, save
@@ -73,21 +74,27 @@ def analyse(folder: Path, meta: dict):
         )
 
     def speech():
-        text = []
+        text, answers = [], []
         if key and (folder / "audio.wav").is_file():
             text = optional(
                 "Transcript",
-                lambda: transcribe(folder, lambda x: advance("speech", x)),
+                lambda: transcribe(folder, lambda x: advance("speech", x * 0.8)),
                 [],
             )
+            if text:
+                answers = optional(
+                    "Answer timing",
+                    lambda: align_answers(folder / "audio.wav", text),
+                    [],
+                )
         advance("speech", 1)
-        return text
+        return text, answers
 
     with ThreadPoolExecutor(1) as pool:
         transcript = pool.submit(speech)
         data = measure(folder, lambda x: advance("tracking", x))
         save(folder / "signals.json", data)
-        text = transcript.result()
+        text, answers = transcript.result()
 
     (folder / "audio.wav").unlink(missing_ok=True)
     (folder / "transcript.json").unlink(missing_ok=True)
@@ -108,7 +115,9 @@ def analyse(folder: Path, meta: dict):
     )
     save(
         folder / "report.json",
-        dict(**meta, transcript=text, moments=moments, warnings=warnings),
+        dict(
+            **meta, transcript=text, answers=answers, moments=moments, warnings=warnings
+        ),
     )
     save(folder / "meta.json", meta)
 

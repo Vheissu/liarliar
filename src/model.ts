@@ -18,6 +18,7 @@ export interface Moment {
   after: number
   note: string
 }
+export type Answer = { word: string; start: number; end: number; segment: number }
 export interface Segment {
   speaker?: string
   start: number
@@ -39,6 +40,7 @@ export interface Job {
 export interface Report extends Job {
   speakerTurns?: SpeakerTurn[]
   examples?: number[]
+  answers?: Answer[]
   duration: number
   width: number
   height: number
@@ -150,12 +152,12 @@ export function exportData(
         2,
       ),
     frames: () =>
-      'time_seconds,pitch_hz,iris_percent,head_yaw_degrees,shoulder_percent_per_second,cut,in_focus,speaker,signal_shifts,shifted_signals\n' +
+      'time_seconds,pitch_hz,iris_percent,head_yaw_degrees,shoulder_percent_per_second,cut,left_wrist_percent_per_second,right_wrist_percent_per_second,left_shoulder_height_percent,right_shoulder_height_percent,hand_distance_percent,head_pitch_degrees,blink_closure,lip_press,jaw_open,in_focus,speaker,signal_shifts,shifted_signals\n' +
       signals.frames
         .map((f, i) => {
           const reading = behaviour.readings[i]
           return [
-            ...f,
+            ...Array.from({ length: 15 }, (_, j) => f[j]),
             focus ? mask[i] : '',
             reading?.speaker,
             reading?.count,
