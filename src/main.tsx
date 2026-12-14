@@ -6,6 +6,7 @@ import {
   CircleHelp,
   Clipboard,
   FileVideo,
+  Gamepad2,
   History as HistoryIcon,
   ScanLine,
   Upload,
@@ -39,6 +40,7 @@ function App() {
   const [id, setId] = useState('')
   const [analysis, setAnalysis] = useState<Analysis | null>(null)
   const [error, setError] = useState('')
+  const [game, setGame] = useState(false)
   const [sheet, setSheet] = useState<Sheet | null>(null)
   const [busy, setBusy] = useState(false)
   const [tracking, setTracking] = useState('')
@@ -181,6 +183,17 @@ function App() {
                 {history.hasKey ? 'GPT-6.3 Astra' : 'Local only'}
               </span>
             )}
+            {analysis && (
+              <button
+                className="play-quiz"
+                aria-label="Spot the tell"
+                disabled={running}
+                onClick={() => setGame(true)}
+              >
+                <Gamepad2 size={19} />
+                Spot the tell
+              </button>
+            )}
             <button aria-label="History" onClick={() => setSheet('History')}>
               <HistoryIcon size={18} />
               <span>History</span>
@@ -308,7 +321,7 @@ function App() {
           </div>
         )}
         {analysis ? (
-          <Player key={analysis.report.id} data={analysis} />
+          <Player key={analysis.report.id} data={analysis} game={game} closeGame={() => setGame(false)} />
         ) : (
           !error && (
             <div role="status" className="loading">

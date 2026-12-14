@@ -18,6 +18,7 @@ import {
   UserRoundSearch,
 } from 'lucide-react'
 import { atTime, exportData, sampleURL, timecode, urlFor, type Analysis } from './model'
+import { SpotTheTell } from './SpotTheTell'
 import { Charts } from './Charts'
 import { Monitor } from './Graph'
 import { Overlay } from './Overlay'
@@ -29,7 +30,15 @@ import { FocusDialog, FocusBar, useFocus } from './Focus'
 import { ShiftDialog, ShiftMeter } from './Clusters'
 import { analyseBehaviour, focusMask, type Reading } from './behaviour'
 
-export function Player({ data }: { data: Analysis }) {
+export function Player({
+  data,
+  game,
+  closeGame,
+}: {
+  data: Analysis
+  game: boolean
+  closeGame: () => void
+}) {
   const { report, signals } = data
   const { frames } = signals
   const video = useRef<HTMLVideoElement>(null)
@@ -56,6 +65,13 @@ export function Player({ data }: { data: Analysis }) {
     : report.id === 'sample'
       ? sampleURL
       : undefined
+
+  useEffect(() => {
+    if (game) {
+      stop.current = null
+      video.current?.pause()
+    }
+  }, [game])
 
   const seek = useCallback(
     (target: number) => {
@@ -518,6 +534,20 @@ export function Player({ data }: { data: Analysis }) {
         tab={tab}
         setTab={setTab}
       />
+      {game && !control.busy && (
+        <SpotTheTell
+          data={data}
+          tells={tells}
+          runs={behaviour.runs}
+          close={closeGame}
+          review={(tell) => {
+            closeGame()
+            chartFilter('All tells')
+            toggleOverlay(true)
+            jump(tell.at + 0.0001)
+          }}
+        />
+      )}
       {selectedTell && (
         <TellDetails
           tell={selectedTell}

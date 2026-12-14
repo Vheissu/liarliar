@@ -12,7 +12,7 @@ export const moves = {
   lips: 'Lip press',
   touch: 'Hand to face',
   shrug: 'One-sided shrug',
-  rhythm: 'Hand beats',
+  rhythm: 'Rhythmic gestures',
 }
 export type Move = keyof typeof moves
 export type Clip = { start: number; end: number; tell: Tell; answer: Move }
