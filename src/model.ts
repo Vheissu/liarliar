@@ -1,3 +1,4 @@
+import { trackEyes, type EyeTrack } from './eyes'
 import type { Tell } from './tells'
 import type { Behaviour, Focus, SpeakerTurn } from './behaviour'
 import { Activity, Eye, PersonStanding, ScanFace } from 'lucide-react'
@@ -55,6 +56,7 @@ export interface Analysis {
   report: Report
   signals: Signals
   landmarks: Uint16Array
+  eyes: EyeTrack
 }
 export interface HistoryData {
   jobs: Job[]
@@ -119,7 +121,8 @@ export async function loadAnalysis(id: string, signal: AbortSignal): Promise<Ana
   if (landmarks.length !== signals.frames.length * signals.points.length * 2) {
     throw new Error('The tracking data is incomplete. Run the analysis again.')
   }
-  return { report, signals, landmarks }
+  const data = { report, signals, landmarks }
+  return { ...data, eyes: trackEyes(data) }
 }
 
 export function exportData(
@@ -155,7 +158,7 @@ export function exportData(
         2,
       ),
     frames: () =>
-      'time_seconds,pitch_hz,iris_percent,head_yaw_degrees,shoulder_percent_per_second,cut,left_wrist_percent_per_second,right_wrist_percent_per_second,left_shoulder_height_percent,right_shoulder_height_percent,hand_distance_percent,head_pitch_degrees,blink_closure,lip_press,jaw_open,in_focus,speaker,signal_shifts,shifted_signals\n' +
+      'time_seconds,pitch_hz,iris_percent,head_yaw_degrees,shoulder_percent_per_second,cut,left_wrist_percent_per_second,right_wrist_percent_per_second,left_shoulder_height_percent,right_shoulder_height_percent,hand_distance_percent,head_pitch_degrees,blink_closure,lip_press,jaw_open,in_focus,speaker,signal_shifts,shifted_signals,iris_x_percent,iris_y_percent\n' +
       signals.frames
         .map((f, i) => {
           const reading = behaviour.readings[i]
@@ -168,6 +171,8 @@ export function exportData(
               .filter((s) => s.shifted)
               .map((s) => s.metric)
               .join('|'),
+            analysis.eyes[i]?.x.toFixed(2),
+            analysis.eyes[i]?.y.toFixed(2),
           ].join(',')
         })
         .join('\n'),
