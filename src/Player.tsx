@@ -519,7 +519,14 @@ export function Player({ data }: { data: Analysis }) {
         setTab={setTab}
       />
       {selectedTell && (
-        <TellDetails tell={selectedTell} report={report} close={() => setTell(null)} replay={replay} />
+        <TellDetails
+          tell={selectedTell}
+          data={data}
+          runs={behaviour.runs}
+          jump={jump}
+          close={() => setTell(null)}
+          replay={replay}
+        />
       )}
       {shiftDetail !== undefined && (
         <ShiftDialog

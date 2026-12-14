@@ -15,7 +15,7 @@ export type Tell = {
   word?: string
   segment?: number
   voiceChange?: boolean
-  gaze?: { direction: string; shift: number; onset: number; returned: boolean }
+  gaze?: { direction: string; x: number; y: number; onset: number; returned: boolean }
 }
 type Add = (event: Tell) => void
 

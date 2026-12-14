@@ -11,9 +11,10 @@ import {
   ScanFace,
   RotateCcw,
 } from 'lucide-react'
+import { EyeFrames } from './EyeFrames'
 import { Dialog } from './Dialogs'
 import { excerpt } from './behaviour'
-import { timecode, type Report } from './model'
+import { timecode, type Analysis, type Report } from './model'
 import type { Tell, TellGroup } from './tells'
 
 export const groups = {
@@ -192,17 +193,21 @@ export const TellList = memo(function TellList({
 
 export function TellDetails({
   tell,
-  report,
+  data,
+  runs,
+  jump,
   close,
   replay,
 }: {
   tell: Tell
-  report: Report
+  data: Analysis
+  runs: Int32Array
+  jump: (time: number) => void
   close: () => void
   replay: (t: Tell) => void
 }) {
   const spec = groups[tell.group]
-  const quote = words(tell, report)
+  const quote = words(tell, data.report)
   const { note, source } = fieldNotes[tell.kind]
   return (
     <Dialog title={tell.title} close={close}>
@@ -211,6 +216,15 @@ export function TellDetails({
         {tell.group}
         <span className="number">{timecode(tell.at, true)}</span>
       </div>
+      {tell.group === 'Eyes' && (
+        <EyeFrames
+          {...{ tell, data, runs }}
+          jump={(time) => {
+            close()
+            jump(time)
+          }}
+        />
+      )}
       {quote && <blockquote>{quote}</blockquote>}
       <p>{tell.detail}</p>
       {tell.voiceChange && (

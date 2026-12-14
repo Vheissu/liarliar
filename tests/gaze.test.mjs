@@ -34,7 +34,7 @@ test('both axes use changes from the last resting position at different frame ra
       assert.equal(tell.kind, 'gaze')
       assert.equal(tell.gaze.direction, direction)
       assert.equal(tell.gaze.returned, true)
-      assert.equal(tell.gaze.shift, Math.abs(target))
+      assert.equal(tell.gaze[axis], target)
       assert.ok(tell.at >= 2 && tell.at < 2.35 && tell.end >= 2.65)
     }
 })
@@ -143,4 +143,20 @@ test('a mid-speech pause needs the same speaker, a pitch gap and movement on eit
       ),
       [],
     )
+})
+
+test('both eyes have to support the secondary direction of a diagonal glance', () => {
+  for (const [dy, direction] of [
+    [0, 'down and right'],
+    [8, 'right'],
+  ]) {
+    const [tell] = scan((e, t) => {
+      if (t >= 2 && t < 2.5) {
+        e.x = 12
+        e.y = 4
+        e.dy += dy
+      }
+    })
+    assert.equal(tell.gaze.direction, direction)
+  }
 })

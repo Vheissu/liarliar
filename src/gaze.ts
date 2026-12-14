@@ -54,10 +54,8 @@ function changes(rows: Sample[], mark: Mark) {
     const headMoved = (r: Sample) => abs(r.yaw - before.yaw) > 5 || abs(r.pitch - before.pitch) > 5
     if (rows.slice(first, last + 1).some(headMoved)) continue
     const after = centre(rows.slice(i, last + 1))
-    const x = after.x - before.x,
-      y = after.y - before.y
-    const side = abs(x) / horizontal >= abs(y) / vertical
-    const delta = side ? x : y
+    const side = abs(after.x - before.x) / horizontal >= abs(after.y - before.y) / vertical
+    const delta = side ? after.x - before.x : after.y - before.y
     const limit = side ? horizontal : vertical
     if (abs(delta) < limit) continue
     // Mean change minus half the change in inter-eye separation gives
@@ -90,26 +88,49 @@ function changes(rows: Sample[], mark: Mark) {
     const sustained = rows[held].time - onset >= 1.5
     if (!sustained && (back < 0 || rows[held].time - onset < 0.15)) continue
     const end = rows[back < 0 ? held : back].time
-    const direction = side ? (x < 0 ? 'left' : 'right') : y < 0 ? 'up' : 'down'
+    // The detection window can start before the eyes move. Measure the
+    // displacement from the first 200 ms of the shift itself.
+    let sampleEnd = start
+    while (sampleEnd < held && rows[sampleEnd + 1].time - onset <= 0.2) sampleEnd++
+    const shifted = centre(rows.slice(start, sampleEnd + 1))
+    const x = shifted.x - before.x,
+      y = shifted.y - before.y
+    if (weaker(shifted) < 0.55 * limit) continue
+    // Include a second component only if both eyes moved along it too.
+    const across = x < 0 ? 'left' : 'right'
+    const along = y < 0 ? 'up' : 'down'
+    const diagonal =
+      abs(x) - abs(shifted.dx - before.dx) / 2 >= 0.55 * horizontal &&
+      abs(y) - abs(shifted.dy - before.dy) / 2 >= 0.55 * vertical
+    const direction = diagonal ? along + ' and ' + across : side ? across : along
+    const distance = diagonal ? Math.hypot(x, y) : abs(side ? x : y)
     const duration = ((back < 0 ? end : rows[returning].time) - onset).toFixed(1)
     mark({
       kind: sustained ? 'away' : 'gaze',
       group: 'Eyes',
-      title: sustained ? 'Sustained shift ' + direction : 'Glance ' + direction + ' and back',
+      title: sustained
+        ? 'Sustained shift ' + direction
+        : 'Glance ' + direction + (diagonal ? '' : ' and back'),
       detail:
         'Both irises moved ' +
         direction +
         ' by an average of ' +
-        Math.round(abs(delta)) +
+        Math.round(distance) +
         '% of eye width' +
         (back < 0
           ? ' and stayed shifted for at least ' + duration + ' s.'
           : ' and returned after ' + duration + ' s.') +
         ' The head stayed steady.',
       start: prior[Math.floor(prior.length / 2)].time,
-      at: rows[Math.floor((start + last) / 2)].time,
+      at: rows[Math.floor((start + sampleEnd) / 2)].time,
       end,
-      gaze: { direction, onset, returned: back >= 0, shift: Math.round(abs(delta) * 10) / 10 },
+      gaze: {
+        direction,
+        onset,
+        returned: back >= 0,
+        x: Math.round(x * 10) / 10,
+        y: Math.round(y * 10) / 10,
+      },
     })
     next = end + 0.25
   }

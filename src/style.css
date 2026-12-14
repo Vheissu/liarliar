@@ -2202,3 +2202,32 @@ dialog ul {
     display: none;
   }
 }
+
+.eye-frames {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 18px 0 16px;
+}
+.eye-frames button {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #afc1ce;
+  font-size: 11.5px;
+}
+.eye-frames canvas {
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+  background: #091013;
+}
+.eye-frames button:hover canvas,
+.eye-frames button:focus-visible canvas {
+  outline: 2px solid var(--accent);
+}
+@media (max-width: 400px) {
+  .eye-frames button {
+    font-size: 10px;
+  }
+}
