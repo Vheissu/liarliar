@@ -12,12 +12,12 @@ import {
   X,
 } from 'lucide-react'
 import { fetchData, loadAnalysis, type Analysis, type HistoryData, type Job } from './model'
-import { Dialog, Guide, History, RiskDetails } from './Dialogs'
+import { Dialog, Guide, History } from './Dialogs'
 import { Player } from './Player'
 import { parseTimes } from './behaviour'
 import './style.css'
 
-type Sheet = 'History' | 'How it works' | 'Claim risk'
+type Sheet = 'History' | 'How it works'
 const headers = { 'X-Liar-Liar': '1' }
 function YouTube() {
   return (
@@ -308,7 +308,7 @@ function App() {
           </div>
         )}
         {analysis ? (
-          <Player key={analysis.report.id} data={analysis} explain={() => setSheet('Claim risk')} />
+          <Player key={analysis.report.id} data={analysis} />
         ) : (
           !error && (
             <div role="status" className="loading">
@@ -331,8 +331,6 @@ function App() {
                 setError('')
               }}
             />
-          ) : sheet === 'Claim risk' && analysis ? (
-            <RiskDetails report={analysis.report} />
           ) : (
             <Guide />
           )}

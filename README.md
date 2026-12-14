@@ -1,6 +1,6 @@
 # Liar Liar
 
-Paste a YouTube link or upload a video to review speech and movement frame by frame. Choose a change in the signal monitor to replay it. Open **Claim checks** to see the transcript and sources for selected statements.
+Paste a YouTube link or upload a video to review speech and movement frame by frame. Choose a change in the signal monitor to replay it alongside the transcript.
 
 ## Run locally
 
@@ -24,7 +24,7 @@ Enter one or more times after pasting a link or choosing a file. For a saved ana
 
 Choose examples where the box tracks the same person. The first request downloads [OpenCV SFace](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface) and matches short stretches of footage locally. If two examples disagree, choose a clearer frame. The line below the waveform marks the matches.
 
-Use the arrows to jump between appearances. **Skip others** plays matching stretches in sequence. Clear focus to restore the full timeline. The graphs, clusters and key moments follow the selection. The transcript, claim checks and claim risk cover the whole recording.
+Use the arrows to jump between appearances. **Skip others** plays matching stretches in sequence. Clear focus to restore the full timeline. The graphs, clusters and key moments follow the selection. The transcript covers the whole recording.
 
 The tracker follows one face at a time. It can miss someone in a group shot or match a similar face. A visible person may be listening to another speaker. The audio comes from the recording’s mix.
 
@@ -35,8 +35,8 @@ The tracker follows one face at a time. It can miss someone in a group shot or m
 | Space | Play or pause |
 | Left or right arrow | Skip five seconds |
 | Comma or full stop | Step one frame back or forward |
-| Coloured diamond | Jump to a cluster, change or claim |
-| Overlays | Show or hide face tracking and claim details |
+| Coloured diamond | Jump to a cluster or a change |
+| Overlays | Show or hide face tracking and signals |
 | Export | Save the report, frame data or transcript |
 
 ## Measurements
@@ -60,19 +60,13 @@ A change of speaker, a cut or a break in tracking resets the baseline. With too 
 
 The JSON export includes cluster details and any selected frame ranges. The CSV keeps every frame, with columns for focus, speaker label, shift count and the signals that changed.
 
-## Claim risk
-
-GPT-6.3 Astra uses web search to check up to ten factual claims across all speakers. The app checks that the quoted words match the transcript and only links to URLs returned by the search. Claims without a matching source remain unresolved. Check the original wording and sources before relying on a finding.
-
-The score is the percentage of selected claims marked mixed, contradicted or unresolved, rounded to the nearest integer. With no claims, the score is blank. A score of 50 means half the selected claims need review. It tells you nothing about the likelihood that somebody lied. [Research notes](docs/research.md) explain why physical cues stay separate.
-
 ## Data
 
 The local server stores video, measurements and reports in `.data/jobs/`. Remove a saved analysis from **History**. Models live in `.data/models/`. Set `LIARLIAR_DATA` to change the storage directory.
 
 The local matcher discards face vectors after grouping. It caches anonymous frame ranges alongside the recording. The browser remembers selected timestamps for each analysis.
 
-With an API key, the server sends two-minute audio sections to [OpenAI for transcription and speaker labels](https://developers.openai.com/api/docs/guides/speech-to-text). Labels are local to each section. Whisper can supply plain transcription if speaker labelling is unavailable. Astra receives the transcript and video metadata for claim checks. A separate request sends selected frame pairs and their measurements for visual notes. API usage incurs charges. Local deletion only removes files on this machine.
+With an API key, the server sends two-minute audio sections to [OpenAI for transcription and speaker labels](https://developers.openai.com/api/docs/guides/speech-to-text). Labels are local to each section. Whisper can supply plain transcription if speaker labelling is unavailable. GPT-6.3 Astra receives selected frame pairs and their measurements for visual notes. No web search runs during analysis. API usage incurs charges. Local deletion only removes files on this machine.
 
 ## Development
 

@@ -1,4 +1,4 @@
-"""Frame measurements. No truth labels or source checks enter this module."""
+"""Frame measurements and timestamps for the local signal monitor."""
 
 import hashlib
 import io

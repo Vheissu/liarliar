@@ -1,34 +1,7 @@
 from types import SimpleNamespace
 
-from server.review import Check, changes, source_index, verified_checks
-
-
-def test_unsupported_model_url_does_not_count_as_evidence():
-    url = "https://example.org/article"
-    call = SimpleNamespace(
-        type="web_search_call",
-        action=SimpleNamespace(sources=[SimpleNamespace(url=url)]),
-    )
-    sources = source_index([call])
-    rows = [{"start": 1, "end": 2, "text": "Example"}]
-    claim = Check(
-        words="Example",
-        first_segment=0,
-        last_segment=0,
-        claim="Example.",
-        finding="supported",
-        explanation="Evidence.",
-        sources=[url + "?utm_source=openai"],
-    )
-    assert verified_checks([claim], sources, rows)[0]["sources"] == [url]
-    claim.sources = ["javascript:alert(1)", url + "-fake"]
-    result = verified_checks([claim], sources, rows)[0]
-    assert result["finding"] == "unresolved" and not result["sources"]
-    claim.words = "A different sentence"
-    assert not verified_checks([claim], sources, rows)
-    claim.words = "Example"
-    claim.last_segment = 17
-    assert not verified_checks([claim], sources, rows)
+from server import review
+from server.review import changes
 
 
 def test_signals_ignore_a_cut():
@@ -38,3 +11,35 @@ def test_signals_ignore_a_cut():
     assert not changes(video)
     video[30][-1] = 0
     assert changes(video)[0]["metric"] == "head"
+
+
+def test_astra_only_receives_measurements_and_images(monkeypatch):
+    from server.settings import ROOT
+
+    calls = []
+
+    def parse(**kwargs):
+        calls.append(kwargs)
+        return SimpleNamespace(output_parsed=review.Observations(observations=[]))
+
+    monkeypatch.setattr(
+        review,
+        "OpenAI",
+        lambda **_: SimpleNamespace(responses=SimpleNamespace(parse=parse)),
+    )
+    review.describe(
+        ROOT / "sample",
+        [{"start": 1, "metric": "eyes", "before": 1, "after": 8, "note": ""}],
+        [[i / 24] for i in range(48)],
+    )
+    assert len(calls) == 1
+    request = calls[0]
+    assert not request.get("tools") and not request.get("include")
+    assert request["store"] is False
+    content = request["input"][0]["content"]
+    assert [item["type"] for item in content] == [
+        "input_text",
+        "input_image",
+        "input_image",
+    ]
+    assert "transcript" not in content[0]["text"]

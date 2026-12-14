@@ -2,12 +2,10 @@ import { useEffect, useRef, useState, memo } from 'react'
 import { timecode, tracks, type Analysis } from './model'
 import { Minus, Plus } from 'lucide-react'
 
-import { findings } from './Review'
 import type { Cluster, Focus } from './behaviour'
 import type { Moment } from './model'
 
 interface TimelineProps {
-  checking: boolean
   clusters: Cluster[] | null
   focus: Focus | null
   moments: Moment[]
@@ -53,7 +51,7 @@ const Wave = memo(function Wave({ samples, from, to }: { samples: number[]; from
   return <canvas ref={ref} />
 })
 
-export function Timeline({ data, time, seek, checking, clusters, focus, moments }: TimelineProps) {
+export function Timeline({ data, time, seek, clusters, focus, moments }: TimelineProps) {
   const { signals, report } = data
   const [zoom, setZoom] = useState(1)
   const [offset, setOffset] = useState(0)
@@ -85,17 +83,11 @@ export function Timeline({ data, time, seek, checking, clusters, focus, moments 
         title: c.reading.count + ' shifts',
         colour: c.reading.count === 4 ? '#ff849c' : c.reading.count === 3 ? '#ffc076' : '#76f4bf',
       }))
-    : checking
-      ? report.checks.map((c) => ({
-          start: c.start,
-          title: findings[c.finding].label,
-          colour: findings[c.finding].colour,
-        }))
-      : moments.map((m) => ({
-          start: m.start,
-          title: tracks[m.metric].title,
-          colour: tracks[m.metric].colour,
-        }))
+    : moments.map((m) => ({
+        start: m.start,
+        title: tracks[m.metric].title,
+        colour: tracks[m.metric].colour,
+      }))
   return (
     <section className="timeline" aria-label="Video timeline">
       <div

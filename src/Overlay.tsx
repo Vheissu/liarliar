@@ -1,5 +1,4 @@
-import { Info } from 'lucide-react'
-import { formatValue, risk, tracks, type Analysis } from './model'
+import { formatValue, tracks, type Analysis } from './model'
 
 // Each chain joins neighbouring MediaPipe indices. Keeping the contour sparse leaves
 // the actual eye and mouth movements visible through the overlay.
@@ -163,45 +162,5 @@ export function Overlay({ data, current }: { data: Analysis; current: number }) 
       <g className="eye-narrow">{tag(468, 'eyes', -1, 48)}</g>
       {tag(356, 'head', 1, -54)}
     </svg>
-  )
-}
-
-export function Gauge({ data, explain }: { data: Analysis; explain: () => void }) {
-  const { score, total, review } = risk(data.report.checks)
-  const colour = score == null ? '#a7b2b6' : score < 30 ? '#7df1bd' : score < 65 ? '#ffbc6b' : '#ff897d'
-  return (
-    <button
-      className="gauge"
-      aria-label={'Claim risk ' + (score ?? 'unavailable') + '. Show calculation'}
-      onClick={explain}
-      title={total ? review + ' of ' + total + ' claims need review' : 'No claims checked'}
-    >
-      <svg viewBox="0 0 56 56" aria-hidden="true">
-        {Array.from({ length: 32 }, (_, i) => (
-          <path
-            key={i}
-            d="M28 2v6.5"
-            transform={'rotate(' + (-140 + (i * 280) / 31) + ' 28 28)'}
-            strokeWidth={3.2}
-            stroke={score != null && i < Math.round(score * 0.32) ? colour : '#536063'}
-          />
-        ))}
-        <path
-          d="M28 28V12"
-          stroke={colour}
-          strokeWidth="2.4"
-          strokeLinecap="round"
-          transform={'rotate(' + (-140 + 2.8 * (score || 0)) + ' 28 28)'}
-        />
-        <circle cx={28} cy={28} r="3.3" fill={colour} />
-      </svg>
-      <span>
-        <span className="gauge-label">
-          Claim risk <Info size={12} />
-        </span>
-        <strong style={{ color: colour }}>{score ?? '–'}</strong>
-        <span className="out-of"> / 100</span>
-      </span>
-    </button>
   )
 }

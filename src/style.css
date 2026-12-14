@@ -143,7 +143,6 @@ nav,
 .warning,
 .history-item,
 .open-job,
-.counts > div,
 .dialog-head {
   display: flex;
   align-items: center;
@@ -847,7 +846,6 @@ video {
   outline: none;
 }
 .moment,
-.claim,
 .transcript button {
   font-size: 14px;
   display: grid;
@@ -868,8 +866,7 @@ video {
   background: #12191b;
 }
 .moment[aria-current='true'],
-.transcript button[aria-current='true'],
-.claim[aria-current='true'] {
+.transcript button[aria-current='true'] {
   background: #11231e;
 }
 .moment > svg {
@@ -877,9 +874,7 @@ video {
 }
 .jump,
 .delta,
-.metric,
-.finding,
-.sources a {
+.metric {
   display: inline-flex;
   align-items: center;
   gap: 9px;
@@ -902,36 +897,10 @@ video {
   gap: 7px;
 }
 .note,
-.claim p,
 .transcript button {
   font-weight: 440;
   color: #b1bfc6;
   line-height: 1.55;
-}
-.claim {
-  grid-template-columns: 95px 162px minmax(0, 1fr);
-  align-items: baseline;
-}
-.claim h3 {
-  font-size: 15px;
-  font-weight: 590;
-  line-height: 1.5;
-}
-.claim p {
-  margin: 5px 0;
-}
-.finding {
-  font-weight: 570;
-}
-.sources {
-  display: flex;
-  gap: 8px 20px;
-  flex-wrap: wrap;
-  margin: 10px 0 6px;
-}
-.sources a {
-  gap: 4px;
-  font-size: 13px;
 }
 details {
   color: #9aadb7;
@@ -1055,29 +1024,6 @@ dialog h3 {
 }
 dialog ul {
   padding-left: 18px;
-}
-.big-number {
-  color: var(--text);
-  font-size: 42px;
-  font-weight: 710;
-  line-height: 1.1;
-}
-.big-number small {
-  font-size: 18px;
-  color: var(--muted);
-  font-weight: 540;
-}
-.counts {
-  padding: 12px 0;
-  border-block: 1px solid var(--line);
-  margin: 16px 0;
-}
-.counts > div {
-  gap: 12px;
-  line-height: 30px;
-}
-.counts strong {
-  margin-left: auto;
 }
 .history-list p {
   font-size: 13px;
@@ -1245,9 +1191,6 @@ dialog ul {
   .moment > svg {
     grid-column: 5;
     grid-row: 1;
-  }
-  .claim {
-    grid-template-columns: 74px 142px minmax(0, 1fr);
   }
   .review-head {
     margin-top: 10px;
@@ -1467,8 +1410,7 @@ dialog ul {
     gap: 10px 7px;
     padding: 14px 0;
   }
-  .moment .note,
-  .claim > div {
+  .moment .note {
     grid-column: 1/-1;
     font-size: 14px;
   }
@@ -1482,11 +1424,6 @@ dialog ul {
   }
   .moment > svg {
     display: none;
-  }
-  .claim {
-    grid-template-columns: 78px 1fr;
-    padding: 16px 0;
-    gap: 12px;
   }
   .transcript button {
     padding-inline: 2px;
@@ -1694,33 +1631,7 @@ dialog ul {
     transition: none !important;
   }
 }
-.in-video-check {
-  position: absolute;
-  z-index: 2;
-  left: 2.4%;
-  top: calc(4.1% + 74px);
-  padding: 7px 10px;
-  border-radius: 6px;
-  background: #0b1015eb;
-  gap: 6px;
-  font-size: 13px;
-}
-.evidence {
-  font-size: 14px;
-  padding-top: 10px;
-}
-.evidence + .evidence {
-  margin-top: 20px;
-  border-top: 1px solid var(--line);
-}
-.evidence h3 {
-  margin-top: 6px;
-}
 @container (max-width:660px) {
-  .in-video-check {
-    top: calc(4.1% + 53px);
-    font-size: 11px;
-  }
   .face-label rect {
     transform-box: fill-box;
     transform-origin: center;
@@ -1731,20 +1642,6 @@ dialog ul {
   }
 }
 @container (max-width:500px) {
-  .in-video-check {
-    top: auto;
-    bottom: 24%;
-    padding: 4px 6px;
-    gap: 3px;
-    font-size: 10px;
-  }
-  .in-video-check svg {
-    width: 12px;
-    height: 12px;
-  }
-  .screen:has(.in-video-check) .subtitle {
-    bottom: 36%;
-  }
   .face-label rect {
     transform-box: fill-box;
     transform-origin: center;

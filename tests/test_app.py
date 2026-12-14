@@ -96,3 +96,23 @@ def test_multiple_focus_examples(browser, monkeypatch):
         data={"url": "https://youtu.be/oXqDllZfe5g", "timestamps": [1, 21]},
     )
     assert job.json()["examples"] == [1, 21]
+
+
+def test_old_reports_omit_web_results(browser):
+    job = browser.post(
+        "/api/analyses", headers=LOCAL, data={"url": "https://youtu.be/oXqDllZfe5g"}
+    ).json()
+    path = api.JOBS / job["id"] / "report.json"
+    api.save(
+        path,
+        {
+            "checks": [{"claim": "old"}],
+            "claimRisk": 15,
+            "warnings": ["Claim checks unavailable. Error.", "No audio."],
+            "moments": [],
+        },
+    )
+    report = browser.get("/api/analyses/" + job["id"] + "/report.json").json()
+    assert report == {"warnings": ["No audio."], "moments": []}
+    assert "old" in path.read_text()
+    assert "checks" not in browser.get("/api/analyses/sample/report.json").json()

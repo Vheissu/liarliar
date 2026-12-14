@@ -218,6 +218,17 @@ async def asset(job: str, asset: str):
         or not (folder / asset).is_file()
     ):
         raise HTTPException(404, "File not found.")
+    if asset == "report.json":
+        # Serve older analyses without their retired web results. Leave the original file intact.
+        report = json.loads((folder / asset).read_text())
+        for field in ("checks", "claimRisk"):
+            report.pop(field, None)
+        report["warnings"] = [
+            w
+            for w in report.get("warnings", [])
+            if not w.startswith("Claim checks unavailable.")
+        ]
+        return JSONResponse(report)
     return FileResponse(folder / asset)
 
 

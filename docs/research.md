@@ -1,6 +1,6 @@
 # What can a video tell us?
 
-Pitch changes and movements can help you find a moment in an interview. They can't establish whether someone lied. Even a false statement could be a mistake. Liar Liar keeps the measurements separate from the evidence for each claim.
+Pitch changes and movements can help you find a moment in an interview. They can't establish whether someone lied.
 
 ## Voice
 
@@ -29,4 +29,4 @@ Two signals may reflect one gesture. A turn of the head can move the apparent po
 
 ## Design
 
-The graphs keep their physical units and leave gaps when tracking fails. Adjacent frames capture the same gesture many times. Counting them as independent evidence would exaggerate its significance. Only the words and their context go into the source checks. Review the clip and each linked source before relying on a result.
+The graphs keep their physical units and leave gaps when tracking fails. Adjacent frames capture the same gesture many times. Counting them as independent evidence would exaggerate its significance.

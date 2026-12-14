@@ -18,15 +18,6 @@ export interface Moment {
   after: number
   note: string
 }
-export type Finding = 'supported' | 'mixed' | 'contradicted' | 'unresolved'
-export interface Check {
-  start: number
-  end: number
-  claim: string
-  finding: Finding
-  explanation: string
-  sources: string[]
-}
 export interface Segment {
   speaker?: string
   start: number
@@ -53,7 +44,6 @@ export interface Report extends Job {
   height: number
   startAt: number
   poster?: boolean
-  checks: Check[]
   moments: Moment[]
   transcript: Segment[]
   warnings: string[]
@@ -129,15 +119,6 @@ export async function loadAnalysis(id: string, signal: AbortSignal): Promise<Ana
   return { report, signals, landmarks }
 }
 
-export function risk(checks: Check[]) {
-  const review = checks.filter((item) => item.finding !== 'supported').length
-  return {
-    review,
-    total: checks.length,
-    score: checks.length ? Math.round((100 * review) / checks.length) : null,
-  }
-}
-
 export function exportData(
   analysis: Analysis,
   kind: 'report' | 'frames' | 'text',
@@ -154,8 +135,7 @@ export function exportData(
           focus: focus && {
             examples: focus.examples,
             frameRanges: focus.ranges,
-            definition:
-              'Zero-based frames, start inclusive and end exclusive. Source checks cover the full recording.',
+            definition: 'Zero-based frames, start inclusive and end exclusive.',
           },
           behaviour: {
             definition:
@@ -164,10 +144,6 @@ export function exportData(
               ? 'Speaker turn and continuous shot'
               : 'Continuous shot, movement only',
             clusters: behaviour.clusters,
-          },
-          claimRisk: {
-            ...risk(report.checks),
-            definition: 'Percent of selected claims needing review. Excludes all physical signals.',
           },
         },
         null,

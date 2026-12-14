@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, Trash2, X } from 'lucide-react'
-import { findings } from './Review'
-import { risk, timecode, type Job, type Report } from './model'
+import { timecode, type Job } from './model'
 
 export function Dialog({
   title,
@@ -95,53 +94,18 @@ export function History({
   )
 }
 
-export function RiskDetails({ report }: { report: Report }) {
-  const { score, review, total } = risk(report.checks)
-  return (
-    <>
-      {total > 0 ? (
-        <>
-          <p className="big-number">
-            {score}
-            <small> / 100</small>
-          </p>
-          <p>
-            {review} of {total} selected claims across this recording need review.
-          </p>
-          <div className="counts">
-            {Object.entries(findings).map(([key, f]) => (
-              <div key={key}>
-                <f.icon color={f.colour} size={18} />
-                {f.label}
-                <strong>{report.checks.filter((item) => item.finding === key).length}</strong>
-              </div>
-            ))}
-          </div>
-        </>
-      ) : (
-        <p>There are no checked claims in this video, so there’s no score.</p>
-      )}
-      <p>
-        The score is the percentage of checked claims with mixed, contradictory or insufficient evidence.
-        All speakers count. An unresolved claim may still be true.
-      </p>
-      <p>Voice and movement play no part in the score. It can’t tell you whether someone lied.</p>
-    </>
-  )
-}
-
 export function Guide() {
   return (
     <div className="guide">
       <p>
-        Use the traces to find a moment. Open <strong>Claim checks</strong> to compare what was said with
-        the linked sources. Body language alone can’t establish that someone lied.
+        Select a cluster to replay simultaneous changes in voice and movement. Open its details to compare
+        the measurements with the person’s recent baseline.
       </p>
       <h3>Focus</h3>
       <p>
         Add timestamps where the box tracks the same face. The line under the waveform shows matching
         stretches. Turn off <strong>Skip others</strong> to watch the full conversation. A match can be
-        wrong, especially in wide shots. Claim checks cover everyone.
+        wrong, especially in wide shots.
       </p>
       <h3>Clusters</h3>
       <p>
@@ -160,11 +124,6 @@ export function Guide() {
         face in view may belong to someone listening. Speaker labels apply within short audio sections and
         can change between them.
       </p>
-      <h3>Claim checks</h3>
-      <p>
-        GPT-6.3 Astra checks up to ten public claims against web sources. Claim risk shows the share that
-        need review. Transcripts and source checks can contain mistakes, so listen to the original wording.
-      </p>
       <h3>Playback</h3>
       <p>
         Use the space bar to play or pause. The arrow keys skip five seconds. Comma and full stop step one
@@ -172,9 +131,9 @@ export function Guide() {
       </p>
       <h3>Data</h3>
       <p>
-        Recordings and measurements stay on this computer. With an API key, the app sends audio to OpenAI
-        for transcription and speaker labels, plus the transcript, video details, selected frame pairs and
-        measurements for analysis. Claim checks use web search. API charges apply.
+        Video and measurements are stored locally. With a key, the app sends audio to OpenAI for
+        transcription and speaker labels. GPT-6.3 Astra reviews selected frame pairs and measurements. API
+        charges apply.
       </p>
       <h3>Research</h3>
       <ul>

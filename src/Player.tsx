@@ -18,15 +18,14 @@ import {
 } from 'lucide-react'
 import { atTime, exportData, sampleURL, timecode, urlFor, type Analysis } from './model'
 import { Monitor } from './Graph'
-import { Gauge, Overlay } from './Overlay'
+import { Overlay } from './Overlay'
 import { Timeline } from './Timeline'
-import { Review, findings, Evidence } from './Review'
-import { Dialog } from './Dialogs'
+import { Review, type ReviewTab } from './Review'
 import { FocusDialog, FocusBar, useFocus } from './Focus'
 import { ShiftDialog, ShiftMeter } from './Clusters'
 import { analyseBehaviour, focusMask, type Reading } from './behaviour'
 
-export function Player({ data, explain }: { data: Analysis; explain: () => void }) {
+export function Player({ data }: { data: Analysis }) {
   const { report, signals } = data
   const { frames } = signals
   const video = useRef<HTMLVideoElement>(null)
@@ -40,13 +39,9 @@ export function Player({ data, explain }: { data: Analysis; explain: () => void 
   const [captions, showCaptions] = useState(false)
   const [menu, setMenu] = useState(false)
   const [error, setError] = useState('')
-  const [tab, setTab] = useState(3)
+  const [tab, setTab] = useState<ReviewTab>('Clusters')
   const [shiftDetail, inspect] = useState<Reading | null | undefined>(undefined)
   const [minimum, setMinimum] = useState(2)
-  const [detail, showDetail] = useState<typeof report.checks>([])
-  const activeChecks = report.checks.filter((item) => item.start <= time && time < item.end)
-  const finding = activeChecks.length === 1 ? findings[activeChecks[0].finding] : null
-
   const current = atTime(frames, time)
   const nativeURL = report.videoId
     ? 'https://www.youtube.com/watch?v=' + report.videoId
@@ -327,36 +322,9 @@ export function Player({ data, explain }: { data: Analysis; explain: () => void 
             <>
               {!!mask[current] && <Overlay {...{ data, current }} />}
               <div className="meters">
-                <Gauge
-                  data={data}
-                  explain={() => {
-                    video.current?.pause()
-                    explain()
-                  }}
-                />
                 <ShiftMeter reading={reading} explain={() => inspectReading(reading)} />
               </div>
             </>
-          )}
-          {overlay && activeChecks.length > 0 && (
-            <button
-              className="in-video-check"
-              style={{ color: finding?.colour }}
-              onClick={() => {
-                video.current?.pause()
-                showDetail(activeChecks)
-              }}
-            >
-              {finding ? (
-                <>
-                  <finding.icon size={16} />
-                  {finding.label}
-                </>
-              ) : (
-                activeChecks.length + ' claims'
-              )}
-              <ArrowUpRight size={15} />
-            </button>
           )}
           {caption && (
             <div className="subtitle">
@@ -443,9 +411,8 @@ export function Player({ data, explain }: { data: Analysis; explain: () => void 
         </div>
         <Timeline
           {...{ data, time, seek, focus }}
-          checking={tab === 1}
           moments={filtered.moments}
-          clusters={tab === 3 ? clusters : null}
+          clusters={tab === 'Clusters' ? clusters : null}
         />
       </div>
       <Review
@@ -455,7 +422,9 @@ export function Player({ data, explain }: { data: Analysis; explain: () => void 
         setMinimum={setMinimum}
         inspect={inspectReading}
         time={
-          tab === 2 ? (report.transcript.find((s) => s.start <= time && s.end > time)?.start ?? -1) : time
+          tab === 'Transcript'
+            ? (report.transcript.find((s) => s.start <= time && s.end > time)?.start ?? -1)
+            : time
         }
         seek={jump}
         tab={tab}
@@ -468,18 +437,6 @@ export function Player({ data, explain }: { data: Analysis; explain: () => void 
           behaviour={behaviour}
           focusedOut={!mask[current] && !shiftDetail}
         />
-      )}
-      {detail.length > 0 && (
-        <Dialog title="Claim checks" close={() => showDetail([])}>
-          {detail.map((item, i) => (
-            <div key={i} className="evidence">
-              <strong style={{ color: findings[item.finding].colour }}>
-                {findings[item.finding].label}
-              </strong>
-              <Evidence item={item} report={report} />
-            </div>
-          ))}
-        </Dialog>
       )}
       {report.id === 'sample' && (
         <p className="attribution">

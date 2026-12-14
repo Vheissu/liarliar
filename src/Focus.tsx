@@ -122,10 +122,7 @@ export function FocusDialog({ control, time }: { control: Controller; time: numb
   return (
     <Dialog title="Focus on a person" close={close}>
       <form className="focus-form" onSubmit={submit}>
-        <p>
-          Pick one or more times when the box tracks the same face. Matching runs locally. Claim checks
-          still cover all speakers.
-        </p>
+        <p>Pick one or more times when the box tracks the same face. Matching runs locally.</p>
         <label htmlFor="examples">Timestamps</label>
         <input
           autoFocus

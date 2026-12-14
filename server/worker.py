@@ -9,7 +9,7 @@ from threading import Lock
 from openai import APIStatusError, OpenAIError
 
 from .media import download, poster, prepare
-from .review import changes, check_claims, describe
+from .review import changes, describe
 from .settings import JOBS, MODEL, MediaError, save
 from .signals import measure
 from .transcript import transcribe
@@ -43,7 +43,7 @@ def analyse(folder: Path, meta: dict):
             message = (
                 "Tracking video frames"
                 if scores["tracking"] < 1
-                else "Checking the transcript"
+                else "Transcribing audio"
             )
             status(message, 9 + 66 * scores["tracking"] + 17 * scores["speech"])
 
@@ -73,25 +73,21 @@ def analyse(folder: Path, meta: dict):
         )
 
     def speech():
-        text, checks = [], []
+        text = []
         if key and (folder / "audio.wav").is_file():
             text = optional(
                 "Transcript",
-                lambda: transcribe(folder, lambda x: advance("speech", x * 0.7)),
+                lambda: transcribe(folder, lambda x: advance("speech", x)),
                 [],
             )
-            if text:
-                checks = optional(
-                    "Claim checks", lambda: check_claims(meta.copy(), text), []
-                )
         advance("speech", 1)
-        return text, checks
+        return text
 
     with ThreadPoolExecutor(1) as pool:
         transcript = pool.submit(speech)
         data = measure(folder, lambda x: advance("tracking", x))
         save(folder / "signals.json", data)
-        text, checks = transcript.result()
+        text = transcript.result()
 
     (folder / "audio.wav").unlink(missing_ok=True)
     (folder / "transcript.json").unlink(missing_ok=True)
@@ -112,9 +108,7 @@ def analyse(folder: Path, meta: dict):
     )
     save(
         folder / "report.json",
-        dict(
-            **meta, transcript=text, checks=checks, moments=moments, warnings=warnings
-        ),
+        dict(**meta, transcript=text, moments=moments, warnings=warnings),
     )
     save(folder / "meta.json", meta)
 

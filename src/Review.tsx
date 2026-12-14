@@ -1,26 +1,10 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import {
-  ArrowUpRight,
-  ArrowRight,
-  Search,
-  CheckCircle2,
-  CircleHelp,
-  CircleX,
-  CircleMinus,
-  X,
-  Play,
-} from 'lucide-react'
-import { timecode, tracks, formatValue, type Report, type Finding, type Check as Claim } from './model'
-
-export const findings = {
-  supported: { label: 'Supported', icon: CheckCircle2, colour: '#76efbc' },
-  mixed: { label: 'Mixed', icon: CircleMinus, colour: '#ffc06f' },
-  contradicted: { label: 'Contradicted', icon: CircleX, colour: '#ff8d85' },
-  unresolved: { label: 'Unresolved', icon: CircleHelp, colour: '#b1bec7' },
-}
+import { ArrowUpRight, ArrowRight, Search, X, Play } from 'lucide-react'
+import { timecode, tracks, formatValue, type Report } from './model'
 import type { Cluster, Reading } from './behaviour'
 import { ClusterList } from './Clusters'
-const tabs = ['Key moments', 'Claim checks', 'Transcript', 'Clusters']
+const tabs = ['Clusters', 'Key moments', 'Transcript'] as const
+export type ReviewTab = (typeof tabs)[number]
 export const Review = memo(function Review({
   report,
   time,
@@ -39,10 +23,10 @@ export const Review = memo(function Review({
   report: Report
   time: number
   seek: (t: number) => void
-  tab: number
-  setTab: (n: number) => void
+  tab: ReviewTab
+  setTab: (n: ReviewTab) => void
 }) {
-  const { moments, transcript, checks } = report
+  const { moments, transcript } = report
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
   const section = useRef<HTMLDivElement>(null)
@@ -55,7 +39,7 @@ export const Review = memo(function Review({
     [query, transcript],
   )
   useEffect(() => {
-    if (tab !== 2 || !section.current || query || active < 0) return
+    if (tab !== 'Transcript' || !section.current || query || active < 0) return
     const list = section.current
     const el = list.querySelector<HTMLElement>('[aria-current=true]')
     if (
@@ -65,17 +49,11 @@ export const Review = memo(function Review({
       list.scrollTop = Math.max(0, el.offsetTop - list.clientHeight / 3)
     }
   }, [active, tab, query])
-  const play = (s: number) => (
-    <button className="jump" onClick={() => seek(s)} aria-label={'Go to ' + timecode(s)}>
-      <Play size={12} fill="currentColor" />
-      {timecode(s)}
-    </button>
-  )
   return (
     <section className="review">
       <div className="review-head">
         <div className="tabs">
-          {[3, 0, 1, 2].map((i) => (
+          {tabs.map((i) => (
             <button
               key={i}
               className={tab === i ? 'selected' : ''}
@@ -85,14 +63,12 @@ export const Review = memo(function Review({
                 setFilter('all')
               }}
             >
-              {tabs[i]}
-              {i !== 2 && (
-                <small>{i === 3 ? clusters.length : i === 0 ? moments.length : checks.length}</small>
-              )}
+              {i}
+              {i !== 'Transcript' && <small>{i === 'Clusters' ? clusters.length : moments.length}</small>}
             </button>
           ))}
         </div>
-        {tab === 3 ? (
+        {tab === 'Clusters' ? (
           <select
             aria-label="Filter clusters"
             value={minimum}
@@ -102,7 +78,7 @@ export const Review = memo(function Review({
             <option value="3">3+ shifts</option>
             <option value="4">All four shifts</option>
           </select>
-        ) : tab === 2 ? (
+        ) : tab === 'Transcript' ? (
           <div className="search">
             <Search size={16} />
             <input
@@ -119,22 +95,16 @@ export const Review = memo(function Review({
           </div>
         ) : (
           <select value={filter} aria-label="Filter results" onChange={(e) => setFilter(e.target.value)}>
-            <option value="all">{tab === 0 ? 'All signals' : 'All findings'}</option>
-            {tab === 0
-              ? Object.entries(tracks).map(([name, s]) => (
-                  <option key={name} value={name}>
-                    {s.title}
-                  </option>
-                ))
-              : Object.entries(findings).map(([name, f]) => (
-                  <option key={name} value={name}>
-                    {f.label}
-                  </option>
-                ))}
+            <option value="all">All signals</option>
+            {Object.entries(tracks).map(([name, s]) => (
+              <option key={name} value={name}>
+                {s.title}
+              </option>
+            ))}
           </select>
         )}
       </div>
-      {tab === 3 && (
+      {tab === 'Clusters' && (
         <ClusterList
           items={clusters}
           report={report}
@@ -143,7 +113,7 @@ export const Review = memo(function Review({
           inspect={inspect}
         />
       )}
-      {tab === 0 && (
+      {tab === 'Key moments' && (
         <div>
           {moments.length === 0 && <p className="quiet">No large changes were measured in this clip.</p>}
           {Object.keys(tracks).includes(filter) && !moments.some((m) => m.metric === filter) && (
@@ -179,30 +149,7 @@ export const Review = memo(function Review({
             })}
         </div>
       )}
-      {tab === 1 && (
-        <>
-          {!checks.length && <p className="quiet">No public claims were checked for this recording.</p>}
-          {filter in findings && !checks.some((c) => c.finding === filter) && (
-            <p className="quiet">No checks match this filter.</p>
-          )}
-          {checks
-            .filter((c) => !(filter in findings) || c.finding === filter)
-            .map((item, i) => {
-              const f = findings[item.finding as Finding]
-              return (
-                <article className="claim" key={i} aria-current={time >= item.start && time < item.end}>
-                  {play(item.start)}
-                  <span className="finding" style={{ color: f.colour }}>
-                    <f.icon size={17} />
-                    {f.label}
-                  </span>
-                  <Evidence item={item} report={report} />
-                </article>
-              )
-            })}
-        </>
-      )}
-      {tab === 2 && (
+      {tab === 'Transcript' && (
         <div ref={section} className="transcript">
           {!visible.length && (
             <p className="quiet">{query ? 'No matches.' : 'There’s no transcript for this video.'}</p>
@@ -218,29 +165,3 @@ export const Review = memo(function Review({
     </section>
   )
 })
-
-export function Evidence({ item, report }: { item: Claim; report: Report }) {
-  const { transcript } = report
-  return (
-    <div>
-      <h3>{item.claim}</h3>
-      <p>{item.explanation}</p>
-      <div className="sources">
-        {item.sources.map((s) => (
-          <a key={s} href={s} target="_blank" rel="noreferrer">
-            {new URL(s).hostname.replace(/^www\./, '')} <ArrowUpRight size={14} />
-          </a>
-        ))}
-      </div>
-      <details>
-        <summary>Transcript</summary>
-        <p>
-          {transcript
-            .filter((t) => t.start >= item.start && t.start < item.end)
-            .map((t) => t.text)
-            .join(' ')}
-        </p>
-      </details>
-    </div>
-  )
-}
