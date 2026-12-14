@@ -107,6 +107,17 @@ export function Guide() {
         <strong>In sync</strong> marks agreement. The app checks English responses with word timestamps and
         visible jaw movement. A gesture can also be emphasis or a listener’s reaction.
       </p>
+      <h3>Charts</h3>
+      <p>
+        Pick a colour on the ring to filter the tells. Tap a bar to jump to the first tell in that interval.
+        Tap the ring’s centre to show everything again.
+      </p>
+      <h3>Gaze trail</h3>
+      <p>
+        Blue shows where the irises appear most often. White traces the last three seconds. X increases to
+        the right and Y increases downwards. Select <strong>Next shift</strong> to find a glance, then open{' '}
+        <strong>Details</strong> to compare three close-ups.
+      </p>
       <h3>Focus</h3>
       <p>
         Add timestamps where the box tracks the same face. The line under the waveform shows matching
@@ -126,9 +137,8 @@ export function Guide() {
         shoulder speed as a percentage of shoulder width per second.
       </p>
       <p>
-        Gaps mean there’s no reliable reading. Glasses, music and camera movement can affect the traces. The
-        face in view may belong to someone listening. Speaker labels apply within short audio sections and
-        can change between them.
+        Gaps mark missing readings. The face on screen may be listening to someone else. Speaker labels can
+        change between audio sections.
       </p>
       <h3>Playback</h3>
       <p>
@@ -146,6 +156,11 @@ export function Guide() {
         <li>
           <a href="https://doi.org/10.1146/annurev-psych-010418-103135" target="_blank" rel="noreferrer">
             Vrij et al. (2019) on nonverbal cues
+          </a>
+        </li>
+        <li>
+          <a href="https://doi.org/10.1007/s10919-012-0132-y" target="_blank" rel="noreferrer">
+            Mann et al. (2012) on eye contact
           </a>
         </li>
         <li>

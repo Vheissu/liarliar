@@ -32,9 +32,18 @@ The tracker follows one face at a time. It can miss someone in a group shot or m
 
 Choose **Mismatch** to find a head shake near an affirmative response, or a nod near a negative one. **In sync** finds the opposite pairings. The word matcher recognises short English responses and requires word timing and visible jaw movement. A voice change near the gesture is marked in **Details**.
 
-Other filters cover the eyes, face, body and voice. Click a timestamp to replay a short clip, click the row to pause on the relevant frame, or open **Details** for the measurement and a link to the research. The [research notes](docs/research.md) explain what each detector looks for.
+**Gaze shifts** finds glances that return and longer looks away from the previous position. **Steady gaze** finds stretches where the eyes settle after moving around. **Blinks** includes bursts, pauses followed by a pair of blinks and longer closures. Open **Details** on an eye event to compare three close-ups. Select one to jump to that frame.
 
-Older recordings retain their original measurements. Analyse them again to add wrist, shoulder, eyelid, lip, jaw and head pitch readings and word timing.
+Click a timestamp to replay a short clip, click the row to pause on the relevant frame, or open **Details** for the measurement and a link to the research. The [research notes](docs/research.md) explain what each detector looks for.
+
+The browser calculates both gaze axes from saved landmarks. Older recordings that lack wrist, shoulder, eyelid, lip, jaw or head pitch readings need a fresh analysis for those measurements.
+
+## Charts
+
+- Select a colour on the ring or a name in the legend to filter the activity bars, timeline and tell list. Select the centre of the ring to reset.
+- Each bar counts tells in a time interval. Hover to see the count or click to jump to the first tell.
+- The blue map shows where the irises spent the most frames in the current selection. The white trail follows the last three seconds in the shot. **Next shift** cycles through gaze changes.
+- **Charts** hides or restores all three views.
 
 ## Playback
 
@@ -66,7 +75,7 @@ A dashed line marks each signal’s recent median. Open **Signal shifts** to see
 
 A change of speaker, a cut or a break in tracking resets the baseline. With too little history, the player shows a dash. Recordings without speaker labels use visual signals alone. The [research notes](docs/research.md) cover the thresholds and limits.
 
-The JSON report includes detected tells, word timings, cluster details and selected frame ranges. The CSV keeps every frame. It includes the additional facial and pose readings, focus, speaker label, shift count and the signals that changed. Empty cells indicate missing data.
+The JSON report includes detected tells, word timings, cluster details and selected frame ranges. The CSV keeps every frame, including facial and pose readings, focus, speaker label, shift count and the signals that changed. The last two columns give iris position as a percentage of eye width. Positive X points right in the video and positive Y points down. Empty cells indicate missing data.
 
 ## Data
 

@@ -10,11 +10,25 @@ The detector checks short affirmative and negative words against a second transc
 
 A shake needs at least six degrees of yaw in each direction. A nod needs at least four degrees of vertical rotation each way. The turn must reverse near the word, last at least 180 ms and overlap visible jaw movement. A turn without a return, a cut through the movement or similarly strong motion on both axes rules out a match. A speaker change is flagged separately. Replay the exchange to check who was talking.
 
-## Eyes
+## Gaze
+
+[Mann and colleagues (2012)](https://doi.org/10.1007/s10919-012-0132-y) interviewed 338 airport passengers. Passengers who lied spent about as much time looking away as passengers who told the truth. Observers thought passengers who lied made more deliberate eye contact. A single camera can show where the irises move within the eyes. It usually can’t show whether two people made eye contact or why a speaker held a gaze.
+
+[Glenberg, Schroeder and Robertson (1998)](https://pubmed.ncbi.nlm.nih.gov/9701957/) found that people looked away more often as questions got harder. Looking away could also help people recall an answer. Try replaying the question before a long glance.
+
+The player measures each iris against a line between the corners of its eye. This accounts for head tilt and frame shape. It compares changes in the two eyes so a difference in their resting positions won’t look like a shift. It skips closed or poorly tracked eyes, turns past 45° and eyes narrower than eight pixels at tracking resolution.
+
+- **Gaze shifts** compares a short movement with the preceding half-second of steady gaze. The initial change must reach 9% of eye width horizontally or 5% vertically. Both eyes must move the same way. The head must stay within five degrees of its starting yaw and pitch. Directions follow the screen.
+- A quick glance needs at least 150 ms of displacement and a return close to the starting position for 80 ms. A sustained shift lasts at least 1.5 seconds. The player looks for a return for up to six seconds and reports only the time it could track.
+- **Steady gaze** looks for three seconds of little eye or head movement after the eyes have moved around. It skips holds already counted as a gaze shift.
+
+## Blinks
 
 [Leal and Vrij (2008)](https://doi.org/10.1007/s10919-008-0051-0) studied 26 people. The group giving fabricated accounts blinked less during the target period and more immediately afterwards. The study compared groups and used known task boundaries. In a video, Liar Liar can only measure the blink sequence.
 
-Both eyelids must close and reopen within 55–480 ms. The app marks three blinks in two seconds, or a gap of four seconds followed by two blinks within 1.6 seconds. It also looks for a lateral iris shift of at least 9% of eye width followed by a return while the head stays roughly level.
+Both eyelids must close and reopen within 55–480 ms. The app marks three blinks in two seconds, or a gap of four seconds followed by two blinks within 1.6 seconds.
+
+[Hömke, Holler and Levinson (2018)](https://doi.org/10.1371/journal.pone.0208030) varied the length of a virtual listener’s blinks. Speakers gave shorter answers when the listener blinked slowly. The app marks longer closures separately. Both lids must drop and reopen over 0.55–2.5 seconds, with strong closure readings and loss of the open-eye signal for most of the interval.
 
 ## Face and hands
 
@@ -27,6 +41,8 @@ Both eyelids must close and reopen within 55–480 ms. The app marks three blink
 ## Voice
 
 [Sporer and Schwandt (2006)](https://doi.org/10.1002/acp.1190) found a small average association between pitch and deception across studies. Results varied with the situation, including how much time speakers had to prepare. The app compares median pitch over 1.4 seconds with the previous 2.5 seconds, excluding known changes of speaker. It also marks a 1.5–6 second transcript gap after a question. A complex question can take longer to answer.
+
+[Zhang, McGettigan and Belyk (2022)](https://doi.org/10.1371/journal.pone.0263852) recorded a social deduction game. Players who chose to lie paused longer and more often. **Mid-speech pause** looks for a gap of 0.8–2.5 seconds between two stretches with the same speaker label. The app checks for little voiced sound in the gap and for pitch and jaw movement on both sides. Overlapping speaker labels rule out a match.
 
 ## Movement
 
