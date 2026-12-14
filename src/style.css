@@ -1391,6 +1391,9 @@ dialog ul {
     height: 4px;
     width: 4px;
   }
+  .ruler span:not(:nth-child(3n + 1)) {
+    display: none;
+  }
   .ruler {
     font-size: 10px;
     margin-top: 4px;
@@ -1580,7 +1583,16 @@ dialog ul {
     font-size: 12px;
   }
 }
+.eye-narrow {
+  display: none;
+}
 @container (max-width:660px) {
+  .eye-wide {
+    display: none;
+  }
+  .eye-narrow {
+    display: block;
+  }
   .frame-no {
     display: none;
   }

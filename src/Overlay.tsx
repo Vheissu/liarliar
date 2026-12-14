@@ -159,7 +159,8 @@ export function Overlay({ data, current }: { data: Analysis; current: number }) 
       {dots.map((id) => (
         <circle key={id} cx={position[id][0]} cy={position[id][1]} r="2.3" fill="#baffea" />
       ))}
-      {tag(468, 'eyes', -1, -47)}
+      <g className="eye-wide">{tag(468, 'eyes', -1, -47)}</g>
+      <g className="eye-narrow">{tag(468, 'eyes', -1, 48)}</g>
       {tag(356, 'head', 1, -54)}
     </svg>
   )

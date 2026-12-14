@@ -53,12 +53,6 @@ export function Timeline({ data, time, seek, checking }: TimelineProps) {
   const [zoom, setZoom] = useState(1)
   const [offset, setOffset] = useState(0)
   const [over, setOver] = useState<number | null>(null)
-  const [mobile, setMobile] = useState(window.innerWidth < 720)
-  useEffect(() => {
-    const handler = () => setMobile(window.innerWidth < 720)
-    window.addEventListener('resize', handler)
-    return () => window.removeEventListener('resize', handler)
-  }, [])
   const length = report.duration / zoom
   const from = Math.min(report.duration - length, Math.max(0, offset))
   const changeZoom = (factor: number) => {
@@ -70,7 +64,7 @@ export function Timeline({ data, time, seek, checking }: TimelineProps) {
   }, [time, from, length])
   const fraction = (t: number) => Math.max(0, Math.min(1, (t - from) / length))
   const x = fraction(time) * 100 + '%'
-  const ticks = mobile ? 4 : 10
+  const ticks = 12
   const markers = checking
     ? report.checks.map((c) => ({
         start: c.start,
