@@ -14,10 +14,11 @@ from uuid import uuid4
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import FiniteFloat
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .media import MAX_BYTES, youtube_id
-from .settings import JOBS, MODEL, ROOT, save
+from .settings import JOBS, MODEL, ROOT, MediaError, save
 
 running: dict[str, subprocess.Popen] = {}
 SAMPLE = ROOT / "sample"
@@ -119,10 +120,14 @@ def launch(folder, job):
 
 @app.post("/api/analyses", status_code=202)
 async def start(
-    url: Annotated[str, Form()] = "", video: Annotated[UploadFile | None, File()] = None
+    url: Annotated[str, Form()] = "",
+    video: Annotated[UploadFile | None, File()] = None,
+    timestamps: Annotated[list[FiniteFloat] | None, Form()] = None,
 ):
     if bool(url.strip()) == bool(video):
         raise HTTPException(400, "Paste a YouTube link or select a video file.")
+    if timestamps and min(timestamps) < 0:
+        raise HTTPException(400, "Timestamps must be positive or zero.")
     key = ""
     if url.strip():
         try:
@@ -149,6 +154,7 @@ async def start(
         "videoId": key,
         "date": "",
         "created": int(time.time()),
+        "examples": timestamps or [],
         "state": "working",
         "stage": "Starting analysis",
         "progress": 1,
@@ -168,6 +174,23 @@ async def start(
         shutil.rmtree(folder, ignore_errors=True)
         raise
     return meta
+
+
+@app.post("/api/analyses/{job}/focus")
+def focus(job: str, timestamps: list[FiniteFloat]):
+    from .focus import match
+
+    folder = location(job)
+    if not (folder / "report.json").is_file():
+        raise HTTPException(409, "Wait for this analysis to finish.")
+    try:
+        return match(folder, timestamps)
+    except MediaError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    except (OSError, ValueError) as exc:
+        raise HTTPException(
+            409, "Couldn’t read the face track for this recording."
+        ) from exc
 
 
 @app.delete("/api/analyses/{job}")

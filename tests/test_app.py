@@ -73,3 +73,26 @@ def test_example_playback(browser):
         == len(data["frames"]) * len(data["points"]) * 4
     )
     assert all(b[0] > a[0] for a, b in zip(data["frames"], data["frames"][1:]))
+
+
+def test_multiple_focus_examples(browser, monkeypatch):
+    from server import focus
+
+    monkeypatch.setattr(
+        focus,
+        "appearance_index",
+        lambda folder: [[0, 200, 0], [200, 400, 1], [400, 774, 0]],
+    )
+    path = "/api/analyses/sample/focus"
+    result = browser.post(path, headers=LOCAL, json=[1, 21])
+    assert result.status_code == 200 and result.json()["ranges"] == [
+        [0, 200],
+        [400, 774],
+    ]
+    assert browser.post(path, headers=LOCAL, json=[1, 10]).status_code == 400
+    job = browser.post(
+        "/api/analyses",
+        headers=LOCAL,
+        data={"url": "https://youtu.be/oXqDllZfe5g", "timestamps": [1, 21]},
+    )
+    assert job.json()["examples"] == [1, 21]
