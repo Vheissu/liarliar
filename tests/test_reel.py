@@ -89,3 +89,17 @@ def test_cancel_before_encoding(tmp_path):
     stop.set()
     with pytest.raises(MediaError, match="cancelled"):
         render(api.SAMPLE, [Clip(**sample_clip())], tmp_path / "cancel.mp4", stop)
+
+
+def test_fractional_audio_duration(tmp_path):
+    clip = Clip(**dict(sample_clip(), scores=[40] * 113, shifts=[0] * 113))
+    output = tmp_path / "fractional.mp4"
+    render(api.SAMPLE, [clip], output, Event())
+    data = json.loads(
+        subprocess.check_output(
+            ["ffprobe", "-v", "error", "-show_streams", "-of", "json", output]
+        )
+    )
+    video, audio = data["streams"]
+    assert int(video["nb_frames"]) == 113
+    assert abs(float(video["duration"]) - float(audio["duration"])) < 0.002

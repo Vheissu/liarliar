@@ -1,0 +1,117 @@
+.reel-clips {
+  padding: 0;
+  margin: 18px 0;
+  border: 0;
+  min-width: 0;
+}
+.reel-clips label,
+.reel-footer,
+.reel-peak {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.reel-clips label {
+  padding: 14px 3px;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}
+.reel-clips label:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.reel-clips label:hover {
+  background: #162328;
+}
+.reel-clips label:not(:has(:checked)) {
+  color: var(--muted);
+}
+.reel-clips input {
+  accent-color: var(--accent);
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  flex: none;
+}
+.reel-label {
+  font-size: 14px;
+  line-height: 1.4;
+  flex: 1;
+}
+.reel-label .number {
+  display: block;
+  color: var(--accent);
+  font-size: 12px;
+  margin-bottom: 5px;
+}
+.reel-label small {
+  color: var(--muted);
+  font-size: 12px;
+  margin-left: 6px;
+}
+.reel-peak svg {
+  width: 84px;
+  height: 34px;
+  border-bottom: 1px solid #38444c;
+}
+.reel-peak strong {
+  width: 3ch;
+  text-align: right;
+  font-weight: 500;
+}
+.reel-footer {
+  justify-content: space-between;
+  font-size: 14px;
+  min-height: 42px;
+}
+.reel-footer .analyse {
+  display: inline-flex;
+  height: 42px;
+  padding: 0 16px;
+  font-size: 14px;
+  text-decoration: none;
+  align-items: center;
+  justify-content: center;
+}
+.reel-footer .analyse:hover {
+  color: #09251a;
+}
+.reel progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.reel-preview {
+  width: 100%;
+  height: auto;
+  max-height: 54dvh;
+  position: static;
+  display: block;
+  background: #06090b;
+  margin-bottom: 18px;
+}
+.reel .reel-note,
+.reel [role='alert'] {
+  margin: 8px 0 14px;
+  font-size: 13px;
+  color: #ffc06b;
+}
+@media (max-width: 520px) {
+  .reel-peak svg {
+    display: none;
+  }
+  .reel-clips label {
+    gap: 10px;
+    padding: 12px 0;
+  }
+  .reel-label,
+  .reel-footer {
+    font-size: 13px;
+  }
+  .reel-footer {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .reel-footer .analyse {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+}

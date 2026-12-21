@@ -294,19 +294,20 @@ def command(video, output, clips, size, content, audio, sample):
         )
         if audio:
             filters.append(
-                f"[{i}:a]aresample=48000,apad,atrim=end_sample={len(c.scores) * 1600},asetpts=PTS-STARTPTS,afade=t=in:d=0.012,afade=t=out:st={c.length - 0.012}:d=0.012[a{i}]"
+                f"[{i}:a]aresample=48000,apad,atrim=end_sample={len(c.scores) * 1600},asetpts=N/SR/TB,afade=t=in:d=0.012,afade=t=out:st={c.length - 0.012}:d=0.012[a{i}]"
             )
     count = len(clips)
     filters.append(
         "".join(f"[v{i + 1}]" for i in range(count))
-        + f"concat=n={count}:v=1:a=0,scale={content[0]}:{content[1]}:out_color_matrix=bt709,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1[base]"
+        + f"concat=n={count}:v=1:a=0,scale={content[0]}:{content[1]}:out_color_matrix=bt709,settb=1/{FPS},setpts=N,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1[base]"
     )
     filters.append("[base][0:v]overlay=shortest=1:format=yuv420[out]")
     if audio:
+        # Rebuild timestamps after loudnorm. Resampling can leave gaps in its final packets.
         samples = sum(len(c.scores) for c in clips) * 1600
         filters.append(
             "".join(f"[a{i + 1}]" for i in range(count))
-            + f"concat=n={count}:v=0:a=1,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,apad,atrim=end_sample={samples},asetpts=PTS-STARTPTS[sound]"
+            + f"concat=n={count}:v=0:a=1,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,apad,atrim=end_sample={samples},asetpts=N/SR/TB[sound]"
         )
     args += ["-filter_complex", ";".join(filters), "-map", "[out]"]
     if audio:

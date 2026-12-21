@@ -22,6 +22,8 @@ import { SpotTheTell } from './SpotTheTell'
 import { Combinations } from './CombinationChart'
 import { combinations, type WindowSeconds } from './combinations'
 import { RiskChart, RiskDialog, RiskMeter } from './RiskChart'
+import { ReelDialog } from './ReelDialog'
+import { highlights, type Highlight } from './reel'
 import { scoreRisk } from './risk'
 import { Charts } from './Charts'
 import { Monitor } from './Graph'
@@ -55,6 +57,7 @@ export function Player({
   const [charts, toggleCharts] = useState(true)
   const [full, setFull] = useState(false)
   const [captions, showCaptions] = useState(false)
+  const [reel, setReel] = useState<Highlight[] | null>(null)
   const [menu, setMenu] = useState(false)
   const [error, setError] = useState('')
   const [tab, setTab] = useState<ReviewTab>('Tells')
@@ -378,6 +381,17 @@ export function Player({
             {menu && (
               <div className="popup">
                 <button
+                  disabled={control.busy}
+                  onClick={() => {
+                    setMenu(false)
+                    stop.current = null
+                    video.current?.pause()
+                    setReel(highlights(data, risk, behaviour, focus))
+                  }}
+                >
+                  Highlight reel <small>MP4</small>
+                </button>
+                <button
                   onClick={() => {
                     exportData(data, 'report', behaviour, focus, mask, tells, risk, {
                       windowSeconds: seconds,
@@ -547,6 +561,7 @@ export function Player({
           change={changeWindow}
         />
       )}
+      {reel && <ReelDialog clips={reel} report={report} close={() => setReel(null)} />}
       {scoreFrame !== null && (
         <RiskDialog
           {...{ frames, risk, replay }}
