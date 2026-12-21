@@ -23,7 +23,8 @@ import { Combinations } from './CombinationChart'
 import { combinations, type WindowSeconds } from './combinations'
 import { RiskChart, RiskDialog, RiskMeter } from './RiskChart'
 import { ReelDialog } from './ReelDialog'
-import { highlights, retime, type Highlight } from './reel'
+import { useReelEdits } from './useReelEdits'
+import { highlights, restoreReel, retime, type Highlight, type ReelDraft } from './reel'
 import { scoreRisk } from './risk'
 import { Charts } from './Charts'
 import { Monitor } from './Graph'
@@ -57,7 +58,8 @@ export function Player({
   const [charts, toggleCharts] = useState(true)
   const [full, setFull] = useState(false)
   const [captions, showCaptions] = useState(false)
-  const [reel, setReel] = useState<Highlight[] | null>(null)
+  const saved = useReelEdits(report.id, data.reelEdits)
+  const [reel, setReel] = useState<{ initial: Highlight[]; draft: ReelDraft } | null>(null)
   const [menu, setMenu] = useState(false)
   const [error, setError] = useState('')
   const [tab, setTab] = useState<ReviewTab>('Tells')
@@ -151,7 +153,7 @@ export function Player({
       ),
     [behaviour, frames, report, data],
   )
-  const [seconds, changeWindow] = useState<WindowSeconds>(2)
+  const [seconds, changeWindow] = useState<WindowSeconds>(data.reelEdits?.windowSeconds ?? 2)
   const combos = useMemo(
     () => combinations(tells, frames, behaviour.runs, seconds),
     [tells, frames, behaviour, seconds],
@@ -386,7 +388,8 @@ export function Player({
                     setMenu(false)
                     stop.current = null
                     video.current?.pause()
-                    setReel(highlights(data, risk, behaviour, focus))
+                    const initial = highlights(data, risk, behaviour, focus)
+                    setReel({ initial, draft: restoreReel(initial, saved.edits, data, risk, behaviour) })
                   }}
                 >
                   Highlight reel <small>MP4</small>
@@ -563,7 +566,10 @@ export function Player({
       )}
       {reel && (
         <ReelDialog
-          initial={reel}
+          initial={reel.initial}
+          draft={reel.draft}
+          saved={saved}
+          seconds={seconds}
           report={report}
           trim={(clip, edge, time) => retime(clip, edge, time, data, risk, behaviour)}
           close={() => setReel(null)}

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { highlights, fps, clipEnd, retime, adjacentLine } from '../src/reel.ts'
+import { highlights, fps, clipEnd, retime, adjacentLine, restoreReel, reelEdits } from '../src/reel.ts'
 
 function plan(peaks, transcript = [], focus = null) {
   const frames = Array.from({ length: 1000 }, (_, i) => [i * 0.05])
@@ -93,4 +93,33 @@ test('adding dialogue covers the whole line and skips sub-frame rounding at both
   assert.ok(adjacentLine(clip, lines, 'start').time <= 1.34)
   assert.ok(adjacentLine(clip, lines, 'end').time >= 8.01)
   assert.equal(adjacentLine(clip, [], 'end'), undefined)
+})
+
+test('restore cuts and selection by peak after reordering, using current measurements', () => {
+  const initial = plan([800, 100, 240, 370])
+  const frames = Array.from({ length: 1000 }, (_, i) => [i * 0.05])
+  const data = { signals: { frames }, report: { duration: 50 } }
+  const risk = { scores: new Int16Array(1000).fill(18) }
+  const behaviour = { readings: [] }
+  const draft = restoreReel(initial, null, data, risk, behaviour)
+  assert.deepEqual(draft.chosen, [true, true, true, false])
+  draft.chosen = [false, false, true, true]
+  draft.vertical = true
+  draft.separate = true
+  const c = retime(draft.clips[0], 'start', 10.7, data, risk, behaviour)
+  draft.clips[0] = retime(c, 'end', 46.9, data, risk, behaviour)
+  const saved = JSON.parse(JSON.stringify(reelEdits(initial, draft, 4)))
+  assert.equal(saved.windowSeconds, 4)
+  assert.deepEqual(saved.clips[0], { peak: 40, selected: false, cut: { lead: 879, frames: 1086 } })
+  risk.scores[800] = 93
+  const changed = [initial[3], initial[0], ...plan([450])]
+  const restored = restoreReel(changed, saved, data, risk, behaviour)
+  assert.deepEqual(restored.chosen, [true, false, true])
+  assert.ok(restored.vertical && restored.separate)
+  assert.equal(restored.clips[0], changed[0])
+  assert.equal(restored.clips[1].start, c.start)
+  assert.equal(restored.clips[1].scores.length, 1086)
+  assert.equal(restored.clips[1].scores[879], 93)
+  restored.clips[1] = changed[1]
+  assert.equal(reelEdits(changed, restored, 4).clips[1].cut, null)
 })

@@ -13,6 +13,7 @@ interface EditorProps {
   reset: () => void
   back: () => void
   preview: () => void
+  saving: boolean
   busy: boolean
   error: string
   cancel: () => void
@@ -37,6 +38,7 @@ export function ClipEditor({
   back,
   preview,
   busy,
+  saving,
   error,
   cancel,
 }: EditorProps) {
@@ -101,7 +103,8 @@ export function ClipEditor({
     <>
       <div className="cut-meta">
         <span>
-          Source · Peak <strong className="number">{timecode(clip.peak, true)}</strong>
+          {saving ? 'Saving…' : 'Source'} · Peak{' '}
+          <strong className="number">{timecode(clip.peak, true)}</strong>
         </span>
         <button
           disabled={busy || (clip === original && !draft)}

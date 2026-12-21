@@ -1,3 +1,4 @@
+import type { ReelEdits } from './reel'
 import { rules, breakdown, type Risk } from './risk'
 import { patterns, type Combination, type WindowSeconds } from './combinations'
 import { trackEyes, type EyeTrack } from './eyes'
@@ -55,6 +56,7 @@ export interface Report extends Job {
   warnings: string[]
 }
 export interface Analysis {
+  reelEdits: ReelEdits | null
   report: Report
   signals: Signals
   landmarks: Uint16Array
@@ -102,9 +104,10 @@ export async function fetchData<T>(url: string, options?: RequestInit): Promise<
 }
 
 export async function loadAnalysis(id: string, signal: AbortSignal): Promise<Analysis> {
-  const [report, signals, buffer] = await Promise.all([
+  const [report, signals, reelEdits, buffer] = await Promise.all([
     fetchData<Report>(urlFor(id, 'report.json'), { signal }),
     fetchData<Signals>(urlFor(id, 'signals.json'), { signal }),
+    fetchData<ReelEdits>(urlFor(id, 'reel-edits'), { signal }).catch(() => null),
     fetch(urlFor(id, 'landmarks.bin'), { signal }).then((r) => {
       if (!r.ok) throw new Error('Couldn’t load face tracking data.')
       return r.arrayBuffer()
@@ -115,7 +118,7 @@ export async function loadAnalysis(id: string, signal: AbortSignal): Promise<Ana
     throw new Error('The tracking data is incomplete. Run the analysis again.')
   }
   const data = { report, signals, landmarks }
-  return { ...data, eyes: trackEyes(data) }
+  return { ...data, reelEdits, eyes: trackEyes(data) }
 }
 
 export function exportData(

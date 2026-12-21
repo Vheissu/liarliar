@@ -149,3 +149,62 @@ export function adjacentLine(clip: Highlight, transcript: Segment[], edge: Edge)
       return { text: line.text, time: clip.peak + Math.ceil((line.end - clip.peak) * fps - 1e-6) / fps }
   }
 }
+
+export type ReelDraft = {
+  vertical: boolean
+  separate: boolean
+  clips: Highlight[]
+  chosen: boolean[]
+}
+
+export type ReelEdits = {
+  vertical: boolean
+  separate: boolean
+  windowSeconds: Risk['seconds']
+  clips: { peak: number; selected: boolean; cut: { lead: number; frames: number } | null }[]
+}
+
+// Store only the two frame offsets around each peak. Never persist sampled
+// scores or labels, which can change with the scoring window and focus.
+export function reelEdits(
+  initial: Highlight[],
+  draft: ReelDraft,
+  windowSeconds: Risk['seconds'],
+): ReelEdits {
+  return {
+    vertical: draft.vertical,
+    separate: draft.separate,
+    windowSeconds,
+    clips: draft.clips.map((clip, i) => ({
+      peak: clip.peak,
+      selected: draft.chosen[i],
+      cut:
+        clip === initial[i]
+          ? null
+          : { lead: Math.round((clip.peak - clip.start) * fps), frames: clip.scores.length },
+    })),
+  }
+}
+
+export function restoreReel(
+  initial: Highlight[],
+  edits: ReelEdits | null,
+  data: Analysis,
+  risk: Risk,
+  behaviour: Behaviour,
+): ReelDraft {
+  const saved = new Map(edits?.clips.map((edit) => [edit.peak, edit]))
+  return {
+    vertical: edits?.vertical ?? false,
+    separate: edits?.separate ?? false,
+    chosen: initial.map((clip, i) => saved.get(clip.peak)?.selected ?? i < 3),
+    clips: initial.map((clip) => {
+      const cut = saved.get(clip.peak)?.cut
+      if (!cut) return clip
+      const start = Math.max(0, clip.peak - cut.lead / fps)
+      if (start + cut.frames / fps > data.report.duration + 1e-6) return clip
+      if (Math.abs(clip.start - start) < 0.00001 && cut.frames === clip.scores.length) return clip
+      return sampleClip({ ...clip, start }, cut.frames, data.signals.frames, risk, behaviour)
+    }),
+  }
+}

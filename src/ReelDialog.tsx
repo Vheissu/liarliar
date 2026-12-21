@@ -3,7 +3,9 @@ import { ArrowLeft, Download, RectangleHorizontal, RectangleVertical, Scissors }
 import { ClipEditor } from './ClipEditor'
 import { Dialog } from './Dialogs'
 import { timecode, urlFor, type Report } from './model'
-import { clipEnd, fps, type Edge, type Highlight } from './reel'
+import type { WindowSeconds } from './combinations'
+import type { useReelEdits } from './useReelEdits'
+import { clipEnd, fps, reelEdits, type ReelDraft, type Edge, type Highlight } from './reel'
 import './reel.css'
 
 function ClipTrace({ clip }: { clip: Highlight }) {
@@ -31,23 +33,32 @@ function ClipTrace({ clip }: { clip: Highlight }) {
 
 export function ReelDialog({
   initial,
+  draft,
+  saved,
+  seconds,
   trim,
   report,
   close,
 }: {
   initial: Highlight[]
+  draft: ReelDraft
+  saved: ReturnType<typeof useReelEdits>
+  seconds: WindowSeconds
   trim: (clip: Highlight, edge: Edge, time: number) => Highlight
   report: Report
   close: () => void
 }) {
-  const [clips, setClips] = useState(initial)
+  const [current, setCurrent] = useState(draft)
+  const { clips, chosen, vertical, separate } = current
+  function update(patch: Partial<ReelDraft>) {
+    const next = { ...current, ...patch }
+    setCurrent(next)
+    saved.save(reelEdits(initial, next, seconds))
+  }
   const [editing, edit] = useState<number | null>(null)
   const active = editing === null ? null : clips[editing]
-  const [chosen, choose] = useState(() => clips.map((_, i) => i < 3))
   const selection = clips.filter((_, i) => chosen[i])
   const length = selection.reduce((total, c) => total + c.scores.length, 0) / fps
-  const [vertical, setVertical] = useState(false)
-  const [separate, setSeparate] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [preview, setPreview] = useState('')
@@ -70,8 +81,8 @@ export function ReelDialog({
   )
 
   function updateClip(next: Highlight) {
-    setClips(
-      clips.map((clip, i) => {
+    update({
+      clips: clips.map((clip, i) => {
         if (i !== editing) return clip
         const original = initial[i]
         return Math.abs(original.start - next.start) < 0.00001 &&
@@ -79,7 +90,7 @@ export function ReelDialog({
           ? original
           : next
       }),
-    )
+    })
     setError('')
     return next
   }
@@ -127,6 +138,14 @@ export function ReelDialog({
       className="reel"
       close={close}
     >
+      {saved.status === 'failed' && (
+        <p role="alert">
+          Highlight edits haven’t saved. <button onClick={saved.retry}>Retry</button>
+        </p>
+      )}
+      {saved.status === 'unavailable' && (
+        <p role="alert">Couldn’t load highlight edits. Reload before making changes to save them.</p>
+      )}
       {preview ? (
         <>
           {zip ? (
@@ -156,6 +175,7 @@ export function ReelDialog({
         </>
       ) : active && editing !== null ? (
         <ClipEditor
+          saving={saved.status === 'saving'}
           clip={active}
           original={initial[editing]}
           report={report}
@@ -177,11 +197,21 @@ export function ReelDialog({
         <>
           <fieldset disabled={busy} className="reel-format" aria-label="Video format">
             <label>
-              <input type="radio" name="format" checked={!vertical} onChange={() => setVertical(false)} />
+              <input
+                type="radio"
+                name="format"
+                checked={!vertical}
+                onChange={() => update({ vertical: false })}
+              />
               <RectangleHorizontal size={20} aria-hidden="true" /> Original
             </label>
             <label>
-              <input type="radio" name="format" checked={vertical} onChange={() => setVertical(true)} />
+              <input
+                type="radio"
+                name="format"
+                checked={vertical}
+                onChange={() => update({ vertical: true })}
+              />
               <RectangleVertical size={20} aria-hidden="true" /> Vertical 9:16
             </label>
           </fieldset>
@@ -193,8 +223,11 @@ export function ReelDialog({
           <div className="reel-selection">
             <span>
               {clipCount} · {length.toFixed(1)}s
+              <span role="status">
+                {saved.status === 'saving' ? ' · Saving…' : saved.status === 'saved' ? ' · Saved' : ''}
+              </span>
             </span>
-            <button disabled={busy} onClick={() => choose(clips.map(() => !allSelected))}>
+            <button disabled={busy} onClick={() => update({ chosen: clips.map(() => !allSelected) })}>
               {allSelected ? 'Clear all' : 'Select all'}
             </button>
           </div>
@@ -205,7 +238,7 @@ export function ReelDialog({
                   <input
                     type="checkbox"
                     checked={chosen[i]}
-                    onChange={() => choose(chosen.map((v, k) => (k === i ? !v : v)))}
+                    onChange={() => update({ chosen: chosen.map((v, k) => (k === i ? !v : v)) })}
                   />
                   <span className="reel-label">
                     <span className="number">
@@ -250,7 +283,7 @@ export function ReelDialog({
                   <input
                     type="checkbox"
                     checked={separate}
-                    onChange={(e) => setSeparate(e.target.checked)}
+                    onChange={(e) => update({ separate: e.target.checked })}
                   />
                   Separate MP4s in a ZIP
                 </label>

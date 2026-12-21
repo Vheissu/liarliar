@@ -92,7 +92,7 @@ export function History({
         </button>
         {active === 'sample' && <Check className="mint" size={17} />}
       </div>
-      <p>Deleting an analysis removes its local video, transcript and measurements.</p>
+      <p>Deleting an analysis removes its local video, transcript, measurements and highlight edits.</p>
     </div>
   )
 }
@@ -164,11 +164,12 @@ export function Guide() {
       <h3>Highlight reel</h3>
       <p>
         Choose <strong>Export → Highlight reel</strong> to download up to five clips in score order. The
-        reel uses the current focus, tracking overlays, live scores and any available captions.
-        Choose <strong>Vertical 9:16</strong> to follow the tracked face in a 1080 × 1920 video.
-        Choose <strong>Edit</strong> beside a clip to change its start and end, add a line of dialogue
-        or preview the finished short. Tick <strong>Separate MP4s in a ZIP</strong> to save each highlight
-        as its own video.
+        reel uses the current focus, tracking overlays, live scores and any available captions. Choose{' '}
+        <strong>Vertical 9:16</strong> to follow the tracked face in a 1080 × 1920 video. Choose{' '}
+        <strong>Edit</strong> beside a clip to change its start and end, add a line of dialogue or preview
+        the finished short. Tick <strong>Separate MP4s in a ZIP</strong> to save each highlight as its own
+        video. Edits save automatically with this analysis. Use <strong>Reset</strong> to restore a clip’s
+        suggested timing.
       </p>
       <h3>Playback</h3>
       <p>
