@@ -49,9 +49,32 @@
   margin-top: 10px;
   font-size: 13px;
 }
+.reel-selection,
+.reel-separate {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.reel-selection {
+  justify-content: space-between;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.reel-selection button {
+  min-height: 36px;
+  color: var(--accent);
+}
+.reel-separate {
+  min-height: 42px;
+  cursor: pointer;
+}
+.reel-ready {
+  margin-bottom: 18px;
+}
 .reel-clips {
   padding: 0;
-  margin: 18px 0;
+  margin: 0 0 18px;
   border: 0;
   min-width: 0;
 }
@@ -76,6 +99,7 @@
 .reel-clips label:not(:has(:checked)) {
   color: var(--muted);
 }
+.reel-separate input,
 .reel-clips input {
   accent-color: var(--accent);
   width: 17px;
@@ -172,7 +196,12 @@
   }
   .reel-footer {
     gap: 8px;
-    flex-wrap: wrap;
+  }
+  .reel-separate {
+    gap: 6px;
+  }
+  .reel-clips {
+    margin-bottom: 10px;
   }
   .reel-footer .analyse {
     padding-inline: 10px;

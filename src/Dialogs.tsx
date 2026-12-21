@@ -166,6 +166,7 @@ export function Guide() {
         Choose <strong>Export → Highlight reel</strong> to download up to five clips in score order. The
         reel uses the current focus, tracking overlays, live scores and any available captions.
         Choose <strong>Vertical 9:16</strong> to follow the tracked face in a 1080 × 1920 video.
+        Tick <strong>Separate MP4s in a ZIP</strong> to save each highlight as its own video.
       </p>
       <h3>Playback</h3>
       <p>

@@ -75,7 +75,10 @@ Use **3+ tells** to find busier moments or **Research notes** to find a pattern 
 
 ## Highlight reels
 
-Choose **Export → Highlight reel**. The picker starts with the three highest-scoring clips that fit without repeating footage. Select up to five and click **Download MP4**. You can watch the result in the preview, save it again or edit the selection.
+Choose **Export → Highlight reel**. The picker starts with the three highest-scoring clips that fit without repeating footage. Pick up to five clips or click **Select all**.
+
+- **Download MP4** joins the selected clips into one reel. Select just one clip to download it on its own.
+- Tick **Separate MP4s in a ZIP** and click **Download ZIP** for one video per highlight. Each filename includes the clip number, source timestamp and peak score. Each video keeps its tracking overlays, live score, audio and any available captions.
 
 The reel follows the current focus and scoring window. Cuts favour sentence endings and pauses, with up to six seconds before and eight after each peak. A short appearance or a cut can interrupt a sentence. The live score changes during playback. The strip below the captions shows the peak score and the tells that contributed to it.
 

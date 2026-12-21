@@ -41,12 +41,15 @@ export function ReelDialog({
   const selection = clips.filter((_, i) => chosen[i])
   const length = selection.reduce((total, c) => total + c.scores.length, 0) / fps
   const [vertical, setVertical] = useState(false)
+  const [separate, setSeparate] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [preview, setPreview] = useState('')
   const controller = useRef<AbortController | null>(null)
-  const filename =
-    'liar-liar-' + (report.videoId || report.id) + (vertical ? '-highlights-9x16.mp4' : '-highlights.mp4')
+  const stem = 'liar-liar-' + (report.videoId || report.id) + '-highlights'
+  const filename = stem + (vertical ? '-9x16' : '') + (separate ? '.zip' : '.mp4')
+  const allSelected = selection.length === clips.length
+  const clipCount = selection.length + (selection.length === 1 ? ' clip' : ' clips')
   const missing = selection.some(
     (c) => !report.transcript.some((s) => s.start < c.start + c.scores.length / fps && s.end > c.start),
   )
@@ -64,7 +67,8 @@ export function ReelDialog({
     setBusy(true)
     setError('')
     try {
-      const response = await fetch(urlFor(report.id, 'reel') + (vertical ? '?vertical=true' : ''), {
+      const params = new URLSearchParams({ vertical: String(vertical), separate: String(separate) })
+      const response = await fetch(urlFor(report.id, 'reel') + '?' + params, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Liar-Liar': '1' },
         body: JSON.stringify(selection),
@@ -95,13 +99,20 @@ export function ReelDialog({
     <Dialog title="Highlight reel" className="reel" close={close}>
       {preview ? (
         <>
-          <video
-            className={vertical ? 'reel-preview portrait' : 'reel-preview'}
-            controls
-            playsInline
-            src={preview}
-            aria-label="Highlight reel preview"
-          />
+          {separate ? (
+            <p className="reel-ready" role="status">
+              ZIP ready with {selection.length} {vertical ? 'vertical ' : ''}MP4{' '}
+              {selection.length === 1 ? 'file' : 'files'}.
+            </p>
+          ) : (
+            <video
+              className={vertical ? 'reel-preview portrait' : 'reel-preview'}
+              controls
+              playsInline
+              src={preview}
+              aria-label="Highlight reel preview"
+            />
+          )}
           <div className="reel-footer">
             <button onClick={() => setPreview('')}>
               <ArrowLeft size={16} />
@@ -132,6 +143,14 @@ export function ReelDialog({
               ? '1080 × 1920 · Follows the tracked face for TikTok, Reels and Shorts.'
               : 'Keeps the original framing with tracking overlays and live scores.'}
           </p>
+          <div className="reel-selection">
+            <span>
+              {clipCount} · {length.toFixed(1)}s
+            </span>
+            <button disabled={busy} onClick={() => choose(clips.map(() => !allSelected))}>
+              {allSelected ? 'Clear all' : 'Select all'}
+            </button>
+          </div>
           <fieldset disabled={busy} className="reel-clips" aria-label="Clips">
             {clips.map((clip, i) => (
               <label key={clip.peak}>
@@ -160,17 +179,22 @@ export function ReelDialog({
           <div className="reel-footer">
             {busy ? (
               <>
-                <span role="status">Rendering MP4…</span>
+                <span role="status">{separate ? 'Preparing ZIP…' : 'Rendering MP4…'}</span>
                 <button onClick={close}>Cancel</button>
               </>
             ) : (
               <>
-                <span>
-                  {selection.length} {selection.length === 1 ? 'clip' : 'clips'} · {length.toFixed(1)}s
-                </span>
+                <label className="reel-separate">
+                  <input
+                    type="checkbox"
+                    checked={separate}
+                    onChange={(e) => setSeparate(e.target.checked)}
+                  />
+                  Separate MP4s in a ZIP
+                </label>
                 <button className="analyse" disabled={!selection.length} onClick={download}>
                   <Download size={16} />
-                  Download MP4
+                  {separate ? 'Download ZIP' : 'Download MP4'}
                 </button>
               </>
             )}
