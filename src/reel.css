@@ -85,11 +85,40 @@
   align-items: center;
   gap: 14px;
 }
+/* Keep a dragged row from extending the scroll area as it moves past the last clip. */
+.reel-track {
+  overflow: clip;
+}
 .reel-row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
   border-top: 1px solid var(--line);
+}
+.reel-grip {
+  width: 28px;
+  min-height: 44px;
+  margin-right: -7px;
+  flex: none;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.reel-grip:focus-visible {
+  outline-offset: -2px;
+}
+.reel-row.dragging {
+  z-index: 1;
+  background: #16312b;
+  box-shadow:
+    inset 0 1px var(--accent),
+    inset 0 -1px var(--accent);
+}
+.reel-row.dragging .reel-grip {
+  color: var(--accent);
+  cursor: grabbing;
 }
 .reel-edit {
   color: var(--accent);
@@ -106,7 +135,7 @@
 .reel-row:last-child {
   border-bottom: 1px solid var(--line);
 }
-.reel-row:hover {
+.reel-row:not(.dragging):hover {
   background: #162328;
 }
 .reel-clips label:not(:has(:checked)) {
@@ -195,6 +224,10 @@
   .reel-format label {
     gap: 5px;
     font-size: 13px;
+  }
+  .reel-grip {
+    margin-right: -5px;
+    align-self: stretch;
   }
   .reel-peak svg {
     display: none;

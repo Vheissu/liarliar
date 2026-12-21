@@ -168,9 +168,13 @@ export function Guide() {
       </p>
       <p>
         Open <strong>Export → Highlight reel</strong> to find your clips and up to five suggestions. Choose{' '}
-        <strong>Edit</strong> to adjust the timing or preview a short. Edits save automatically with this
-        analysis. Choose <strong>Vertical 9:16</strong> to follow the tracked face and
-        <strong> Separate MP4s in a ZIP</strong> to save each clip as its own video.
+        <strong>Edit</strong> to adjust the timing or preview a short. Drag the six-dot handle to move a
+        clip. The app saves your edits and the order with this analysis.
+      </p>
+      <p>
+        Choose <strong>Vertical 9:16</strong> to follow the tracked face. Tick{' '}
+        <strong>Separate MP4s in a ZIP</strong> to save each clip as its own video. Both downloads follow
+        the order of the checked clips.
       </p>
       <h3>Playback</h3>
       <p>

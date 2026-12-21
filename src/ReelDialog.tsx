@@ -1,12 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Download, Plus, RectangleHorizontal, RectangleVertical, Scissors } from 'lucide-react'
 import { ClipEditor } from './ClipEditor'
+import { SortableClips } from './SortableClips'
 import { NewHighlight } from './NewHighlight'
 import { Dialog } from './Dialogs'
 import { timecode, urlFor, type Report } from './model'
 import type { WindowSeconds } from './combinations'
 import type { useReelEdits } from './useReelEdits'
-import { clipEnd, fps, reelEdits, type CustomClip, type ReelDraft, type Edge, type Highlight } from './reel'
+import {
+  clipEnd,
+  fps,
+  moveHighlight,
+  reelEdits,
+  type CustomClip,
+  type ReelDraft,
+  type Edge,
+  type Highlight,
+} from './reel'
 import './reel.css'
 
 function ClipTrace({ clip }: { clip: Highlight }) {
@@ -278,9 +288,13 @@ export function ReelDialog({
               {allSelected ? 'Clear all' : 'Select all'}
             </button>
           </div>
-          <fieldset disabled={busy} className="reel-clips" aria-label="Clips">
-            {clips.map((clip, i) => (
-              <div className="reel-row" key={clip.customId ?? clip.peak}>
+          <SortableClips
+            clips={clips}
+            busy={busy}
+            move={(from, to) => update(moveHighlight(current, from, to))}
+          >
+            {(clip, i) => (
+              <>
                 <label>
                   <input
                     type="checkbox"
@@ -313,9 +327,9 @@ export function ReelDialog({
                   <Scissors size={15} />
                   Edit
                 </button>
-              </div>
-            ))}
-          </fieldset>
+              </>
+            )}
+          </SortableClips>
           {tooLong && (
             <p className="reel-note">Select up to 20 clips totalling five minutes per download.</p>
           )}

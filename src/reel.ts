@@ -213,7 +213,13 @@ export function adjacentLine(clip: Highlight, transcript: Segment[], edge: Edge)
   }
 }
 
+// Keep numeric peak timestamps distinct from custom IDs, even for clips
+// covering the exact same moment.
+type ClipKey = number | string
+export const clipKey = (clip: Highlight): ClipKey => clip.customId ?? clip.peak
+
 export type ReelDraft = {
+  order?: ClipKey[]
   vertical: boolean
   separate: boolean
   clips: Highlight[]
@@ -221,11 +227,44 @@ export type ReelDraft = {
 }
 
 export type ReelEdits = {
+  order?: ClipKey[]
   vertical: boolean
   separate: boolean
   windowSeconds: Risk['seconds']
   custom: CustomClip[]
   clips: { peak: number; selected: boolean; cut: { lead: number; frames: number } | null }[]
+}
+
+function arrange(draft: ReelDraft, indices: number[]): ReelDraft {
+  return {
+    ...draft,
+    clips: indices.map((i) => draft.clips[i]),
+    chosen: indices.map((i) => draft.chosen[i]),
+  }
+}
+
+// Keep temporarily hidden suggestions in their slots. Custom clips are always
+// visible, so an absent custom ID means that the user removed it.
+function fullOrder(clips: Highlight[], previous: ClipKey[]) {
+  const visible = clips.map(clipKey)
+  const keys = new Set(visible)
+  const order: ClipKey[] = []
+  let next = 0
+  for (const key of previous) {
+    if (keys.has(key)) order.push(visible[next++])
+    else if (typeof key === 'number') order.push(key)
+  }
+  return order.concat(visible.slice(next))
+}
+
+export function moveHighlight(draft: ReelDraft, from: number, to: number): ReelDraft {
+  if (from === to || !draft.clips[from] || !draft.clips[to]) return draft
+  const indices = draft.clips.map((_, i) => i)
+  indices.splice(from, 1)
+  indices.splice(to, 0, from)
+  const moved = arrange(draft, indices)
+  moved.order = fullOrder(moved.clips, draft.order ?? [])
+  return moved
 }
 
 // Suggested cuts follow a peak. Custom clips keep absolute boundaries even
@@ -242,6 +281,7 @@ export function reelEdits(
     clips: [],
     custom: [],
   }
+  if (draft.order) edits.order = fullOrder(draft.clips, draft.order)
   draft.clips.forEach((clip, i) => {
     const selected = draft.chosen[i]
     const frames = clip.scores.length
@@ -270,7 +310,7 @@ export function restoreReel(
 ): ReelDraft {
   const custom = edits?.custom ?? []
   const saved = new Map(edits?.clips.map((edit) => [edit.peak, edit]))
-  return {
+  const draft: ReelDraft = {
     vertical: edits?.vertical ?? false,
     separate: edits?.separate ?? false,
     chosen: [
@@ -289,4 +329,13 @@ export function restoreReel(
       }),
     ],
   }
+  if (!edits?.order?.length) return draft
+  draft.order = edits.order
+  const rank = new Map(edits.order.map((key, i) => [key, i]))
+  const position = (i: number) => rank.get(clipKey(draft.clips[i])) ?? rank.size
+  // Stable sort leaves newly suggested clips in score order after saved ones.
+  return arrange(
+    draft,
+    draft.clips.map((_, i) => i).sort((a, b) => position(a) - position(b)),
+  )
 }

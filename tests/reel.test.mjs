@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  clipKey,
+  moveHighlight,
   customHighlight,
   customRange,
   highlights,
@@ -198,4 +200,60 @@ test('custom clips and auto edits are independent at the same timestamp', () => 
   )
   assert.deepEqual(draft.chosen, [true, false])
   assert.deepEqual(reelEdits(initial, draft, 2), settings)
+})
+
+test('reordering keeps selections and edited timings attached, including a shared peak', () => {
+  const initial = plan([100, 240, 370])
+  const data = { report: { duration: 50 }, signals: { frames: [[0], [5]] } }
+  const risk = { scores: [0, 80] },
+    behaviour = { readings: [] }
+  const item = { id: '5', title: 'Context', startFrame: 90, frames: 210, selected: true }
+  const settings = {
+    clips: [{ peak: 5, cut: { lead: 45, frames: 90 }, selected: false }],
+    custom: [item],
+    vertical: false,
+    separate: true,
+    windowSeconds: 2,
+  }
+  const original = restoreReel(initial, settings, data, risk, behaviour)
+  assert.equal(moveHighlight(original, 1, 1), original)
+  const draft = moveHighlight(original, 0, 2)
+  assert.deepEqual(original.clips.map(clipKey), ['5', 5, 12, 18.5])
+  assert.deepEqual(draft.clips.map(clipKey), [5, 12, '5', 18.5])
+  assert.deepEqual(draft.chosen, [false, true, true, true])
+  const saved = JSON.parse(JSON.stringify(reelEdits(initial, draft, 2)))
+  assert.deepEqual(saved.order, [5, 12, '5', 18.5])
+  const restored = restoreReel(initial.toReversed(), saved, data, risk, behaviour)
+  assert.deepEqual(restored.clips.map(clipKey), saved.order)
+  assert.equal(restored.clips[0].scores.length, 90)
+  assert.deepEqual(restored.clips.filter((_, i) => restored.chosen[i]).map(clipKey), [12, '5', 18.5])
+  const back = moveHighlight(restored, 2, 0)
+  assert.deepEqual(back.clips.map(clipKey), original.clips.map(clipKey))
+  assert.deepEqual(back.chosen, original.chosen)
+})
+
+test('hidden peaks retain their place through moves, new clips and deletion', () => {
+  const initial = plan([100, 240, 370])
+  const data = { report: { duration: 50 }, signals: { frames: [[0]] } }
+  const risk = { scores: [0] },
+    behaviour = { readings: [] }
+  const settings = {
+    clips: [],
+    custom: [],
+    order: [18.5, 12, 5],
+    vertical: false,
+    separate: false,
+    windowSeconds: 2,
+  }
+  const visible = [initial[0], initial[2]]
+  const focused = restoreReel(visible, settings, data, risk, behaviour)
+  const moved = moveHighlight(focused, 1, 0)
+  assert.deepEqual(reelEdits(visible, moved, 2).order, [5, 12, 18.5])
+  const extra = { ...initial[1], customId: 'new' }
+  const added = { ...moved, clips: [extra, ...moved.clips], chosen: [true, ...moved.chosen] }
+  const saved = reelEdits(visible, added, 2)
+  const full = restoreReel(initial, saved, data, risk, behaviour)
+  assert.deepEqual(full.clips.map(clipKey), ['new', 12, 5, 18.5])
+  const removed = { ...full, clips: full.clips.slice(1), chosen: full.chosen.slice(1) }
+  assert.deepEqual(reelEdits(initial, removed, 2).order, [12, 5, 18.5])
 })

@@ -77,7 +77,9 @@ Use **3+ tells** to find busier moments or **Research notes** to find a pattern 
 
 Choose **Export → New highlight** to start at the current playback position. Scrub through the full video and click **Start here** and **End here**, or type both times. Enter an optional title and click **Add highlight**. The title appears in the video. You can move either end of a custom clip, even past its original peak. The score updates to show the highest reading in the new range.
 
-**Export → Highlight reel** lists your custom clips first, followed by up to five suggestions in score order. You can add a highlight even if there are no suggestions. To delete a custom clip, choose **Edit → Remove → Delete**. Each download can include up to 20 clips totalling five minutes.
+Open **Export → Highlight reel** and drag the six-dot handle beside a clip to move it. With the handle focused, press Space, use the up or down arrow, then press Space again to drop. Escape cancels the move. The app saves the order with the analysis. Unchecked clips keep their place, and both the reel and the numbered ZIP files follow the list from top to bottom.
+
+The initial order puts custom clips first, followed by up to five suggestions in score order. You can add a highlight even if there are no suggestions. To delete a custom clip, choose **Edit → Remove → Delete**. Each download can include up to 20 clips totalling five minutes.
 
 - **Download MP4** joins the selected clips into one reel. Select just one clip to download it on its own.
 - Tick **Separate MP4s in a ZIP** and click **Download ZIP** for one video per highlight. Each filename includes the clip number, source timestamp and peak score. Each video keeps its tracking overlays, live score, audio and any available captions.
