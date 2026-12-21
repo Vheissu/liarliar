@@ -4,6 +4,7 @@ import json
 import subprocess
 from bisect import bisect_right
 from functools import lru_cache
+from itertools import pairwise
 from pathlib import Path
 from threading import Event
 from typing import Annotated
@@ -12,6 +13,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from pydantic import BaseModel, Field, FiniteFloat, model_validator
 
+from . import portrait
 from .media import probe
 from .settings import ROOT, MediaError
 
@@ -131,15 +133,17 @@ def colour(value):
     )
 
 
-def tracking(draw, pts, row, w, h):
+def tracking(draw, pts, row, w, h, vertical=False):
     if not pts.get(10, (0, 0))[0]:
         return
     outline = [pts[k] for k in FACE["outline"]]
     for group in FACE["mesh"]:
         draw.line([pts[k] for k in group], (145, 255, 218, 104))
     for group in FACE["features"]:
-        draw.line([pts[k] for k in group], (145, 255, 218, 208))
-    draw.line(outline, (145, 255, 218, 184))
+        draw.line(
+            [pts[k] for k in group], (145, 255, 218, 208), width=2 if vertical else 1
+        )
+    draw.line(outline, (145, 255, 218, 184), width=2 if vertical else 1)
     for k in FACE["dots"]:
         x, y = pts[k]
         draw.ellipse((x - 1, y - 1, x + 1, y + 1), fill="#baffea")
@@ -148,6 +152,8 @@ def tracking(draw, pts, row, w, h):
     for x, dx in ((left - 12, 1), (right + 12, -1)):
         for y, dy in ((top - 12, 1), (bottom + 12, -1)):
             draw.line([(x + dx * 22, y), (x, y), (x, y + dy * 22)], MINT, 3)
+    if vertical:
+        return
     for point, side, col, label, unit, tint in [
         (468, -1, 2, "Eyes", "%", "#74bdff"),
         (356, 1, 3, "Head", "°", "#ffc076"),
@@ -262,12 +268,181 @@ def render_track(clip, rank, count, size, signals, xy, report, pipe, cancel):
         pipe.write(image.tobytes())
 
 
+def video_filter(clip):
+    return (
+        f"fps={FPS}:start_time=0:round=up,tpad=stop_mode=clone:stop_duration=1,"
+        f"trim=end_frame={len(clip.scores)},setpts=PTS-STARTPTS"
+    )
+
+
+def portrait_title(title):
+    for size in range(36, 25, -2):
+        label = font(size)
+        rows = lines(title, label, 595)
+        if len(rows) <= 2:
+            return rows, label
+    # Keep even unusually long custom titles inside the panel.
+    last = rows[1]
+    while label.getlength(last + "…") > 595:
+        last = last[:-1]
+    return [rows[0], last.rstrip() + "…"], label
+
+
+def portrait_hud(draw, rank, count, t, score, shifts, row, peak, progress, title):
+    # Leave room above, to the right and below for social video controls.
+    draw.rounded_rectangle((78, 214, 906, 354), 20, fill=INK)
+    draw.text((108, 255), "Liar Liar", font=font(45), fill=MINT, anchor="lm")
+    draw.text(
+        (430, 255), f"{rank} / {count}", font=font(28, True), fill=LIGHT, anchor="rm"
+    )
+    draw.text((108, 313), stamp(t), font=font(32, True), fill="white", anchor="lm")
+    draw.line((473, 240, 473, 328), "#425259", 2)
+    draw.text((510, 254), "Lie risk", font=font(35), fill="white", anchor="lm")
+    draw.text((510, 295), "Game score", font=font(23), fill=LIGHT, anchor="lm")
+    draw.text(
+        (785, 273),
+        str(score) if score >= 0 else "–",
+        font=font(55),
+        fill=colour(score),
+        anchor="rm",
+    )
+    draw.text((875, 280), "/100", font=font(28, True), fill=LIGHT, anchor="rm")
+    for j in range(25):
+        x = 510 + j * 15
+        draw.rectangle(
+            (x, 324, x + 11, 331), fill=colour(j * 4) if score > j * 4 else "#425259"
+        )
+
+    draw.rounded_rectangle((78, 1075, 906, 1153), 16, fill=INK)
+    for x, name, value, tint in [
+        (108, "Eyes", f"{row[2]:.1f}%" if row[2] is not None else "–", "#74bdff"),
+        (382, "Head", f"{row[3]:.1f}°" if row[3] is not None else "–", "#ffc076"),
+        (660, "Shifts", f"{shifts}/4" if shifts >= 0 else "–", MINT),
+    ]:
+        draw.text((x, 1113), name, font=font(30), anchor="lm", fill=LIGHT)
+        draw.text(
+            (x + 105, 1113),
+            value if score >= 0 else "–",
+            font=font(30, True),
+            anchor="lm",
+            fill=tint,
+        )
+
+    rows, label = title
+    draw.rounded_rectangle((78, 1330, 906, 1460), 16, fill=INK)
+    draw.text(
+        (108, 1389), f"Peak {peak}", font=font(33), fill=colour(peak), anchor="lm"
+    )
+    for j, line in enumerate(rows):
+        draw.text(
+            (281, 1389 + (j - (len(rows) - 1) / 2) * 43),
+            line,
+            font=label,
+            fill="white",
+            anchor="lm",
+        )
+    draw.rounded_rectangle((108, 1441, 876, 1447), 3, fill="#425259")
+    draw.rounded_rectangle((108, 1441, 108 + 768 * progress, 1447), 3, fill=MINT)
+
+
+def render_vertical(clip, rank, count, video, signals, xy, report, pipe, cancel):
+    w, h = report["width"], report["height"]
+    rows = signals["frames"]
+    times = [row[0] for row in rows]
+    indices = [
+        max(0, bisect_right(times, clip.start + n / FPS + 0.00001) - 1)
+        for n in range(len(clip.scores))
+    ]
+    cuts = [False] + [
+        any(rows[k][5] for k in range(a + 1, b + 1)) for a, b in pairwise(indices)
+    ]
+    faces = [
+        xy[i] if score >= 0 and xy[i].any() else None
+        for i, score in zip(indices, clip.scores, strict=True)
+    ]
+    crops = portrait.follow(w, h, faces, cuts, FPS)
+    caption_face = font(49)
+    pages = list(captions(report["transcript"], clip, caption_face, 776))
+    title = portrait_title(clip.title)
+    peak = clip.scores[clip.peak_index]
+    # Decode only this clip and stream frames straight into the final encode.
+    args = [
+        "ffmpeg",
+        "-v",
+        "error",
+        "-nostdin",
+        "-ss",
+        str(clip.start),
+        "-t",
+        str(clip.length + 0.1),
+        "-i",
+        str(video),
+        "-an",
+        "-vf",
+        video_filter(clip),
+        "-f",
+        "rawvideo",
+        "-pix_fmt",
+        "rgb24",
+        "pipe:1",
+    ]
+    with subprocess.Popen(args, stdout=subprocess.PIPE) as decoder:
+        try:
+            for n, crop in enumerate(crops):
+                if cancel.is_set():
+                    raise MediaError("Export cancelled.")
+                data = decoder.stdout.read(w * h * 3)
+                if len(data) != w * h * 3:
+                    raise MediaError("Couldn’t read the selected video frames.")
+                source = np.frombuffer(data, np.uint8).reshape(h, w, 3)
+                image = Image.fromarray(crop.crop(source))
+                draw = ImageDraw.Draw(image, "RGBA")
+                t = clip.start + n / FPS
+                row = rows[indices[n]]
+                if faces[n] is not None:
+                    pts = crop.project(signals["points"], faces[n])
+                    tracking(draw, pts, row, *portrait.SIZE, vertical=True)
+                portrait_hud(
+                    draw,
+                    rank,
+                    count,
+                    t,
+                    clip.scores[n],
+                    clip.shifts[n],
+                    row,
+                    peak,
+                    (n + 1) / len(crops),
+                    title,
+                )
+                caption = next((page for a, b, page in pages if a <= t < b), [])
+                if caption:
+                    half = max(map(caption_face.getlength, caption)) / 2 + 24
+                    y = 1298 - 60 * len(caption)
+                    draw.rounded_rectangle(
+                        (492 - half, y - 10, 492 + half, 1308), 16, fill=(3, 7, 10, 225)
+                    )
+                    for j, line in enumerate(caption):
+                        draw.text(
+                            (492, y + 30 + j * 60),
+                            line,
+                            font=caption_face,
+                            fill="white",
+                            anchor="mm",
+                        )
+                pipe.write(image.tobytes())
+            if decoder.wait(timeout=15):
+                raise MediaError("FFmpeg couldn’t decode this clip.")
+        finally:
+            if decoder.poll() is None:
+                decoder.kill()
+
+
 def scaled_size(w, h):
     scale = min(1280 / max(w, h), max(1, 720 / min(w, h)))
     return tuple(max(2, 2 * round(v * scale / 2)) for v in (w, h))
 
 
-def command(video, output, clips, size, content, audio, sample):
+def command(video, output, clips, size, content, audio, sample, vertical):
     w, h = size
     args = [
         "ffmpeg",
@@ -278,7 +453,7 @@ def command(video, output, clips, size, content, audio, sample):
         "-f",
         "rawvideo",
         "-pix_fmt",
-        "rgba",
+        "rgb24" if vertical else "rgba",
         "-s",
         f"{w}x{h}",
         "-r",
@@ -288,20 +463,23 @@ def command(video, output, clips, size, content, audio, sample):
     ]
     filters = []
     for i, c in enumerate(clips, 1):
-        args += ["-ss", str(c.start), "-t", str(c.length + 0.1), "-i", str(video)]
-        filters.append(
-            f"[{i}:v]fps={FPS}:start_time=0:round=up,tpad=stop_mode=clone:stop_duration=1,trim=end_frame={len(c.scores)},setpts=PTS-STARTPTS[v{i}]"
-        )
+        if audio or not vertical:
+            args += ["-ss", str(c.start), "-t", str(c.length + 0.1), "-i", str(video)]
+        if not vertical:
+            filters.append(f"[{i}:v]{video_filter(c)}[v{i}]")
         if audio:
             filters.append(
                 f"[{i}:a]aresample=48000,apad,atrim=end_sample={len(c.scores) * 1600},asetpts=N/SR/TB,afade=t=in:d=0.012,afade=t=out:st={c.length - 0.012}:d=0.012[a{i}]"
             )
     count = len(clips)
-    filters.append(
-        "".join(f"[v{i + 1}]" for i in range(count))
-        + f"concat=n={count}:v=1:a=0,scale={content[0]}:{content[1]}:out_color_matrix=bt709,settb=1/{FPS},setpts=N,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1[base]"
-    )
-    filters.append("[base][0:v]overlay=shortest=1:format=yuv420[out]")
+    if vertical:
+        filters.append("[0:v]scale=out_color_matrix=bt709,format=yuv420p,setsar=1[out]")
+    else:
+        filters.append(
+            "".join(f"[v{i + 1}]" for i in range(count))
+            + f"concat=n={count}:v=1:a=0,scale={content[0]}:{content[1]}:out_color_matrix=bt709,settb=1/{FPS},setpts=N,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1[base]"
+        )
+        filters.append("[base][0:v]overlay=shortest=1:format=yuv420[out]")
     if audio:
         # Rebuild timestamps after loudnorm. Resampling can leave gaps in its final packets.
         samples = sum(len(c.scores) for c in clips) * 1600
@@ -338,14 +516,16 @@ def command(video, output, clips, size, content, audio, sample):
     ]
 
 
-def render(folder: Path, clips: list[Clip], output: Path, cancel: Event):
+def render(
+    folder: Path, clips: list[Clip], output: Path, cancel: Event, vertical=False
+):
     video = folder / "video.mp4"
     duration, info, audio = probe(video)
     if any(c.start + c.length > duration + 0.001 for c in clips):
         raise MediaError("A highlight falls outside the video.")
     w, h = info["width"], info["height"]
     content = scaled_size(w, h)
-    size = tuple(max(540, n) for n in content)
+    size = portrait.SIZE if vertical else tuple(max(540, n) for n in content)
     report = json.loads((folder / "report.json").read_text())
     signals = json.loads((folder / "signals.json").read_text())
     xy = np.memmap(
@@ -355,14 +535,42 @@ def render(folder: Path, clips: list[Clip], output: Path, cancel: Event):
         shape=(len(signals["frames"]), len(signals["points"]), 2),
     )
     args = command(
-        video, output, clips, size, content, bool(audio), folder.name == "sample"
+        video,
+        output,
+        clips,
+        size,
+        content,
+        bool(audio),
+        folder.name == "sample",
+        vertical,
     )
     with subprocess.Popen(args, stdin=subprocess.PIPE) as encoder:
         try:
             for i, c in enumerate(clips, 1):
-                render_track(
-                    c, i, len(clips), size, signals, xy, report, encoder.stdin, cancel
-                )
+                if vertical:
+                    render_vertical(
+                        c,
+                        i,
+                        len(clips),
+                        video,
+                        signals,
+                        xy,
+                        report,
+                        encoder.stdin,
+                        cancel,
+                    )
+                else:
+                    render_track(
+                        c,
+                        i,
+                        len(clips),
+                        size,
+                        signals,
+                        xy,
+                        report,
+                        encoder.stdin,
+                        cancel,
+                    )
             encoder.stdin.close()
             if encoder.wait(timeout=90):
                 raise MediaError("FFmpeg couldn’t encode this reel.")

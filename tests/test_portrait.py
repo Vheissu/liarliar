@@ -52,3 +52,10 @@ def test_portrait_projection_keeps_face_in_frame_and_tracks_pixels():
             assert result.shape == (1920, 1080, 3)
             x, y = pts[0]
             assert result[y, x, 0] > 220
+
+
+def test_slight_vertical_drift_does_not_reveal_a_moving_border():
+    samples = [face(4800, y) for y in range(3900, 4100, 10)]
+    crops = follow(1280, 720, samples, [False] * len(samples), 30)
+    assert len({c.y for c in crops}) == 1
+    assert all(c.y <= 0 and c.y + c.height >= 1920 for c in crops)

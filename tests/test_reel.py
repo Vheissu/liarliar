@@ -64,10 +64,11 @@ def test_pages_split_without_repeating_or_dropping_words():
     assert " ".join(line for _, _, page in pages for line in page) == text
 
 
-def test_mp4_download(tmp_path):
+@pytest.mark.parametrize("vertical", [False, True])
+def test_mp4_download(tmp_path, vertical):
     with TestClient(api.app) as client:
         result = client.post(
-            "/api/analyses/sample/reel",
+            "/api/analyses/sample/reel" + ("?vertical=true" if vertical else ""),
             headers=HEADERS,
             json=[sample_clip(6), sample_clip(1)],
         )
@@ -80,6 +81,11 @@ def test_mp4_download(tmp_path):
         )
     )["streams"]
     assert [s["codec_name"] for s in streams] == ["h264", "aac"]
+    assert ("-9x16.mp4" in result.headers["content-disposition"]) == vertical
+    assert (streams[0]["width"], streams[0]["height"]) == (
+        (1080, 1920) if vertical else (1280, 720)
+    )
+    assert streams[0]["avg_frame_rate"] == "30/1"
     assert int(streams[0]["nb_frames"]) == 60
     assert all(abs(float(s["duration"]) - 2) < 0.025 for s in streams)
 

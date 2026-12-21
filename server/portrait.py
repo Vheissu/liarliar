@@ -89,12 +89,24 @@ def _shot(boxes, width, height, fps):
         np.interp(np.arange(len(boxes)), valid, v) for v in known.T
     ]
     x0, y0, x1, y1 = FACE_AREA
-    zoom = min(
-        fill, (x1 - x0 - 2) / max(right - left), (y1 - y0 - 2) / max(bottom - top)
+    # Allow small head movements without bobbing the whole image. A slight
+    # zoom can hide the edge of the video when the speaker sits low or high.
+    limit = min((x1 - x0 - 32) / max(right - left), (y1 - y0 - 32) / max(bottom - top))
+    cover = max(
+        fill, y0 / max(1, min(top)), (HEIGHT - y1) / max(1, height - max(bottom))
     )
+    zoom = min(fill, limit)
+    if cover <= min(fill * 1.12, limit) and cover * (max(bottom) - min(top)) <= y1 - y0:
+        zoom = cover
     w, h = round(width * zoom), round(height * zoom)
     dx = (x0 + x1) / 2 - _pan((left + right) / 2, round(fps * 0.32)) * w / width
     dy = (y0 + y1) / 2 - _pan((top + bottom) / 2, round(fps * 0.32)) * h / height
+    low, high = y0 - top * h / height, y1 - bottom * h / height
+    if max(low) <= min(high):
+        # One vertical offset keeps the entire shot in bounds.
+        y = [_position(np.median(dy), max(low), min(high), h, HEIGHT)] * len(boxes)
+    else:
+        y = np.rint(np.clip(dy, low, high)).astype(int)
     return [
         Framing(
             w,
@@ -102,9 +114,7 @@ def _shot(boxes, width, height, fps):
             _position(
                 dx[i], x0 - left[i] * w / width, x1 - right[i] * w / width, w, WIDTH
             ),
-            _position(
-                dy[i], y0 - top[i] * h / height, y1 - bottom[i] * h / height, h, HEIGHT
-            ),
+            int(y[i]),
         )
         for i in range(len(boxes))
     ]
