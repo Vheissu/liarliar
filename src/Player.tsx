@@ -140,8 +140,9 @@ export function Player({
         report.transcript,
         report.speakerTurns ?? report.transcript,
         data.eyes,
+        data,
       ),
-    [behaviour, frames, report, data.eyes],
+    [behaviour, frames, report, data],
   )
   const selected = useMemo(() => filterTells(tells, tellFilter), [tells, tellFilter])
   const chartFilter = useCallback((name: string) => {

@@ -1,6 +1,7 @@
 import type { EyeTrack } from './eyes'
 import { gazeTells } from './gaze.ts'
-import type { Answer, Frame, Segment } from './model'
+import { expressionReader, expressionTells } from './expressions.ts'
+import type { Analysis, Answer, Frame, Segment } from './model'
 import type { SpeakerTurn } from './behaviour'
 
 export type TellGroup = 'Mismatch' | 'In sync' | 'Eyes' | 'Face' | 'Body' | 'Voice'
@@ -449,7 +450,9 @@ export function findTells(
   transcript: Segment[],
   turns: SpeakerTurn[] = transcript,
   eyes?: EyeTrack,
+  geometry?: Analysis,
 ) {
+  const read = geometry && expressionReader(geometry)
   const byTime = new Map(transcript.map((s) => [s.start, s.text]))
   const words = answersTimed.filter((word) => answerInContext(word, byTime.get(word.segment) ?? ''))
   const events: Tell[] = []
@@ -494,6 +497,7 @@ export function findTells(
     answers(rows, words.slice(word, end), add)
     eyelids(rows, add)
     gazeTells(rows, eyes, i, add)
+    if (read) expressionTells(rows, i, read, add)
     gestures(rows, add)
     activity(rows, add)
     pauses(rows, turns, add)

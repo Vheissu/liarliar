@@ -38,6 +38,26 @@ const head = {
   note: 'Ekman calls a brief gesture that contradicts the words an emblematic slip. Listen for emphasis, a quotation or a response to the other speaker before reading it as disagreement.',
 }
 const fieldNotes: Record<string, { source: string[]; note: string }> = {
+  brow: {
+    source: ['Clift & Rossi on eyebrow raises', 'https://doi.org/10.7146/si.v6i3.142897'],
+    note: 'A quick eyebrow flash can invite a response. Watch what happens just after the speaker makes a joke or hints at something.',
+  },
+  furrow: {
+    source: ['Marono et al. on gesture sequences', 'https://doi.org/10.1007/s11896-017-9238-9'],
+    note: 'In a study of recorded answers, a furrow sometimes came just before a head tilt or shake. Watch the order of the movements. Concentrating can also bring the brows together.',
+  },
+  smile: {
+    source: ['Schmidt et al. on smile timing', 'https://doi.org/10.1007/s10919-005-0003-x'],
+    note: 'One idea behind “duping delight” is that a smile slips out after a successful bluff. Watch the corners of the mouth as the smile fades. Speech can stretch them too.',
+  },
+  both: {
+    source: ['Jehoul et al. on shrugs', 'https://doi.org/10.1515/lingvan-2016-0082'],
+    note: 'Watch the palms and eyebrows as the shoulders rise. A shrug can express uncertainty or suggest the answer seems obvious.',
+  },
+  tilt: {
+    source: ['Marono et al. on gesture sequences', 'https://doi.org/10.1007/s11896-017-9238-9'],
+    note: 'Both groups in the study tilted their heads. Look back a second for a brow movement or a question from the other speaker.',
+  },
   nod: head,
   shake: head,
   rebound: {
