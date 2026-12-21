@@ -102,6 +102,26 @@ The studies below suggested what to look for. The time limits and pairings are r
 - **Smile and eyebrow flash.** [Clift and Rossi](https://doi.org/10.7146/si.v6i3.142897) describe speakers smiling and flashing their brows during a shared allusion. The chart looks for a mouth-corner lift and a brow flash within two seconds.
 - **Blink burst and quieter hands.** [Sen et al.](https://public.websites.umich.edu/zmohamed/PDFs/IEEETrans2022.pdf#page=3) reported differences in rapid eye closures and hand movement separately in courtroom footage. Pairing a blink burst with a wrist slowdown within two seconds is an experiment in this app.
 
+## Lie risk
+
+We chose the points below to help players find busy moments. The studies above don’t provide these weights or a probability that someone lied.
+
+| Observation | Points |
+| --- | ---: |
+| First tell | 12 |
+| Each additional distinct tell | 20 |
+| Each additional tell category | 6 |
+| A word and head movement disagree, with no flagged speaker change | 12 |
+| All detection windows overlap | 10 |
+| One or more named patterns match | 6 |
+| Each signal outside its usual range long enough to register a shift | 4 |
+
+For example, a blink burst, one-sided shrug and slowing hand gestures earn 52 points for the tells, 6 for spanning eyes and body, 10 for overlap and 6 for the blink and hand pattern. That gives 74 points before signal shifts.
+
+The player excludes **In sync** gestures from scoring. It calculates the strongest active tell or combination once per frame, adds the signal shifts and caps the total at 100. Overlaps peak in the middle of the shared interval. Sequences peak at the last marker. The points rise into the peak, hold through the end of that interval and fade over two seconds. A cut or a break in face tracking resets them. The analysis uses the full recording, so a replay can highlight an interval before its last marker.
+
+**Overlapping** scores shared detection windows and individual tells. **Within 2s** adds short sequences, and **Within 4s** includes both shorter and longer sequences. The chart keeps the highest reading in each display column. Rankings use the original frame scores and keep peaks in the same continuous shot at least five seconds apart.
+
 ## Clusters
 
 A [book review in the CIA’s Studies in Intelligence](https://www.cia.gov/resources/csi/static/Intel-Officers-Bookshelf-57.1.pdf#page=3) describes how former examiners considered the timing of several verbal and nonverbal cues together. The review gives no accuracy test for a video classifier. [Hartwig and Bond (2014)](https://doi.org/10.1002/acp.3052) estimated that combining cues could distinguish true and false messages above chance. Their studies included speech content. That result doesn’t establish an accuracy rate for a frame of video.

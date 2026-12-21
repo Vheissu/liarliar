@@ -116,6 +116,12 @@ export function Guide() {
         <strong>In sync</strong> marks agreement. The app checks English responses with word timestamps and
         visible jaw movement. A gesture can also be emphasis or a listener’s reaction.
       </p>
+      <h3>Lie risk</h3>
+      <p>
+        Tap the score on the video to see which tells earned points. Click a spike to jump to that frame or
+        replay a clip from <strong>Top moments</strong>. The timing control also sets the window for{' '}
+        <strong>Combinations</strong>.
+      </p>
       <h3>Charts</h3>
       <p>
         Pick a colour on the ring to filter the tells. Tap a bar to jump to the first tell in that interval.
@@ -123,9 +129,9 @@ export function Guide() {
       </p>
       <h3>Combinations</h3>
       <p>
-        Pick a stack to compare the tells. Coloured bars show their detection windows. White ticks mark
-        the times in the tell list. Choose <strong>Overlapping</strong> for windows that share time, or
-        group markers within two or four seconds. Tap the green timestamp to replay the sequence.
+        Pick a stack to compare the tells. Coloured bars show their detection windows. White ticks mark the
+        times in the tell list. Choose <strong>Overlapping</strong> for windows that share time, or group
+        markers within two or four seconds. Tap the green timestamp to replay the sequence.
       </p>
       <h3>Gaze trail</h3>
       <p>

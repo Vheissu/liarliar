@@ -48,12 +48,22 @@ Click a timestamp to replay a short clip, click the row to pause on the relevant
 
 The browser calculates both gaze axes from saved landmarks. Older recordings that lack wrist, shoulder, eyelid, lip, jaw or head pitch readings need a fresh analysis for those measurements.
 
+## Lie risk
+
+The meter in the top right scores each frame from 0 to 100. Tap it to see the points and inspect the tells behind them. The score uses game rules. A reading of 74 doesn’t mean a 74% chance someone lied.
+
+Click a spike on the graph to pause there. **Top moments** lists up to three peaks. Click a row to jump to the frame or use its play button to watch the surrounding clip. The graph leaves gaps when the face isn’t tracked.
+
+The timing selector also controls **Combinations**. A wider setting includes shorter sequences and overlaps. **Focus** recalculates the score for the chosen face. Filtering the tell list keeps the score unchanged so you can explore the same peaks.
+
+[Scoring rules](docs/research.md#lie-risk) explain how the points add up. The CSV includes the score for every tracked frame. The JSON report includes the rules, ranked peaks and point breakdowns.
+
 ## Charts
 
 - Select a colour on the ring or a name in the legend to filter the activity bars, timeline and tell list. Select the centre of the ring to reset.
 - Each bar counts tells in a time interval. Hover to see the count or click to jump to the first tell.
 - The blue map shows where the irises spent the most frames in the current selection. The white trail follows the last three seconds in the shot. **Next shift** cycles through gaze changes.
-- **Charts** hides or restores all three views.
+- **Charts** hides or restores the charts below the waveform.
 
 ## Combinations
 
