@@ -30,6 +30,30 @@ Both eyelids must close and reopen within 55–480 ms. The app marks three blink
 
 [Hömke, Holler and Levinson (2018)](https://doi.org/10.1371/journal.pone.0208030) varied the length of a virtual listener’s blinks. Speakers gave shorter answers when the listener blinked slowly. The app marks longer closures separately. Both lids must drop and reopen over 0.55–2.5 seconds, with strong closure readings and loss of the open-eye signal for most of the interval.
 
+## Brows and head tilt
+
+[Marono and colleagues](https://doi.org/10.1007/s11896-017-9238-9) compared 55 deceptive clips with 53 truthful ones. They saw more brow furrowing in the deceptive clips. Some people tilted or shook their heads after furrowing their brows. People in both groups tilted their heads.
+
+The setting matters. In [televised appeals for missing relatives](https://www.sciencedirect.com/science/article/pii/S1090513811001395), ten Brinke and colleagues saw more contraction of a brow-drawing muscle in genuine appeals. The two studies used different tasks and coding methods. A quick raise has other uses too. [Clift and Rossi](https://doi.org/10.7146/si.v6i3.142897) describe eyebrow flashes that invite a response to a joke or an allusion.
+
+The player uses the line between the outer eye corners as a ruler. It compares roughly half a second of steady readings with a 170 ms window. A return must hold for at least 80 ms in the same shot. These are playback settings chosen for the app.
+
+- **Eyebrow flash** requires both brows to rise by at least 3.6% of the eye span and settle within 850 ms.
+- **Brows draw together** requires both brows to lower by at least 2.7% of the span and the gap between them to narrow by at least 1.4%. The brows must settle within 1.6 seconds. The player checks the next 1.1 seconds for a sideways tilt of at least seven degrees.
+- **Head tilt and return** marks a sideways tip of at least seven degrees that settles within two seconds. A tilted camera can produce a similar effect.
+
+## Smile timing
+
+“Duping delight” is the idea that someone enjoys getting away with a lie. [Two experiments](https://pmc.ncbi.nlm.nih.gov/articles/PMC9537388/) found no overall increase in positive feelings specific to successful liars. They measured how participants said they felt. A different study by [Schmidt and colleagues](https://pubmed.ncbi.nlm.nih.gov/19367343/) tracked lip corners and found faster, larger movements in deliberate smiles than in spontaneous ones.
+
+**Mouth corners lift** marks a brief upward and outward movement. Both corners must rise by 4% of the eye span and mouth width must increase by 7%, with little change in jaw opening. The mouth must settle within 1.65 seconds. Check the close-ups alongside the words, since speech can produce a similar shape.
+
+## Shoulders
+
+[Paul Ekman](https://www.paulekman.com/blog/emblematic-slips/) describes fragments of shrugs that can conflict with a confident answer. [Jehoul and colleagues](https://doi.org/10.1515/lingvan-2016-0082) also observed people shrugging to convey that something seemed obvious. Watch for raised eyebrows, open palms or a head tilt at the same time.
+
+**Both shoulders rise** requires each shoulder to lift by at least 4.5% of shoulder width relative to the nose. The player checks for shoulder motion, limits head movement and requires both shoulders to settle within 1.65 seconds. A one-sided shrug has its own rule.
+
 ## Face and hands
 
 [Joe Navarro on lips](https://www.psychologytoday.com/us/blog/spycatcher/200911/the-lips-dont-lie) and [self-touch](https://www.psychologytoday.com/us/blog/spycatcher/200911/body-language-secrets-of-the-neck) describes ways people may react to tension. Liar Liar tracks a rise in the lip press reading while the jaw stays closed. It also marks a hand approaching the face. A two-dimensional image cannot establish physical contact.

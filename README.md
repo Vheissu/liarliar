@@ -40,7 +40,9 @@ The tracker follows one face at a time. It can miss someone in a group shot or m
 
 Choose **Mismatch** to find a head shake near an affirmative response, or a nod near a negative one. **In sync** finds the opposite pairings. The word matcher recognises short English responses and requires word timing and visible jaw movement. A voice change near the gesture is marked in **Details**.
 
-**Gaze shifts** finds glances that return and longer looks away from the previous position. **Steady gaze** finds stretches where the eyes settle after moving around. **Blinks** includes bursts, pauses followed by a pair of blinks and longer closures. Open **Details** on an eye event to compare three close-ups. Select one to jump to that frame.
+**Gaze shifts** finds glances that return and longer looks away from the previous position. **Steady gaze** finds stretches where the eyes settle after moving around. **Blinks** includes bursts, pauses followed by a pair of blinks and longer closures.
+
+Use **Brows** for a quick eyebrow raise or a furrow, **Mouth** for a lip press or a lift at both corners, and **Head tilt** or **Shoulders** for posture changes. Open **Details** on an eye, brow or mouth event to compare three close-ups. Select one to jump to that frame.
 
 Click a timestamp to replay a short clip, click the row to pause on the relevant frame, or open **Details** for the measurement and a link to the research. The [research notes](docs/research.md) explain what each detector looks for.
 
