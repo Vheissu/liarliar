@@ -5,6 +5,7 @@ import type { Risk } from './risk'
 
 export const fps = 30
 export type CustomClip = {
+  part?: 'Earlier' | 'Later' | null
   id: string
   title: string
   startFrame: number
@@ -12,6 +13,7 @@ export type CustomClip = {
   selected: boolean
 }
 export type Highlight = {
+  part?: CustomClip['part']
   customId?: string
   start: number
   peak: number
@@ -148,7 +150,7 @@ export function customHighlight(
     behaviour,
   )
   const strongest = clip.scores.indexOf(Math.max(...clip.scores))
-  return { ...clip, customId: item.id, peak: start + strongest / fps }
+  return { ...clip, part: item.part, customId: item.id, peak: start + strongest / fps }
 }
 
 // Frame offsets are relative to the peak. End is exclusive, so leave at
@@ -192,7 +194,12 @@ export function retime(
       edge === 'end' ? target : clipEnd(clip),
       report.duration,
     )
-    return customHighlight({ id: clip.customId, title: clip.title, ...range }, data, risk, behaviour)
+    return customHighlight(
+      { id: clip.customId, title: clip.title, part: clip.part, ...range },
+      data,
+      risk,
+      behaviour,
+    )
   }
   const lead = Math.round((clip.peak - (edge === 'start' ? target : clip.start)) * fps)
   const tail = Math.round(((edge === 'end' ? target : clipEnd(clip)) - clip.peak) * fps)
@@ -288,6 +295,7 @@ export function reelEdits(
     if (clip.customId) {
       edits.custom.push({
         id: clip.customId,
+        ...(clip.part ? { part: clip.part } : {}),
         title: clip.title,
         selected,
         startFrame: Math.round(clip.start * fps),

@@ -265,6 +265,7 @@ def test_custom_highlights_without_suggestions_and_legacy_updates():
     url = "/api/analyses/sample/reel-edits"
     item = {
         "id": "first",
+        "part": "Earlier",
         "title": "Opening",
         "startFrame": 0,
         "frames": 60,

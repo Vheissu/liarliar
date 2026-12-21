@@ -8,7 +8,7 @@ from itertools import pairwise
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event
-from typing import Annotated
+from typing import Annotated, Literal
 from zipfile import ZipFile
 
 import numpy as np
@@ -28,6 +28,7 @@ FACE = json.loads((ROOT / "src" / "face.json").read_text())
 
 
 class Clip(BaseModel):
+    part: Literal["Earlier", "Later"] | None = None
     start: Annotated[FiniteFloat, Field(ge=0)]
     peak: FiniteFloat
     title: str = Field(min_length=1, max_length=512)
@@ -310,23 +311,33 @@ def video_filter(clip):
     )
 
 
-def portrait_title(title):
-    for size in range(36, 25, -2):
+def portrait_title(title, comparison=False):
+    width = 760 if comparison else 595
+    for size in range(42 if comparison else 36, 25, -2):
         label = font(size)
-        rows = lines(title, label, 595)
+        rows = lines(title, label, width)
         if len(rows) <= 2:
-            return rows, label
+            return balanced(rows, label, width) if comparison else rows, label
     # Keep even unusually long custom titles inside the panel.
     last = rows[1]
-    while label.getlength(last + "…") > 595:
+    while label.getlength(last + "…") > width:
         last = last[:-1]
     return [rows[0], last.rstrip() + "…"], label
 
 
-def portrait_hud(draw, rank, count, t, score, shifts, row, peak, progress, title):
+def portrait_hud(
+    draw, rank, count, t, score, shifts, row, peak, progress, title, part=None
+):
     # Leave room above, to the right and below for social video controls.
     draw.rounded_rectangle((78, 214, 906, 354), 20, fill=INK)
-    draw.text((108, 255), "Liar Liar", font=font(45), fill=MINT, anchor="lm")
+    accent = "#ffc06b" if part == "Later" else MINT
+    draw.text(
+        (108, 255),
+        part.upper() if part else "Liar Liar",
+        font=font(42 if part else 45),
+        fill=accent,
+        anchor="lm",
+    )
     if count > 1:
         draw.text(
             (430, 255),
@@ -370,23 +381,27 @@ def portrait_hud(draw, rank, count, t, score, shifts, row, peak, progress, title
 
     rows, label = title
     draw.rounded_rectangle((78, 1330, 906, 1460), 16, fill=INK)
-    draw.text(
-        (108, 1389),
-        f"Peak {peak}" if peak >= 0 else "Unscored",
-        font=font(33),
-        fill=colour(peak),
-        anchor="lm",
-    )
+    if not part:
+        draw.text(
+            (108, 1389),
+            f"Peak {peak}" if peak >= 0 else "Unscored",
+            font=font(33),
+            fill=colour(peak),
+            anchor="lm",
+        )
     for j, line in enumerate(rows):
         draw.text(
-            (281, 1389 + (j - (len(rows) - 1) / 2) * 43),
+            (
+                492 if part else 281,
+                1389 + (j - (len(rows) - 1) / 2) * (48 if part else 43),
+            ),
             line,
             font=label,
             fill="white",
-            anchor="lm",
+            anchor="mm" if part else "lm",
         )
     draw.rounded_rectangle((108, 1441, 876, 1447), 3, fill="#425259")
-    draw.rounded_rectangle((108, 1441, 108 + 768 * progress, 1447), 3, fill=MINT)
+    draw.rounded_rectangle((108, 1441, 108 + 768 * progress, 1447), 3, fill=accent)
 
 
 def render_vertical(clip, rank, count, video, signals, xy, report, pipe, cancel):
@@ -407,7 +422,7 @@ def render_vertical(clip, rank, count, video, signals, xy, report, pipe, cancel)
     crops = portrait.follow(w, h, faces, cuts, FPS)
     caption_face = font(49)
     pages = list(captions(report["transcript"], clip, caption_face, 776, balance=True))
-    title = portrait_title(clip.title)
+    title = portrait_title(clip.title, bool(clip.part))
     peak = clip.scores[clip.peak_index]
     # Decode only this clip and stream frames straight into the final encode.
     args = [
@@ -457,6 +472,7 @@ def render_vertical(clip, rank, count, video, signals, xy, report, pipe, cancel)
                     peak,
                     (n + 1) / len(crops),
                     title,
+                    clip.part,
                 )
                 caption = next((page for a, b, page in pages if a <= t < b), [])
                 if caption:

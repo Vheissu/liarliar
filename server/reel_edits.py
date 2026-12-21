@@ -37,6 +37,7 @@ ClipKey = CustomId | Annotated[FiniteFloat, Field(ge=0)]
 class CustomHighlight(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid", str_strip_whitespace=True)
     id: CustomId
+    part: Literal["Earlier", "Later"] | None = None
     startFrame: int = Field(ge=0)
     frames: int = Field(ge=FPS, le=MAX_CLIP_FRAMES)
     title: str = Field(min_length=1, max_length=80)
