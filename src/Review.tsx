@@ -1,14 +1,18 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowUpRight, ArrowRight, Search, X, Play } from 'lucide-react'
-import { timecode, tracks, formatValue, type Report } from './model'
+import { timecode, tracks, formatValue, type Segment, type Report } from './model'
 import type { Cluster, Reading } from './behaviour'
+import { Contradictions } from './ComparisonReview'
+import type { CustomClip } from './reel'
 import { ClusterList } from './Clusters'
 import { TellList, groups } from './TellReview'
 import { tellFilters, filterTells, type Tell } from './tells'
-const tabs = ['Tells', 'Clusters', 'Key moments', 'Transcript'] as const
+const tabs = ['Tells', 'Clusters', 'Contradictions', 'Key moments', 'Transcript'] as const
 export type ReviewTab = (typeof tabs)[number]
 export const Review = memo(function Review({
   report,
+  makeShort,
+  playPassage,
   time,
   seek,
   tab,
@@ -37,6 +41,8 @@ export const Review = memo(function Review({
   setMinimum: (n: number) => void
   inspect: (reading: Reading) => void
   report: Report
+  makeShort: (pair: CustomClip[]) => void
+  playPassage: (segment: Segment) => void
   time: number
   seek: (t: number) => void
   tab: ReviewTab
@@ -80,7 +86,7 @@ export const Review = memo(function Review({
               }}
             >
               {i}
-              {i !== 'Transcript' && (
+              {i !== 'Transcript' && i !== 'Contradictions' && (
                 <small>
                   {i === 'Tells' ? selected.length : i === 'Clusters' ? clusters.length : moments.length}
                 </small>
@@ -88,7 +94,7 @@ export const Review = memo(function Review({
             </button>
           ))}
         </div>
-        {tab === 'Tells' ? (
+        {tab === 'Contradictions' ? null : tab === 'Tells' ? (
           <select
             aria-label="Filter tells"
             value={tellFilter}
@@ -146,6 +152,12 @@ export const Review = memo(function Review({
           </select>
         )}
       </div>
+      <Contradictions
+        report={report}
+        visible={tab === 'Contradictions'}
+        play={playPassage}
+        makeShort={makeShort}
+      />
       {tab === 'Tells' && (
         <TellList items={selected} active={activeTell} inspect={showTell} {...{ report, seek, replay }} />
       )}

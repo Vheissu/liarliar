@@ -1,0 +1,182 @@
+.review .review-head {
+  flex-wrap: wrap;
+}
+.review .tabs {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-bottom: 1px;
+}
+.contradictions {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #c4cfd5;
+}
+.comparison-tools,
+.comparison-actions,
+.comparison-summary > div,
+.quote-pair button span,
+.picked-line {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.comparison-tools {
+  padding: 13px 0;
+  flex-wrap: wrap;
+}
+.comparison-tools p {
+  flex: 1 1 300px;
+}
+.contradictions .make-short,
+.reel .preview-reel {
+  padding: 0 14px;
+  height: 40px;
+  background: var(--accent);
+  color: #09251a;
+  border-radius: 8px;
+  font-weight: 700;
+}
+.contradictions .make-short:hover:not(:disabled) {
+  background: #a2ffd8;
+  color: #09251a;
+}
+.contradictions article {
+  display: grid;
+  grid-template-columns: minmax(240px, 0.85fr) minmax(0, 2fr);
+  gap: 30px;
+  padding: 26px 0;
+  border-top: 1px solid var(--line);
+}
+.comparison-summary > div {
+  font-size: 12px;
+  color: var(--muted);
+}
+.comparison-summary strong {
+  color: #ffc06b;
+}
+.comparison-summary h3 {
+  font-size: 19px;
+  line-height: 1.32;
+  margin: 7px 0 10px;
+  color: var(--text);
+}
+.comparison-summary p + p {
+  margin-top: 10px;
+  color: var(--muted);
+}
+.comparison-summary b {
+  color: #dbe4e9;
+  margin-right: 4px;
+}
+.quote-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+.quote-pair button {
+  display: block;
+  text-align: left;
+  align-self: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 1px 0 6px 18px;
+  border-left: 2px solid #376351;
+  color: #e0e9ed;
+}
+.quote-pair button + button {
+  border-color: #775732;
+}
+.quote-pair button span {
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+.quote-pair button + button span {
+  color: #ffc06b;
+}
+.quote-pair button:hover span {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.quote-pair q {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.52;
+}
+.comparison-actions {
+  margin-top: 18px;
+  justify-content: flex-end;
+  gap: 18px;
+}
+.contradictions [role='alert'] {
+  color: #ffc06b;
+  margin: 8px 0;
+}
+.contradictions progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.pick-quotes .search input {
+  flex: 1;
+}
+.pick-quotes .picked-line {
+  white-space: normal;
+  text-align: left;
+  padding: 14px 0;
+  color: var(--accent);
+}
+.pick-again {
+  color: var(--accent);
+  padding-block: 10px;
+}
+.reel .preview-reel {
+  background: #19362e;
+  color: var(--accent);
+  width: 100%;
+  margin-bottom: 12px;
+}
+.reel .comparison-hook {
+  margin: 12px 0;
+}
+.reel:has(.comparison-hook) .reel-clips {
+  max-height: max(160px, 85dvh - 510px);
+}
+@media (max-width: 980px) {
+  .contradictions article {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+}
+@media (max-width: 650px) {
+  .review .tabs {
+    gap: 9px;
+    justify-content: space-between;
+  }
+  .review .tabs .selected small {
+    display: none;
+  }
+  .quote-pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .quote-pair q {
+    font-size: 15px;
+  }
+  .comparison-actions {
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13px;
+  }
+  .comparison-tools {
+    justify-content: space-between;
+  }
+  .comparison-tools p {
+    flex-basis: 100%;
+  }
+  .reel:has(.comparison-hook) .reel-clips {
+    max-height: max(152px, 94dvh - 490px);
+  }
+}

@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Download, Plus, RectangleHorizontal, RectangleVertical, Scissors } from 'lucide-react'
+import {
+  ArrowLeft,
+  Download,
+  Play,
+  Plus,
+  RectangleHorizontal,
+  RectangleVertical,
+  Scissors,
+} from 'lucide-react'
 import { ClipEditor } from './ClipEditor'
 import { SortableClips } from './SortableClips'
 import { NewHighlight } from './NewHighlight'
@@ -42,6 +50,10 @@ function ClipTrace({ clip }: { clip: Highlight }) {
   )
 }
 
+function sameComparison(a: Highlight, b: Highlight) {
+  return !!a.part && !!b.part && !!a.customId && a.customId.slice(0, -2) === b.customId?.slice(0, -2)
+}
+
 export function ReelDialog({
   initial,
   playhead,
@@ -82,6 +94,8 @@ export function ReelDialog({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [preview, setPreview] = useState('')
+  const [previewOnly, setPreviewOnly] = useState(false)
+  const comparison = selection.length === 2 && sameComparison(selection[0], selection[1])
   const controller = useRef<AbortController | null>(null)
   const stem = 'liar-liar-' + (report.videoId || report.id) + '-highlights'
   const zip = separate && active === null
@@ -117,7 +131,8 @@ export function ReelDialog({
     return next
   }
 
-  async function render() {
+  async function render(onlyPreview = false) {
+    setPreviewOnly(onlyPreview || !!active)
     const request = new AbortController()
     controller.current = request
     setBusy(true)
@@ -140,7 +155,7 @@ export function ReelDialog({
       if (request.signal.aborted) return
       const url = URL.createObjectURL(blob)
       setPreview(url)
-      if (active) return
+      if (active || onlyPreview) return
       const a = document.createElement('a')
       a.href = url
       a.download = filename
@@ -158,7 +173,9 @@ export function ReelDialog({
         creating
           ? 'New highlight'
           : editing === null
-            ? 'Highlight reel'
+            ? comparison && vertical && !separate
+              ? 'Comparison Short'
+              : 'Highlight reel'
             : (preview ? 'Preview clip ' : 'Edit clip ') + (editing + 1)
       }
       className="reel"
@@ -208,7 +225,7 @@ export function ReelDialog({
             </button>
             <a className="analyse" download={filename} href={preview}>
               <Download size={16} />
-              {active ? 'Download MP4' : 'Save again'}
+              {previewOnly ? 'Download MP4' : 'Save again'}
             </a>
           </div>
         </>
@@ -217,7 +234,11 @@ export function ReelDialog({
           saving={saved.status === 'saving'}
           clip={active}
           original={original}
-          rename={(title) => updateClip({ ...active, title })}
+          rename={(title) =>
+            update({
+              clips: clips.map((c) => (c === active || sameComparison(c, active) ? { ...c, title } : c)),
+            })
+          }
           remove={() => {
             update({
               clips: clips.filter((_, i) => i !== editing),
@@ -234,7 +255,7 @@ export function ReelDialog({
             setError('')
             edit(null)
           }}
-          preview={render}
+          preview={() => render(true)}
           busy={busy}
           error={error}
           cancel={() => controller.current?.abort()}
@@ -266,6 +287,26 @@ export function ReelDialog({
               ? '1080 × 1920 · Follows the tracked face for TikTok, Reels and Shorts.'
               : 'Keeps the original framing with tracking overlays and live scores.'}
           </p>
+          {comparison && vertical && (
+            <label className="highlight-name comparison-hook">
+              On-screen question
+              <input
+                key={selection[0].customId}
+                disabled={busy}
+                defaultValue={selection[0].title}
+                maxLength={80}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') e.currentTarget.blur()
+                }}
+                onBlur={(e) => {
+                  const title = e.target.value.trim() || selection[0].title
+                  e.target.value = title
+                  if (title !== selection[0].title)
+                    update({ clips: clips.map((c) => (selection.includes(c) ? { ...c, title } : c)) })
+                }}
+              />
+            </label>
+          )}
           <div className="reel-add">
             <button disabled={busy || report.duration < 1} onClick={() => setCreating(true)}>
               <Plus size={16} />
@@ -306,7 +347,7 @@ export function ReelDialog({
                       {timecode(clip.customId ? clip.start : clip.peak, true)}{' '}
                       <small>{(clip.scores.length / fps).toFixed(1)}s</small>
                       {clip.customId ? (
-                        <small>Custom</small>
+                        <small>{clip.part ?? 'Custom'}</small>
                       ) : (
                         !initial.includes(clip) && <small>Edited</small>
                       )}
@@ -340,6 +381,12 @@ export function ReelDialog({
             </p>
           )}
           {error && <p role="alert">{error}</p>}
+          {!busy && !separate && !!selection.length && !tooLong && (
+            <button className="preview-reel" onClick={() => render(true)}>
+              <Play size={15} />
+              {comparison && vertical ? 'Preview Short' : 'Preview reel'}
+            </button>
+          )}
           <div className="reel-footer">
             {busy ? (
               <>
@@ -356,7 +403,11 @@ export function ReelDialog({
                   />
                   Separate MP4s in a ZIP
                 </label>
-                <button className="analyse" disabled={!selection.length || tooLong} onClick={render}>
+                <button
+                  className="analyse"
+                  disabled={!selection.length || tooLong}
+                  onClick={() => render()}
+                >
                   <Download size={16} />
                   {separate ? 'Download ZIP' : 'Download MP4'}
                 </button>

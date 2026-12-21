@@ -161,6 +161,17 @@ export function Guide() {
         Gaps mark missing readings. The face on screen may be listening to someone else. Speaker labels can
         change between audio sections.
       </p>
+      <h3>Contradictions</h3>
+      <p>
+        Choose <strong>Scan transcript</strong> to compare statements from the full recording. A reversal
+        means someone describes a change of position. A tension means the statements could still fit
+        together. Play both quotes to check the speaker and the surrounding context.
+      </p>
+      <p>
+        Choose <strong>Make Short</strong> to put the two passages in a vertical reel. Edit the question and
+        preview the result before downloading. Use <strong>Pick two quotes</strong> to choose your own lines
+        without a scan.
+      </p>
       <h3>Highlight reel</h3>
       <p>
         Choose <strong>Export → New highlight</strong> to start at the current frame. Mark the start and end

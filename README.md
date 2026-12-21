@@ -73,6 +73,18 @@ Choose **Overlapping** for tells whose detection windows share time. **Within 2s
 
 Use **3+ tells** to find busier moments or **Research notes** to find a pattern with a source. Filtering the ring keeps combinations that include the chosen group and shows the other tells alongside it. **Focus** limits all the measurements to the selected face.
 
+## Contradictions
+
+Open **Contradictions → Scan transcript** on a new or saved analysis. Astra compares statements across the full recording. The app shows up to five pairs, or an empty result if none qualify. Each quote and timestamp comes from the saved transcript. Click either quote to play the passage, including footage outside the current focus.
+
+- **Contradiction** means two claims appear mutually exclusive under the same conditions and share a speaker label in one audio section.
+- **Reversal** means the speaker describes a change of position.
+- **Tension** means the two statements appear to clash but could fit together. Check the context and listen to both passages, especially when the speaker is unconfirmed.
+
+**Make Short** saves the passages as two custom highlights, selects just those clips and switches to 9:16. Edit the on-screen question, adjust either cut and choose **Preview Short**. The MP4 includes the original audio, captions, source timestamps and colour-coded **Earlier** and **Later** labels. **Copy caption** copies the question and timestamps, with links for YouTube sources.
+
+**Pick two quotes** lets you search for any two transcript lines without a model call. The app puts them in chronological order. Reopening the same pair keeps your trims.
+
 ## Highlight reels
 
 Choose **Export → New highlight** to start at the current playback position. Scrub through the full video and click **Start here** and **End here**, or type both times. Enter an optional title and click **Add highlight**. The title appears in the video. You can move either end of a custom clip, even past its original peak. The score updates to show the highest reading in the new range.
@@ -130,7 +142,7 @@ The local server stores video, measurements and reports in `.data/jobs/`. Remove
 
 The local matcher discards face vectors after grouping. It caches anonymous frame ranges alongside the recording. The browser remembers selected timestamps for each analysis.
 
-With an API key, the server sends two-minute audio sections to [OpenAI for transcription and speaker labels](https://developers.openai.com/api/docs/guides/speech-to-text). Labels are local to each section. Whisper can supply plain transcription if speaker labelling is unavailable. When the transcript includes candidate responses, a second pass sends the relevant audio sections to Whisper for word timestamps. GPT-6.3 Astra receives selected frame pairs and measurements for visual notes. The app runs the tell detectors locally and never searches the web during analysis. API usage incurs charges. Local deletion only removes files on this machine.
+With an API key, the server sends two-minute audio sections to [OpenAI for transcription and speaker labels](https://developers.openai.com/api/docs/guides/speech-to-text). Labels are local to each section. Whisper can supply plain transcription if speaker labelling is unavailable. When the transcript includes candidate responses, a second pass sends the relevant audio sections to Whisper for word timestamps. GPT-6.3 Astra receives selected frame pairs and measurements for visual notes. Choosing **Scan transcript** sends transcript text, timing and available speaker labels to Astra. Results are cached with the analysis until the transcript or scan settings change. The app runs the tell detectors locally and never searches the web during analysis. API usage incurs charges. Local deletion only removes files on this machine.
 
 ## Development
 

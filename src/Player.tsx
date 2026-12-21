@@ -24,7 +24,16 @@ import { combinations, type WindowSeconds } from './combinations'
 import { RiskChart, RiskDialog, RiskMeter } from './RiskChart'
 import { ReelDialog } from './ReelDialog'
 import { useReelEdits } from './useReelEdits'
-import { customHighlight, highlights, restoreReel, retime, type Highlight, type ReelDraft } from './reel'
+import {
+  customHighlight,
+  highlights,
+  reelEdits,
+  restoreReel,
+  retime,
+  type CustomClip,
+  type Highlight,
+  type ReelDraft,
+} from './reel'
 import { scoreRisk } from './risk'
 import { Charts } from './Charts'
 import { Monitor } from './Graph'
@@ -231,7 +240,7 @@ export function Player({
       seek(end)
       return
     }
-    if (!focus || !skip || mask[current]) return
+    if (stop.current != null || !focus || !skip || mask[current]) return
     const next = focus.ranges.find(([start]) => start > current)
     if (next) seek(frames[next[0]][0] + 0.0001)
     else {
@@ -308,14 +317,29 @@ export function Player({
     return () => v.cancelVideoFrameCallback(id)
   }, [playing])
 
-  function openReel(create: boolean) {
+  function openReel(create: boolean, pair?: CustomClip[]) {
     setMenu(false)
     stop.current = null
     video.current?.pause()
     const initial = highlights(data, risk, behaviour, focus)
+    let draft = restoreReel(initial, saved.edits, data, risk, behaviour)
+    if (pair) {
+      // Reopen the same comparison without duplicating clips or losing trims.
+      const quotes = pair.map(
+        (item) =>
+          draft.clips.find((c) => c.customId === item.id) ?? customHighlight(item, data, risk, behaviour),
+      )
+      const title = draft.clips.find((c) => quotes.includes(c))?.title ?? quotes[0].title
+      const clips = [
+        ...quotes.map((c) => ({ ...c, title })),
+        ...draft.clips.filter((c) => !quotes.includes(c)),
+      ]
+      draft = { ...draft, clips, chosen: clips.map((_, i) => i < 2), vertical: true, separate: false }
+      saved.save(reelEdits(initial, draft, seconds))
+    }
     setReel({
       initial,
-      draft: restoreReel(initial, saved.edits, data, risk, behaviour),
+      draft,
       playhead: video.current?.currentTime ?? time,
       create,
     })
@@ -403,6 +427,18 @@ export function Player({
                 <button disabled={control.busy} onClick={() => openReel(false)}>
                   Highlight reel <small>MP4</small>
                 </button>
+                {!!report.transcript.length && (
+                  <button
+                    onClick={() => {
+                      setMenu(false)
+                      video.current?.pause()
+                      setTab('Contradictions')
+                      document.querySelector('.review')?.scrollIntoView({ block: 'start' })
+                    }}
+                  >
+                    Contradictions <small>9:16</small>
+                  </button>
+                )}
                 <button disabled={control.busy || report.duration < 1} onClick={() => openReel(true)}>
                   New highlight <small>{timecode(time)}</small>
                 </button>
@@ -623,6 +659,15 @@ export function Player({
       )}
       <Review
         report={filtered}
+        makeShort={(pair) => openReel(false, pair)}
+        playPassage={(s) => {
+          jump(s.start)
+          stop.current = s.end
+          void video.current?.play().catch(() => {
+            stop.current = null
+            setError('Couldn’t play this quote.')
+          })
+        }}
         {...{ tells, selected, activeTell, tellFilter, setTellFilter, showTell, replay }}
         clusters={clusters}
         minimum={minimum}
