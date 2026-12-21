@@ -74,6 +74,34 @@ The player uses the line between the outer eye corners as a ruler. It compares r
 
 [Vrij, Hartwig and Granhag (2019)](https://doi.org/10.1146/annurev-psych-010418-103135) reviewed decades of work on nonverbal behaviour. The cues were too weak and inconsistent to judge individual speakers. A head turn or a shift in posture can reflect the interviewer moving, a change of camera angle or simply getting comfortable.
 
+## Combinations
+
+An eyebrow flash followed by a smile and a head tilt during a blink are different kinds of events. The first depends on order. The second depends on overlap. The chart lets you explore both.
+
+**Overlapping** requires all the detection windows in a stack to share time. Some detectors measure an interval, such as a burst of three blinks. Overlap describes the windows, so a hand moving between two blinks can count. For gaze shifts, the interval begins at the measured shift. For pauses, it ends when speech resumes.
+
+**Within 2s** and **Within 4s** use the timestamps in the tell list. The first and last markers must fit inside the window. Sliding the window lets a tell appear in two different combinations. Each stack counts repeated labels once and groups related blink, gaze, pause and shrug readings. Cuts, breaks in face tracking and changes in focus split the search.
+
+The studies below suggested what to look for. The time limits and pairings are replay rules we chose for Liar Liar. Some sources describe ordinary conversation, and some compare rates across whole interviews. None tested this chart as a lie detector.
+
+### Sequences
+
+- **Brows first.** [Marono et al.](https://doi.org/10.1007/s11896-017-9238-9) examined transitions between gestures in recorded answers. The player looks for a furrow before a head shake, sideways tilt or downward glance. The shake detector also needs a timed answer word.
+- **Hand approaches face.** [Navarro](https://www.psychologytoday.com/ca/blog/spycatcher/202108/why-we-touch-our-faces-so-much) describes face touching as a possible response to stress or boredom. We look for a lip press or a sudden stop in movement before the hand comes near the face.
+- **Blink after a glance.** [Fogarty and Stern](https://pubmed.ncbi.nlm.nih.gov/2584081/) studied blinks during a visual task. We look for a blink pattern starting within 600 ms after the eyes return.
+
+### Shared timing
+
+- **Shrugs.** [Jehoul et al.](https://doi.org/10.1515/lingvan-2016-0082) discuss a shrug’s components. Look for a shoulder lift alongside a tilt, shake or eyebrow raise.
+- **Blinks and head movement.** [Hömke et al.](https://doi.org/10.1080/08351813.2017.1262143) observed long blinks with nods during conversation. A [study of natural gaze](https://pubmed.ncbi.nlm.nih.gov/42911860/) found that people often blinked during head movements. The chart also checks for a blink pattern alongside a tilt or shake.
+- **Pitch and movement.** [Huron and Shanahan](https://pubmed.ncbi.nlm.nih.gov/23654399/) measured pitch while readers held different brow positions. [Research on rhythmic movement](https://doi.org/10.1111/nyas.14532) also links hand beats to acoustic peaks. The chart looks for raised pitch alongside a brow flash or rhythmic hand movement.
+- **Gesture during a pause.** [Nielsen](https://doi.org/10.1075/gest.20022.bec) describes speakers using silence to give a gesture space. We look for a shrug, hand rhythm or hand approach during a gap in speech.
+
+### Nearby movements
+
+- **Smile and eyebrow flash.** [Clift and Rossi](https://doi.org/10.7146/si.v6i3.142897) describe speakers smiling and flashing their brows during a shared allusion. The chart looks for a mouth-corner lift and a brow flash within two seconds.
+- **Blink burst and quieter hands.** [Sen et al.](https://public.websites.umich.edu/zmohamed/PDFs/IEEETrans2022.pdf#page=3) reported differences in rapid eye closures and hand movement separately in courtroom footage. Pairing a blink burst with a wrist slowdown within two seconds is an experiment in this app.
+
 ## Clusters
 
 A [book review in the CIA’s Studies in Intelligence](https://www.cia.gov/resources/csi/static/Intel-Officers-Bookshelf-57.1.pdf#page=3) describes how former examiners considered the timing of several verbal and nonverbal cues together. The review gives no accuracy test for a video classifier. [Hartwig and Bond (2014)](https://doi.org/10.1002/acp.3052) estimated that combining cues could distinguish true and false messages above chance. Their studies included speech content. That result doesn’t establish an accuracy rate for a frame of video.

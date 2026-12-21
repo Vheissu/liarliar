@@ -55,6 +55,14 @@ The browser calculates both gaze axes from saved landmarks. Older recordings tha
 - The blue map shows where the irises spent the most frames in the current selection. The white trail follows the last three seconds in the shot. **Next shift** cycles through gaze changes.
 - **Charts** hides or restores all three views.
 
+## Combinations
+
+Look below the gaze chart for stacks of coloured marks. Each stack is a moment with at least two different tells. Select one or use the arrows to step through them. The green timestamp replays the whole sequence. Select a tell in the timing chart to inspect it.
+
+Choose **Overlapping** for tells whose detection windows share time. **Within 2s** and **Within 4s** compare the times of the markers instead. The white ticks show the markers. Each offset is relative to the first one. The colours match the ring above.
+
+Use **3+ tells** to find busier moments or **Research notes** to find a pattern with a source. Filtering the ring keeps combinations that include the chosen group and shows the other tells alongside it. **Focus** limits all the measurements to the selected face.
+
 ## Playback
 
 | Control | Action |
@@ -85,7 +93,7 @@ A dashed line marks each signal’s recent median. Open **Signal shifts** to see
 
 A change of speaker, a cut or a break in tracking resets the baseline. With too little history, the player shows a dash. Recordings without speaker labels use visual signals alone. The [research notes](docs/research.md) cover the thresholds and limits.
 
-The JSON report includes detected tells, word timings, cluster details and selected frame ranges. The CSV keeps every frame, including facial and pose readings, focus, speaker label, shift count and the signals that changed. The last two columns give iris position as a percentage of eye width. Positive X points right in the video and positive Y points down. Empty cells indicate missing data.
+The JSON report includes detected tells, word timings, cluster details and selected frame ranges. It also includes all combinations for the current focus and timing window with their source notes. Display filters only change the chart. The CSV keeps every frame, including facial and pose readings, focus, speaker label, shift count and the signals that changed. The last two columns give iris position as a percentage of eye width. Positive X points right in the video and positive Y points down. Empty cells indicate missing data.
 
 ## Data
 

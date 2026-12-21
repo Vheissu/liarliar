@@ -121,6 +121,12 @@ export function Guide() {
         Pick a colour on the ring to filter the tells. Tap a bar to jump to the first tell in that interval.
         Tap the ring’s centre to show everything again.
       </p>
+      <h3>Combinations</h3>
+      <p>
+        Pick a stack to compare the tells. Coloured bars show their detection windows. White ticks mark
+        the times in the tell list. Choose <strong>Overlapping</strong> for windows that share time, or
+        group markers within two or four seconds. Tap the green timestamp to replay the sequence.
+      </p>
       <h3>Gaze trail</h3>
       <p>
         Blue shows where the irises appear most often. White traces the last three seconds. X increases to
