@@ -80,7 +80,9 @@ Choose **Export → Highlight reel**. The picker starts with the three highest-s
 - **Download MP4** joins the selected clips into one reel. Select just one clip to download it on its own.
 - Tick **Separate MP4s in a ZIP** and click **Download ZIP** for one video per highlight. Each filename includes the clip number, source timestamp and peak score. Each video keeps its tracking overlays, live score, audio and any available captions.
 
-The reel follows the current focus and scoring window. Cuts favour sentence endings and pauses, with up to six seconds before and eight after each peak. A short appearance or a cut can interrupt a sentence. The live score changes during playback. The strip below the captions shows the peak score and the tells that contributed to it.
+Click **Edit** beside a highlight to play the source footage. Type the start and end times, adjust them a second at a time or add the previous or next transcript line. **Preview** renders the short with the selected framing, scores and captions. Download it directly or return to **All clips** to include your edits in a reel or ZIP. **Reset** restores that clip’s suggested timing. Closing the picker clears your edits.
+
+Automatic cuts favour pauses and sentence endings within six seconds before and eight seconds after the peak. You can adjust each clip to 1–60 seconds, keeping the peak in view. If you extend a clip beyond the person’s focus range, the audio and captions continue while scoring and tracking pause. Overlapping edits repeat the shared footage in a combined reel.
 
 **Original** keeps the source framing at up to 1280 pixels on the long side. **Vertical 9:16** exports at 1080 × 1920 for TikTok, Instagram Reels and YouTube Shorts. The crop follows the tracked face and resets at cuts. Tight close-ups use blurred margins to keep the face clear of the score and captions. If a shot has no face track, the crop centres on the video.
 

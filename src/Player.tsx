@@ -23,7 +23,7 @@ import { Combinations } from './CombinationChart'
 import { combinations, type WindowSeconds } from './combinations'
 import { RiskChart, RiskDialog, RiskMeter } from './RiskChart'
 import { ReelDialog } from './ReelDialog'
-import { highlights, type Highlight } from './reel'
+import { highlights, retime, type Highlight } from './reel'
 import { scoreRisk } from './risk'
 import { Charts } from './Charts'
 import { Monitor } from './Graph'
@@ -561,7 +561,14 @@ export function Player({
           change={changeWindow}
         />
       )}
-      {reel && <ReelDialog clips={reel} report={report} close={() => setReel(null)} />}
+      {reel && (
+        <ReelDialog
+          initial={reel}
+          report={report}
+          trim={(clip, edge, time) => retime(clip, edge, time, data, risk, behaviour)}
+          close={() => setReel(null)}
+        />
+      )}
       {scoreFrame !== null && (
         <RiskDialog
           {...{ frames, risk, replay }}

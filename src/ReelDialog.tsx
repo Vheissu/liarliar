@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Download, RectangleHorizontal, RectangleVertical } from 'lucide-react'
+import { ArrowLeft, Download, RectangleHorizontal, RectangleVertical, Scissors } from 'lucide-react'
+import { ClipEditor } from './ClipEditor'
 import { Dialog } from './Dialogs'
 import { timecode, urlFor, type Report } from './model'
-import { fps, type Highlight } from './reel'
+import { clipEnd, fps, type Edge, type Highlight } from './reel'
 import './reel.css'
 
 function ClipTrace({ clip }: { clip: Highlight }) {
@@ -29,14 +30,19 @@ function ClipTrace({ clip }: { clip: Highlight }) {
 }
 
 export function ReelDialog({
-  clips,
+  initial,
+  trim,
   report,
   close,
 }: {
-  clips: Highlight[]
+  initial: Highlight[]
+  trim: (clip: Highlight, edge: Edge, time: number) => Highlight
   report: Report
   close: () => void
 }) {
+  const [clips, setClips] = useState(initial)
+  const [editing, edit] = useState<number | null>(null)
+  const active = editing === null ? null : clips[editing]
   const [chosen, choose] = useState(() => clips.map((_, i) => i < 3))
   const selection = clips.filter((_, i) => chosen[i])
   const length = selection.reduce((total, c) => total + c.scores.length, 0) / fps
@@ -47,11 +53,13 @@ export function ReelDialog({
   const [preview, setPreview] = useState('')
   const controller = useRef<AbortController | null>(null)
   const stem = 'liar-liar-' + (report.videoId || report.id) + '-highlights'
-  const filename = stem + (vertical ? '-9x16' : '') + (separate ? '.zip' : '.mp4')
+  const zip = separate && active === null
+  const suffix = active ? '-' + timecode(active.peak, true).replaceAll(':', '-') : ''
+  const filename = stem + suffix + (vertical ? '-9x16' : '') + (zip ? '.zip' : '.mp4')
   const allSelected = selection.length === clips.length
   const clipCount = selection.length + (selection.length === 1 ? ' clip' : ' clips')
   const missing = selection.some(
-    (c) => !report.transcript.some((s) => s.start < c.start + c.scores.length / fps && s.end > c.start),
+    (c) => !report.transcript.some((s) => s.start < clipEnd(c) && s.end > c.start),
   )
   useEffect(() => () => controller.current?.abort(), [])
   useEffect(
@@ -61,17 +69,32 @@ export function ReelDialog({
     [preview],
   )
 
-  async function download() {
+  function updateClip(next: Highlight) {
+    setClips(
+      clips.map((clip, i) => {
+        if (i !== editing) return clip
+        const original = initial[i]
+        return Math.abs(original.start - next.start) < 0.00001 &&
+          original.scores.length === next.scores.length
+          ? original
+          : next
+      }),
+    )
+    setError('')
+    return next
+  }
+
+  async function render() {
     const request = new AbortController()
     controller.current = request
     setBusy(true)
     setError('')
     try {
-      const params = new URLSearchParams({ vertical: String(vertical), separate: String(separate) })
+      const params = new URLSearchParams({ vertical: String(vertical), separate: String(zip) })
       const response = await fetch(urlFor(report.id, 'reel') + '?' + params, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Liar-Liar': '1' },
-        body: JSON.stringify(selection),
+        body: JSON.stringify(active ? [active] : selection),
         signal: request.signal,
       })
       if (!response.ok) {
@@ -84,6 +107,7 @@ export function ReelDialog({
       if (request.signal.aborted) return
       const url = URL.createObjectURL(blob)
       setPreview(url)
+      if (active) return
       const a = document.createElement('a')
       a.href = url
       a.download = filename
@@ -96,10 +120,16 @@ export function ReelDialog({
   }
 
   return (
-    <Dialog title="Highlight reel" className="reel" close={close}>
+    <Dialog
+      title={
+        editing === null ? 'Highlight reel' : (preview ? 'Preview clip ' : 'Edit clip ') + (editing + 1)
+      }
+      className="reel"
+      close={close}
+    >
       {preview ? (
         <>
-          {separate ? (
+          {zip ? (
             <p className="reel-ready" role="status">
               ZIP ready with {selection.length} {vertical ? 'vertical ' : ''}MP4{' '}
               {selection.length === 1 ? 'file' : 'files'}.
@@ -110,20 +140,37 @@ export function ReelDialog({
               controls
               playsInline
               src={preview}
-              aria-label="Highlight reel preview"
+              aria-label={active ? 'Short preview' : 'Highlight reel preview'}
             />
           )}
           <div className="reel-footer">
             <button onClick={() => setPreview('')}>
               <ArrowLeft size={16} />
-              Edit clips
+              {active ? 'Edit timing' : 'Edit clips'}
             </button>
             <a className="analyse" download={filename} href={preview}>
               <Download size={16} />
-              Save again
+              {active ? 'Download MP4' : 'Save again'}
             </a>
           </div>
         </>
+      ) : active && editing !== null ? (
+        <ClipEditor
+          clip={active}
+          original={initial[editing]}
+          report={report}
+          vertical={vertical}
+          change={(edge, time) => updateClip(trim(active, edge, time))}
+          reset={() => updateClip(initial[editing])}
+          back={() => {
+            setError('')
+            edit(null)
+          }}
+          preview={render}
+          busy={busy}
+          error={error}
+          cancel={() => controller.current?.abort()}
+        />
       ) : !clips.length ? (
         <p>No clips to export. Try a longer selection or clear focus.</p>
       ) : (
@@ -153,20 +200,35 @@ export function ReelDialog({
           </div>
           <fieldset disabled={busy} className="reel-clips" aria-label="Clips">
             {clips.map((clip, i) => (
-              <label key={clip.peak}>
-                <input
-                  type="checkbox"
-                  checked={chosen[i]}
-                  onChange={() => choose(chosen.map((v, k) => (k === i ? !v : v)))}
-                />
-                <span className="reel-label">
-                  <span className="number">
-                    {timecode(clip.peak, true)} <small>{(clip.scores.length / fps).toFixed(1)}s</small>
+              <div className="reel-row" key={clip.peak}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={chosen[i]}
+                    onChange={() => choose(chosen.map((v, k) => (k === i ? !v : v)))}
+                  />
+                  <span className="reel-label">
+                    <span className="number">
+                      {timecode(clip.peak, true)} <small>{(clip.scores.length / fps).toFixed(1)}s</small>
+                      {clip !== initial[i] && <small>Edited</small>}
+                    </span>
+                    {clip.title}
                   </span>
-                  {clip.title}
-                </span>
-                <ClipTrace clip={clip} />
-              </label>
+                  <ClipTrace clip={clip} />
+                </label>
+                <button
+                  className="reel-edit"
+                  title="Edit timing and preview"
+                  aria-label={'Edit and preview clip ' + (i + 1)}
+                  onClick={() => {
+                    setError('')
+                    edit(i)
+                  }}
+                >
+                  <Scissors size={15} />
+                  Edit
+                </button>
+              </div>
             ))}
           </fieldset>
           {missing && (
@@ -192,7 +254,7 @@ export function ReelDialog({
                   />
                   Separate MP4s in a ZIP
                 </label>
-                <button className="analyse" disabled={!selection.length} onClick={download}>
+                <button className="analyse" disabled={!selection.length} onClick={render}>
                   <Download size={16} />
                   {separate ? 'Download ZIP' : 'Download MP4'}
                 </button>
