@@ -6,8 +6,10 @@ from bisect import bisect_right
 from functools import lru_cache
 from itertools import pairwise
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from threading import Event
 from typing import Annotated
+from zipfile import ZipFile
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -134,7 +136,7 @@ def stamp(t):
     h, rest = divmod(int(t), 3600)
     return (
         f"{h}:" if h else ""
-    ) + f"{rest // 60:02}:{rest % 60:02}.{int(t * 100) % 100:02}"
+    ) + f"{rest // 60:02}:{rest % 60:02}.{int(t * 100 + 0.000001) % 100:02}"
 
 
 def colour(value):
@@ -228,9 +230,14 @@ def render_track(clip, rank, count, size, signals, xy, report, pipe, cancel):
         # the peak label fixed so the build-up remains easy to follow.
         draw.rounded_rectangle((20, 18, 246, 94), 10, fill=INK)
         draw.text((35, 39), "Liar Liar", font=font(24), fill=MINT, anchor="lm")
-        draw.text(
-            (230, 40), f"{rank} / {count}", font=font(17, True), fill=LIGHT, anchor="rm"
-        )
+        if count > 1:
+            draw.text(
+                (230, 40),
+                f"{rank} / {count}",
+                font=font(17, True),
+                fill=LIGHT,
+                anchor="rm",
+            )
         draw.text((35, 72), stamp(t), font=font(17, True), fill="white", anchor="lm")
         shifts = clip.shifts[n]
         if shifts >= 0:
@@ -308,9 +315,14 @@ def portrait_hud(draw, rank, count, t, score, shifts, row, peak, progress, title
     # Leave room above, to the right and below for social video controls.
     draw.rounded_rectangle((78, 214, 906, 354), 20, fill=INK)
     draw.text((108, 255), "Liar Liar", font=font(45), fill=MINT, anchor="lm")
-    draw.text(
-        (430, 255), f"{rank} / {count}", font=font(28, True), fill=LIGHT, anchor="rm"
-    )
+    if count > 1:
+        draw.text(
+            (430, 255),
+            f"{rank} / {count}",
+            font=font(28, True),
+            fill=LIGHT,
+            anchor="rm",
+        )
     draw.text((108, 313), stamp(t), font=font(32, True), fill="white", anchor="lm")
     draw.line((473, 240, 473, 328), "#425259", 2)
     draw.text((510, 254), "Lie risk", font=font(35), fill="white", anchor="lm")
@@ -533,7 +545,12 @@ def command(video, output, clips, size, content, audio, sample, vertical):
 
 
 def render(
-    folder: Path, clips: list[Clip], output: Path, cancel: Event, vertical=False
+    folder: Path,
+    clips: list[Clip],
+    output: Path,
+    cancel: Event,
+    vertical=False,
+    separate=False,
 ):
     video = folder / "video.mp4"
     duration, info, audio = probe(video)
@@ -550,46 +567,64 @@ def render(
         mode="r",
         shape=(len(signals["frames"]), len(signals["points"]), 2),
     )
-    args = command(
-        video,
-        output,
-        clips,
-        size,
-        content,
-        bool(audio),
-        folder.name == "sample",
-        vertical,
-    )
-    with subprocess.Popen(args, stdin=subprocess.PIPE) as encoder:
-        try:
-            for i, c in enumerate(clips, 1):
-                if vertical:
-                    render_vertical(
-                        c,
-                        i,
-                        len(clips),
-                        video,
-                        signals,
-                        xy,
-                        report,
-                        encoder.stdin,
-                        cancel,
-                    )
-                else:
-                    render_track(
-                        c,
-                        i,
-                        len(clips),
-                        size,
-                        signals,
-                        xy,
-                        report,
-                        encoder.stdin,
-                        cancel,
-                    )
-            encoder.stdin.close()
-            if encoder.wait(timeout=90):
-                raise MediaError("FFmpeg couldn’t encode this reel.")
-        finally:
-            if encoder.poll() is None:
-                encoder.kill()
+
+    def encode(batch: list[Clip], destination: Path):
+        if cancel.is_set():
+            raise MediaError("Export cancelled.")
+        args = command(
+            video,
+            destination,
+            batch,
+            size,
+            content,
+            bool(audio),
+            folder.name == "sample",
+            vertical,
+        )
+        with subprocess.Popen(args, stdin=subprocess.PIPE) as encoder:
+            try:
+                for i, clip in enumerate(batch, 1):
+                    if vertical:
+                        render_vertical(
+                            clip,
+                            i,
+                            len(batch),
+                            video,
+                            signals,
+                            xy,
+                            report,
+                            encoder.stdin,
+                            cancel,
+                        )
+                    else:
+                        render_track(
+                            clip,
+                            i,
+                            len(batch),
+                            size,
+                            signals,
+                            xy,
+                            report,
+                            encoder.stdin,
+                            cancel,
+                        )
+                encoder.stdin.close()
+                if encoder.wait(timeout=90):
+                    raise MediaError("FFmpeg couldn’t encode this reel.")
+            finally:
+                if encoder.poll() is None:
+                    encoder.kill()
+
+    if not separate:
+        encode(clips, output)
+        return
+
+    # MP4 is already compressed. Reuse one scratch file in the request's
+    # temporary directory, keeping each encode independent and seekable.
+    with TemporaryDirectory(dir=output.parent) as work, ZipFile(output, "w") as archive:
+        scratch = Path(work) / "clip.mp4"
+        for rank, clip in enumerate(clips, 1):
+            encode([clip], scratch)
+            timestamp = stamp(clip.peak).replace(":", "-")
+            peak = clip.scores[clip.peak_index]
+            archive.write(scratch, f"{rank:02d}-at-{timestamp}-peak-{peak}.mp4")

@@ -1,6 +1,8 @@
 import json
 import subprocess
+from io import BytesIO
 from threading import Event
+from zipfile import ZipFile
 
 import pytest
 from fastapi.testclient import TestClient
@@ -90,11 +92,18 @@ def test_mp4_download(tmp_path, vertical):
     assert all(abs(float(s["duration"]) - 2) < 0.025 for s in streams)
 
 
-def test_cancel_before_encoding(tmp_path):
+@pytest.mark.parametrize("separate", [False, True])
+def test_cancel_before_encoding(tmp_path, separate):
     stop = Event()
     stop.set()
     with pytest.raises(MediaError, match="cancelled"):
-        render(api.SAMPLE, [Clip(**sample_clip())], tmp_path / "cancel.mp4", stop)
+        render(
+            api.SAMPLE,
+            [Clip(**sample_clip())],
+            tmp_path / "cancel.mp4",
+            stop,
+            separate=separate,
+        )
 
 
 def test_fractional_audio_duration(tmp_path):
@@ -124,3 +133,46 @@ def test_vertical_captions_balance_without_retiming():
     assert all(
         face.getlength(line) <= width and len(line.split()) >= 3 for line in rows
     )
+
+
+@pytest.mark.parametrize("vertical", [False, True])
+def test_separate_highlights_download(tmp_path, vertical):
+    first = dict(
+        sample_clip(6), title="../../sneaky", scores=[77] * 45, shifts=[2] * 45
+    )
+    with TestClient(api.app) as client:
+        result = client.post(
+            "/api/analyses/sample/reel",
+            params={"vertical": vertical, "separate": True},
+            headers=HEADERS,
+            json=[first, sample_clip(1)],
+        )
+    assert (
+        result.status_code == 200
+        and result.headers["content-type"] == "application/zip"
+    )
+    expected = (
+        "liar-liar-highlights-9x16.zip" if vertical else "liar-liar-highlights.zip"
+    )
+    assert expected in result.headers["content-disposition"]
+    with ZipFile(BytesIO(result.content)) as archive:
+        assert archive.testzip() is None
+        assert archive.namelist() == [
+            "01-at-00-06.50-peak-77.mp4",
+            "02-at-00-01.50-peak-34.mp4",
+        ]
+        for name, count in zip(archive.namelist(), [45, 30], strict=True):
+            path = archive.extract(name, tmp_path)
+            video, audio = json.loads(
+                subprocess.check_output(
+                    ["ffprobe", "-v", "error", "-show_streams", "-of", "json", path]
+                )
+            )["streams"]
+            assert (video["codec_name"], audio["codec_name"]) == ("h264", "aac")
+            assert (video["width"], video["height"]) == (
+                (1080, 1920) if vertical else (1280, 720)
+            )
+            assert int(video["nb_frames"]) == count
+            for stream in (video, audio):
+                assert abs(float(stream["start_time"])) < 0.002
+                assert abs(float(stream["duration"]) - count / 30) < 0.002

@@ -200,7 +200,13 @@ def focus(job: str, timestamps: list[FiniteFloat]):
 
 
 @app.post("/api/analyses/{job}/reel")
-async def export_reel(job: str, clips: Reel, request: Request, vertical: bool = False):
+async def export_reel(
+    job: str,
+    clips: Reel,
+    request: Request,
+    vertical: bool = False,
+    separate: bool = False,
+):
     folder = location(job)
     if not (folder / "report.json").is_file():
         raise HTTPException(409, "Wait for the analysis to finish.")
@@ -209,12 +215,15 @@ async def export_reel(job: str, clips: Reel, request: Request, vertical: bool = 
             409, "Another reel is rendering. Try again when it finishes."
         )
     temp = TemporaryDirectory(prefix="liarliar-")
-    output = Path(temp.name) / "highlights.mp4"
+    stem = "liar-liar-highlights" + ("-9x16" if vertical else "")
+    output = Path(temp.name) / (stem + (".zip" if separate else ".mp4"))
     cancel = Event()
     try:
         async with rendering:
             task = asyncio.create_task(
-                asyncio.to_thread(render, folder, clips, output, cancel, vertical)
+                asyncio.to_thread(
+                    render, folder, clips, output, cancel, vertical, separate
+                )
             )
             try:
                 while not task.done():
@@ -226,10 +235,8 @@ async def export_reel(job: str, clips: Reel, request: Request, vertical: bool = 
                 cancel.set()
         return FileResponse(
             output,
-            media_type="video/mp4",
-            filename="liar-liar-highlights-9x16.mp4"
-            if vertical
-            else "liar-liar-highlights.mp4",
+            media_type="application/zip" if separate else "video/mp4",
+            filename=output.name,
             background=BackgroundTask(temp.cleanup),
         )
     except MediaError as exc:
