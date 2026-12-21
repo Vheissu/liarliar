@@ -11,6 +11,7 @@ export type Driver = Moment & {
   total: number
 }
 export type Risk = {
+  runs: Int32Array
   scores: Int16Array
   drivers: (Driver | undefined)[]
   peaks: number[]
@@ -132,10 +133,10 @@ export function scoreRisk(
     kept.set(runs[i], neighbours)
     peaks.push(i)
   }
-  return { scores, drivers, peaks, seconds }
+  return { runs, scores, drivers, peaks, seconds }
 }
 
-export function breakdown(risk: Risk, index: number, shifts: number) {
+export function breakdown(risk: Risk, index: number, shifts: number): Record<string, number> {
   const source = risk.drivers[index]
   const score = risk.scores[index]
   if (score < 0) return {}

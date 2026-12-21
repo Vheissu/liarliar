@@ -72,7 +72,9 @@ export function Overlay({ data, current }: { data: Analysis; current: number }) 
     if (value == null) return null
     const [x, y] = position[id]
     const tx = dir < 0 ? left - 80 : right + 80
-    const ty = Math.min(h - 105, Math.max(64, y + dy))
+    // Leave the upper right of the video clear for the score.
+    const topLimit = dir > 0 && tx + 135 > 745 ? Math.max(175, h * 0.33) : 64
+    const ty = Math.min(h - 105, Math.max(topLimit, y + dy))
     const width = metric === 'eyes' ? 132 : 135
     if (tx + dir * width < 10 || tx + dir * width > w - 10 || h > 850 || (tx < 260 && ty < 115)) return null
     const bx = dir < 0 ? tx - width : tx
@@ -81,7 +83,7 @@ export function Overlay({ data, current }: { data: Analysis; current: number }) 
         <polyline
           points={[
             [x, y],
-            [x + dir * Math.abs(ty - y), ty],
+            [x + dir * Math.min(Math.abs(tx - x), Math.abs(ty - y)), ty],
             [tx, ty],
           ]
             .map((p) => p.join(','))

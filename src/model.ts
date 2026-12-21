@@ -1,3 +1,4 @@
+import { rules, breakdown, type Risk } from './risk'
 import { patterns, type Combination, type WindowSeconds } from './combinations'
 import { trackEyes, type EyeTrack } from './eyes'
 import type { Tell } from './tells'
@@ -133,6 +134,7 @@ export function exportData(
   focus: Focus | null,
   mask: Uint8Array,
   tells: Tell[],
+  risk: Risk,
   combinations?: { windowSeconds: WindowSeconds; items: Combination[] },
 ) {
   const { report, signals } = analysis
@@ -147,6 +149,19 @@ export function exportData(
             definition: 'Zero-based frames, start inclusive and end exclusive.',
           },
           tells,
+          lieRisk: {
+            definition:
+              'Game points from 0 to 100 based on movement and timing. No calibrated probability.',
+            windowSeconds: risk.seconds,
+            rules,
+            peaks: risk.peaks.map((index) => ({
+              time: signals.frames[index][0],
+              score: risk.scores[index],
+              tells: risk.drivers[index]?.tells.map((t) => ({ title: t.title, time: t.at })) ?? [],
+              patterns: risk.drivers[index]?.patterns ?? [],
+              points: breakdown(risk, index, behaviour.readings[index]?.count ?? 0),
+            })),
+          },
           combinations: combinations && {
             ...combinations,
             definition: combinations.windowSeconds
@@ -169,7 +184,7 @@ export function exportData(
         2,
       ),
     frames: () =>
-      'time_seconds,pitch_hz,iris_percent,head_yaw_degrees,shoulder_percent_per_second,cut,left_wrist_percent_per_second,right_wrist_percent_per_second,left_shoulder_height_percent,right_shoulder_height_percent,hand_distance_percent,head_pitch_degrees,blink_closure,lip_press,jaw_open,in_focus,speaker,signal_shifts,shifted_signals,iris_x_percent,iris_y_percent\n' +
+      'time_seconds,pitch_hz,iris_percent,head_yaw_degrees,shoulder_percent_per_second,cut,left_wrist_percent_per_second,right_wrist_percent_per_second,left_shoulder_height_percent,right_shoulder_height_percent,hand_distance_percent,head_pitch_degrees,blink_closure,lip_press,jaw_open,in_focus,speaker,signal_shifts,shifted_signals,iris_x_percent,iris_y_percent,lie_risk_points\n' +
       signals.frames
         .map((f, i) => {
           const reading = behaviour.readings[i]
@@ -184,6 +199,7 @@ export function exportData(
               .join('|'),
             analysis.eyes[i]?.x.toFixed(2),
             analysis.eyes[i]?.y.toFixed(2),
+            risk.scores[i] < 0 ? '' : risk.scores[i],
           ].join(',')
         })
         .join('\n'),

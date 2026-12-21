@@ -21,6 +21,8 @@ import { atTime, exportData, sampleURL, timecode, urlFor, type Analysis } from '
 import { SpotTheTell } from './SpotTheTell'
 import { Combinations } from './CombinationChart'
 import { combinations, type WindowSeconds } from './combinations'
+import { RiskChart, RiskDialog, RiskMeter } from './RiskChart'
+import { scoreRisk } from './risk'
 import { Charts } from './Charts'
 import { Monitor } from './Graph'
 import { Overlay } from './Overlay'
@@ -151,6 +153,16 @@ export function Player({
     () => combinations(tells, frames, behaviour.runs, seconds),
     [tells, frames, behaviour, seconds],
   )
+  const risk = useMemo(
+    () => scoreRisk(frames, behaviour, tells, seconds),
+    [frames, behaviour, tells, seconds],
+  )
+  const [scoreFrame, viewScore] = useState<number | null>(null)
+  const explain = () => {
+    stop.current = null
+    video.current?.pause()
+    viewScore(current)
+  }
   const selected = useMemo(() => filterTells(tells, tellFilter), [tells, tellFilter])
   const chartFilter = useCallback((name: string) => {
     setTab('Tells')
@@ -367,7 +379,7 @@ export function Player({
               <div className="popup">
                 <button
                   onClick={() => {
-                    exportData(data, 'report', behaviour, focus, mask, tells, {
+                    exportData(data, 'report', behaviour, focus, mask, tells, risk, {
                       windowSeconds: seconds,
                       items: combos,
                     })
@@ -378,7 +390,7 @@ export function Player({
                 </button>
                 <button
                   onClick={() => {
-                    exportData(data, 'frames', behaviour, focus, mask, tells)
+                    exportData(data, 'frames', behaviour, focus, mask, tells, risk)
                     setMenu(false)
                   }}
                 >
@@ -387,7 +399,7 @@ export function Player({
                 {!!report.transcript.length && (
                   <button
                     onClick={() => {
-                      exportData(data, 'text', behaviour, focus, mask, tells)
+                      exportData(data, 'text', behaviour, focus, mask, tells, risk)
                       setMenu(false)
                     }}
                   >
@@ -431,6 +443,7 @@ export function Player({
           {overlay && (
             <>
               {!!mask[current] && <Overlay {...{ data, current }} />}
+              <RiskMeter value={risk.scores[current]} explain={explain} />
               <div className="meters">
                 <ShiftMeter reading={reading} explain={() => inspectReading(reading)} />
                 {activeTell && <TellOverlay tell={activeTell} inspect={showTell} />}
@@ -527,6 +540,22 @@ export function Player({
           clusters={tab === 'Clusters' ? clusters : null}
         />
       </div>
+      {charts && (
+        <RiskChart
+          {...{ frames, current, risk, explain, jump, replay }}
+          duration={report.duration}
+          change={changeWindow}
+        />
+      )}
+      {scoreFrame !== null && (
+        <RiskDialog
+          {...{ frames, risk, replay }}
+          inspect={showTell}
+          current={scoreFrame}
+          shifts={behaviour.readings[scoreFrame]?.count ?? 0}
+          close={() => viewScore(null)}
+        />
+      )}
       {charts && (
         <Charts
           {...{ data, current, tells, jump }}
