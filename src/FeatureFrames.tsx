@@ -4,7 +4,7 @@ import type { Tell } from './tells'
 
 // Read three frames from the local playback copy without moving the player.
 // The outer eye corners locate the crop even when the lids are closed.
-export function EyeFrames({
+export function FeatureFrames({
   tell,
   data,
   runs,
@@ -20,6 +20,8 @@ export function EyeFrames({
     signals: { frames, points },
     landmarks,
   } = data
+  const mouth = tell.kind === 'smile' || tell.kind === 'lips'
+  const brows = tell.kind === 'brow' || tell.kind === 'furrow'
   const container = useRef<HTMLDivElement>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading')
   const indices = useMemo(() => {
@@ -36,7 +38,8 @@ export function EyeFrames({
 
   useEffect(() => {
     const strip = container.current
-    if (!strip || !points.includes(33) || !points.includes(263)) {
+    const required = mouth ? [33, 263, 61, 291] : brows ? [33, 263, 105, 334] : [33, 263]
+    if (!strip || required.some((id) => !points.includes(id))) {
       setStatus('unavailable')
       return
     }
@@ -64,12 +67,16 @@ export function EyeFrames({
         const at = (index * points.length + point) * 2
         return { x: (landmarks[at] * w) / 10000, y: (landmarks[at + 1] * h) / 10000 }
       }
-      const a = pos(33),
-        b = pos(263)
+      const left = pos(33),
+        right = pos(263)
+      const a = mouth ? pos(61) : left,
+        b = mouth ? pos(291) : right
+      const span = Math.hypot(right.x - left.x, right.y - left.y)
+      const centreY = brows ? (a.y + b.y + pos(105).y + pos(334).y) / 4 : (a.y + b.y) / 2
       const width = Math.min(
         w,
         h * 2.25,
-        Math.max(1.46 * Math.hypot(b.x - a.x, b.y - a.y), 3.3 * Math.abs(b.y - a.y)),
+        Math.max((mouth ? 1.2 : brows ? 1.8 : 1.46) * span, 3.3 * Math.abs(b.y - a.y)),
       )
       if (!ctx || !a.x || !b.x || width < 20) {
         setStatus('unavailable')
@@ -77,7 +84,7 @@ export function EyeFrames({
       }
       const height = width / 2.25
       const x = Math.max(0, Math.min(w - width, (a.x + b.x - width) / 2))
-      const y = Math.max(0, Math.min(h - height, (a.y + b.y - height) / 2))
+      const y = Math.max(0, Math.min(h - height, centreY - height / 2))
       ctx.drawImage(source, x, y, width, height, 0, 0, canvas.width, canvas.height)
       if (++n === indices.length) setStatus('ready')
       else seek()
@@ -91,11 +98,16 @@ export function EyeFrames({
       source.removeAttribute('src')
       source.load()
     }
-  }, [report, indices, frames, landmarks, points])
+  }, [report, indices, frames, landmarks, points, mouth, brows])
 
   if (status === 'unavailable') return null
   return (
-    <div ref={container} className="eye-frames" aria-label="Eye close-ups" aria-busy={status === 'loading'}>
+    <div
+      ref={container}
+      className="eye-frames"
+      aria-label={mouth ? 'Mouth close-ups' : brows ? 'Brow close-ups' : 'Eye close-ups'}
+      aria-busy={status === 'loading'}
+    >
       {indices.map((index, k) => {
         const time = frames[index][0]
         return (

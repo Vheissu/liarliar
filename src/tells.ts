@@ -431,14 +431,23 @@ function answerInContext(answer: Answer, text: string) {
   return true
 }
 
-export const eyeFilters = {
-  'Gaze shifts': ['gaze', 'away'],
-  'Steady gaze': ['steady'],
-  Blinks: ['burst', 'rebound', 'closure'],
+export const tellFilters = {
+  Eyes: {
+    'Gaze shifts': ['gaze', 'away'],
+    'Steady gaze': ['steady'],
+    Blinks: ['burst', 'rebound', 'closure'],
+  },
+  Face: { Brows: ['brow', 'furrow'], Mouth: ['smile', 'lips'] },
+  Body: { 'Head tilt': ['tilt'], Shoulders: ['shrug', 'both'] },
+} satisfies Partial<Record<TellGroup, Record<string, string[]>>>
+
+export function parentGroup(filter: string) {
+  return Object.entries(tellFilters).find(([, options]) => Object.hasOwn(options, filter))?.[0] ?? filter
 }
+const subgroups: Record<string, string[]> = Object.assign({}, ...Object.values(tellFilters))
 export function filterTells(tells: Tell[], filter: string) {
   if (filter === 'All tells') return tells
-  const kinds = eyeFilters[filter as keyof typeof eyeFilters]
+  const kinds = subgroups[filter]
   return tells.filter((t) => (kinds ? kinds.includes(t.kind) : t.group === filter))
 }
 

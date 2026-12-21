@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { findTells } from '../src/tells.ts'
+import { filterTells, parentGroup, findTells } from '../src/tells.ts'
 
 const points = [33, 263, 133, 362, 105, 107, 334, 336, 1, 61, 291]
 function scan(edit, fps = 30) {
@@ -127,4 +127,23 @@ test('exclude blinks, jaw openings, dips, camera changes, cuts and tracking gaps
     }),
     [],
   )
+})
+
+test('brow, mouth and posture filters keep their chart group', () => {
+  const events = ['brow', 'furrow', 'smile', 'lips', 'tilt', 'shrug', 'both', 'gaze'].map((kind) => ({
+    kind,
+  }))
+  for (const [filter, group, kinds] of [
+    ['Brows', 'Face', ['brow', 'furrow']],
+    ['Mouth', 'Face', ['smile', 'lips']],
+    ['Shoulders', 'Body', ['shrug', 'both']],
+    ['Head tilt', 'Body', ['tilt']],
+    ['Gaze shifts', 'Eyes', ['gaze']],
+  ]) {
+    assert.equal(parentGroup(filter), group)
+    assert.deepEqual(
+      filterTells(events, filter).map((e) => e.kind),
+      kinds,
+    )
+  }
 })

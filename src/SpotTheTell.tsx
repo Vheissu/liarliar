@@ -13,7 +13,7 @@ import {
   Users,
 } from 'lucide-react'
 import { Dialog } from './Dialogs'
-import { deal, gameClips, moves, replayZoom, tally, type Move, type Round } from './game'
+import { deal, gameClips, moves, movePoints, replayZoom, tally, type Move, type Round } from './game'
 import { atTime, timecode, urlFor, type Analysis } from './model'
 import type { Tell } from './tells'
 import './game.css'
@@ -27,6 +27,11 @@ type Props = {
 }
 
 const icons = {
+  brow: ScanFace,
+  furrow: ScanFace,
+  smile: ScanFace,
+  both: Users,
+  tilt: ScanFace,
   shake: ScanFace,
   nod: ScanFace,
   gaze: Eye,
@@ -50,15 +55,13 @@ function Target({
   answer: Move
   scale: number
 }) {
-  if (answer === 'shrug' || answer === 'rhythm') return null
+  const ids = movePoints(answer)
+  if (!ids) return null
   const {
     landmarks,
     signals: { points },
     report,
   } = data
-  const eyes = icons[answer] === Eye,
-    lips = answer === 'lips'
-  const ids = eyes ? [33, 263, 160, 153, 385, 373] : lips ? [61, 291, 0, 17] : [10, 152, 234, 454]
   const height = (1000 * report.height) / report.width
   if (ids.some((id) => !points.includes(id))) return null
   const coords = ids.map((id) => (current * points.length + points.indexOf(id)) * 2)

@@ -3,7 +3,7 @@ import { ArrowRight } from 'lucide-react'
 import { groupCounts, activityBins, gazeDensity } from './chartData'
 import { groups } from './TellReview'
 import { timecode, type Analysis } from './model'
-import { eyeFilters, filterTells, type Tell, type TellGroup } from './tells'
+import { parentGroup, filterTells, type Tell, type TellGroup } from './tells'
 import './charts.css'
 
 const order = Object.keys(groups) as TellGroup[]
@@ -21,7 +21,7 @@ const Mix = memo(function Mix({
 }) {
   const totals = groupCounts(tells)
   const [hover, setHover] = useState<TellGroup | null>(null)
-  const current = filter in eyeFilters ? 'Eyes' : filter
+  const current = parentGroup(filter)
   const active = hover ?? current
   const toggle = (key: TellGroup) => choose(key === filter ? 'All tells' : key)
   let offset = 0

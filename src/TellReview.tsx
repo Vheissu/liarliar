@@ -11,7 +11,7 @@ import {
   ScanFace,
   RotateCcw,
 } from 'lucide-react'
-import { EyeFrames } from './EyeFrames'
+import { FeatureFrames } from './FeatureFrames'
 import { Dialog } from './Dialogs'
 import { excerpt } from './behaviour'
 import { timecode, type Analysis, type Report } from './model'
@@ -47,7 +47,7 @@ const fieldNotes: Record<string, { source: string[]; note: string }> = {
     note: 'In a study of recorded answers, a furrow sometimes came just before a head tilt or shake. Watch the order of the movements. Concentrating can also bring the brows together.',
   },
   smile: {
-    source: ['Schmidt et al. on smile timing', 'https://doi.org/10.1007/s10919-005-0003-x'],
+    source: ['In Search of Duping Delight', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9537388/'],
     note: 'One idea behind “duping delight” is that a smile slips out after a successful bluff. Watch the corners of the mouth as the smile fades. Speech can stretch them too.',
   },
   both: {
@@ -247,8 +247,8 @@ export function TellDetails({
         {tell.group}
         <span className="number">{timecode(tell.at, true)}</span>
       </div>
-      {tell.group === 'Eyes' && (
-        <EyeFrames
+      {(tell.group === 'Eyes' || ['brow', 'furrow', 'smile', 'lips'].includes(tell.kind)) && (
+        <FeatureFrames
           {...{ tell, data, runs }}
           jump={(time) => {
             close()

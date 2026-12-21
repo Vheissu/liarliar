@@ -4,6 +4,11 @@ import type { Tell } from './tells'
 // Use things a viewer can catch in a short, silent clip. A pitch lift or a
 // change from a long-running baseline would make for a bad question.
 export const moves = {
+  brow: 'Eyebrow flash',
+  furrow: 'Brows draw together',
+  smile: 'Mouth corners lift',
+  both: 'Both shoulders rise',
+  tilt: 'Head tilt',
   shake: 'Head shake',
   nod: 'Head nod',
   gaze: 'Gaze shift',
@@ -110,6 +115,26 @@ export function tally(rounds: Round[], guesses: Move[]) {
   return { points, streak, longest }
 }
 
+export function movePoints(move: Move) {
+  switch (move) {
+    case 'brow':
+    case 'furrow':
+      return [33, 263, 105, 107, 334, 336]
+    case 'smile':
+    case 'lips':
+      return [61, 291, 0, 17]
+    case 'tilt':
+    case 'nod':
+    case 'shake':
+      return [10, 152, 234, 454]
+    case 'gaze':
+    case 'closure':
+    case 'burst':
+      return [33, 263, 160, 153, 385, 373]
+    default:
+      return null
+  }
+}
 // Fit one fixed crop around the whole movement. Following the landmark
 // frame by frame would hide a nod or a shake and magnify tracking jitter.
 export function replayZoom(
@@ -121,13 +146,8 @@ export function replayZoom(
   sourceAspect: number,
   viewportAspect: number,
 ) {
-  if (['rhythm', 'shrug', 'touch'].includes(move)) return null
-  const ids =
-    move === 'lips'
-      ? [61, 291, 0, 17]
-      : move === 'nod' || move === 'shake'
-        ? [10, 152, 234, 454]
-        : [33, 263, 160, 153, 385, 373]
+  const ids = movePoints(move)
+  if (!ids) return null
   const positions = ids.map((id) => points.indexOf(id))
   if (positions.includes(-1)) return null
   const w = Math.min(1, sourceAspect / viewportAspect),
