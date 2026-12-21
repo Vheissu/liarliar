@@ -13,7 +13,7 @@ from zipfile import ZipFile
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-from pydantic import BaseModel, Field, FiniteFloat, model_validator
+from pydantic import AfterValidator, BaseModel, Field, FiniteFloat, model_validator
 
 from . import portrait
 from .media import probe
@@ -55,7 +55,16 @@ class Clip(BaseModel):
         return self
 
 
-Reel = Annotated[list[Clip], Field(min_length=1, max_length=5)]
+def check_reel_duration(clips: list[Clip]):
+    # Keep the existing five-minute render budget while allowing more short clips.
+    if sum(len(c.scores) for c in clips) > 5 * MAX_CLIP_FRAMES:
+        raise ValueError("Select at most five minutes of video.")
+    return clips
+
+
+Reel = Annotated[
+    list[Clip], Field(min_length=1, max_length=20), AfterValidator(check_reel_duration)
+]
 
 
 @lru_cache(maxsize=48)
@@ -267,7 +276,7 @@ def render_track(clip, rank, count, size, signals, xy, report, pipe, cancel):
         draw.rectangle((0, bar, w, h), fill=INK)
         draw.text(
             (24, (bar + h) / 2),
-            f"Peak {peak}",
+            f"Peak {peak}" if peak >= 0 else "Unscored",
             font=font(21),
             fill=colour(peak),
             anchor="lm",
@@ -362,7 +371,11 @@ def portrait_hud(draw, rank, count, t, score, shifts, row, peak, progress, title
     rows, label = title
     draw.rounded_rectangle((78, 1330, 906, 1460), 16, fill=INK)
     draw.text(
-        (108, 1389), f"Peak {peak}", font=font(33), fill=colour(peak), anchor="lm"
+        (108, 1389),
+        f"Peak {peak}" if peak >= 0 else "Unscored",
+        font=font(33),
+        fill=colour(peak),
+        anchor="lm",
     )
     for j, line in enumerate(rows):
         draw.text(
@@ -637,4 +650,5 @@ def render(
             encode([clip], scratch)
             timestamp = stamp(clip.peak).replace(":", "-")
             peak = clip.scores[clip.peak_index]
-            archive.write(scratch, f"{rank:02d}-at-{timestamp}-peak-{peak}.mp4")
+            score = f"peak-{peak}" if peak >= 0 else "unscored"
+            archive.write(scratch, f"{rank:02d}-at-{timestamp}-{score}.mp4")

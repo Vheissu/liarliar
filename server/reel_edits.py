@@ -30,16 +30,35 @@ class Edit(BaseModel):
     cut: Cut | None
 
 
+class CustomHighlight(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid", str_strip_whitespace=True)
+    id: str = Field(pattern=r"^[a-zA-Z0-9_-]{1,64}$")
+    startFrame: int = Field(ge=0)
+    frames: int = Field(ge=FPS, le=MAX_CLIP_FRAMES)
+    title: str = Field(min_length=1, max_length=80)
+    selected: bool
+
+
 class ReelEdits(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
     vertical: bool = False
     separate: bool = False
     windowSeconds: Literal[0, 2, 4] = 2
     clips: list[Edit] = Field(default_factory=list)
+    custom: list[CustomHighlight] = Field(default_factory=list)
 
 
 class ReelUpdate(ReelEdits):
-    clips: list[Edit] = Field(min_length=1, max_length=5)
+    clips: list[Edit] = Field(max_length=5)
+
+    @model_validator(mode="after")
+    def valid_selection(self):
+        # An empty custom list explicitly removes the last manual highlight.
+        if not self.clips and "custom" not in self.model_fields_set:
+            raise ValueError("Missing highlight edits.")
+        if len({c.id for c in self.custom}) != len(self.custom):
+            raise ValueError("Duplicate highlight ID.")
+        return self
 
 
 def read_edits(path: Path):
@@ -55,7 +74,11 @@ def update_edits(path: Path, report: Path, update: ReelUpdate):
     duration = json.loads(report.read_text())["duration"]
     # Different focus and window settings can hide previously edited peaks.
     # Update only the peaks shown in the picker, including explicit resets.
-    clips = {clip.peak: clip for clip in read_edits(path).clips}
+    previous = read_edits(path)
+    for item in update.custom:
+        if item.startFrame + item.frames > duration * FPS + 1e-6:
+            raise HTTPException(422, "Highlight timing falls outside the video.")
+    clips = {clip.peak: clip for clip in previous.clips}
     for edit in update.clips:
         cut = edit.cut
         if edit.peak >= duration or (
@@ -68,6 +91,8 @@ def update_edits(path: Path, report: Path, update: ReelUpdate):
             raise HTTPException(422, "Highlight timing falls outside the video.")
         clips[edit.peak] = edit
     settings = update.model_dump()
+    if "custom" not in update.model_fields_set:
+        settings["custom"] = [item.model_dump() for item in previous.custom]
     settings["clips"] = [clip.model_dump() for clip in clips.values()]
     try:
         save(path, settings)

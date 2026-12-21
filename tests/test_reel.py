@@ -37,7 +37,8 @@ def test_clip_length_and_missing_analysis():
         assert client.post(url, json=[sample_clip()]).status_code == 403
         for payload in [
             [],
-            [sample_clip()] * 6,
+            [sample_clip()] * 21,
+            [dict(sample_clip(), scores=[10] * 1800, shifts=[1] * 1800)] * 6,
             [dict(sample_clip(), scores=[90])],
             [dict(sample_clip(), peak=48)],
             [dict(sample_clip(), start=-1)],
@@ -221,7 +222,7 @@ def test_saved_edits_survive_restart_and_belong_to_one_analysis():
         assert client.patch(first, json=settings, headers=HEADERS).is_success
         assert client.get(second).json()["clips"] == []
     with TestClient(api.app) as client:
-        assert client.get(first).json() == settings
+        assert client.get(first).json() == dict(settings, custom=[])
         other = dict(clip, peak=14.75)
         assert client.patch(
             first, json=dict(settings, clips=[other]), headers=HEADERS
@@ -258,3 +259,54 @@ def test_sample_edits_validate_and_do_not_touch_bundled_files():
         ):
             assert patch(items).status_code == 422
         assert client.get(url).json()["clips"] == [clip]
+
+
+def test_custom_highlights_without_suggestions_and_legacy_updates():
+    url = "/api/analyses/sample/reel-edits"
+    item = {
+        "id": "first",
+        "title": "Opening",
+        "startFrame": 0,
+        "frames": 60,
+        "selected": True,
+    }
+    second = dict(item, id="second", title="Also at zero", selected=False)
+    with TestClient(api.app) as client:
+
+        def write(items):
+            return client.patch(
+                url, headers=HEADERS, json={"clips": [], "custom": items}
+            )
+
+        assert write([item, second]).is_success
+        for invalid in [
+            dict(item, startFrame=-2),
+            dict(item, startFrame=10000),
+            dict(item, frames=29),
+            dict(item, frames=1801),
+            dict(item, title="  "),
+        ]:
+            assert write([invalid]).status_code == 422
+        assert write([item, item]).status_code == 422
+        auto = {"peak": 2, "cut": None, "selected": False}
+        assert client.patch(url, headers=HEADERS, json={"clips": [auto]}).is_success
+        assert client.get(url).json()["custom"] == [item, second]
+        assert write([second]).is_success
+        assert client.get(url).json()["custom"] == [second]
+        assert write([]).is_success
+        assert client.get(url).json()["custom"] == []
+        assert client.get(url).json()["clips"] == [auto]
+
+
+def test_more_than_five_short_clips_including_unscored(tmp_path):
+    unscored = dict(sample_clip(), scores=[-1] * 30, shifts=[-1] * 30)
+    with TestClient(api.app) as client:
+        result = client.post(
+            "/api/analyses/sample/reel?separate=true",
+            headers=HEADERS,
+            json=[sample_clip()] * 5 + [unscored],
+        )
+    assert result.status_code == 200
+    with ZipFile(BytesIO(result.content)) as archive:
+        assert len(archive.namelist()) == 6
+        assert archive.namelist()[-1].endswith("-unscored.mp4")
