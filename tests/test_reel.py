@@ -109,3 +109,18 @@ def test_fractional_audio_duration(tmp_path):
     video, audio = data["streams"]
     assert int(video["nb_frames"]) == 113
     assert abs(float(video["duration"]) - float(audio["duration"])) < 0.002
+
+
+def test_vertical_captions_balance_without_retiming():
+    text = "A longer sentence should never leave a single word alone"
+    transcript = [{"start": 4, "end": 5, "text": text}]
+    face = font(49)
+    width = face.getlength(text.rsplit(" ", 1)[0]) + 1
+    pages = list(captions(transcript, Clip(**sample_clip()), face, width, balance=True))
+    assert len(pages) == 1
+    a, b, rows = pages[0]
+    assert (a, b) == (4, 5)
+    assert " ".join(rows) == text and len(rows) == 2
+    assert all(
+        face.getlength(line) <= width and len(line.split()) >= 3 for line in rows
+    )

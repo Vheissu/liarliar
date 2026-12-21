@@ -7,7 +7,7 @@ import numpy as np
 
 SIZE = WIDTH, HEIGHT = (1080, 1920)
 # Reserve the top for the score and the area below the chin for subtitles.
-FACE_AREA = (95, 395, 905, 1045)
+FACE_AREA = (95, 384, 905, 1045)
 
 
 @dataclass(frozen=True)

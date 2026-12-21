@@ -97,7 +97,21 @@ def lines(text, face, width):
     return [s.strip() for s in result if s.strip()]
 
 
-def captions(transcript, clip, face, width):
+def balanced(rows, face, width):
+    """Move a line break without changing the caption's words or timing."""
+    if len(rows) != 2:
+        return rows
+    a, b = rows
+    while " " in a:
+        before, word = a.rsplit(" ", 1)
+        after = word + " " + b
+        if face.getlength(after) > width or face.getlength(after) >= face.getlength(a):
+            break
+        a, b = before, after
+    return [a, b]
+
+
+def captions(transcript, clip, face, width, *, balance=False):
     # The transcript has segment times. Split long segments into two-line
     # pages in proportion to the text length, preserving the source words.
     for seg in transcript:
@@ -111,6 +125,8 @@ def captions(transcript, clip, face, width):
             page = rows[i : i + 2]
             start = a + (b - a) * done / total
             done += sum(map(len, page))
+            if balance:
+                page = balanced(page, face, width)
             yield start, a + (b - a) * done / total, page
 
 
@@ -362,7 +378,7 @@ def render_vertical(clip, rank, count, video, signals, xy, report, pipe, cancel)
     ]
     crops = portrait.follow(w, h, faces, cuts, FPS)
     caption_face = font(49)
-    pages = list(captions(report["transcript"], clip, caption_face, 776))
+    pages = list(captions(report["transcript"], clip, caption_face, 776, balance=True))
     title = portrait_title(clip.title)
     peak = clip.scores[clip.peak_index]
     # Decode only this clip and stream frames straight into the final encode.
