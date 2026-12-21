@@ -200,3 +200,61 @@ def test_caption_edges_ignore_fractional_frames_from_adjacent_lines():
     ]
     pages = list(captions(transcript, Clip(**sample_clip()), font(22), 300))
     assert pages == [(4.01, 4.99, ["Selected"])]
+
+
+def test_saved_edits_survive_restart_and_belong_to_one_analysis():
+    jobs = ["a" * 32, "b" * 32]
+
+    def url(job):
+        return f"/api/analyses/{job}/reel-edits"
+
+    first, second = map(url, jobs)
+    clip = {"peak": 4.25, "cut": {"lead": 45, "frames": 180}, "selected": False}
+    settings = {"clips": [clip], "vertical": True, "separate": True, "windowSeconds": 4}
+    with TestClient(api.app) as client:
+        for job in jobs:
+            folder = api.JOBS / job
+            folder.mkdir()
+            api.save(folder / "meta.json", {"state": "ready"})
+            api.save(folder / "report.json", {"duration": 24})
+        assert client.patch(first, json=settings).status_code == 403
+        assert client.patch(first, json=settings, headers=HEADERS).is_success
+        assert client.get(second).json()["clips"] == []
+    with TestClient(api.app) as client:
+        assert client.get(first).json() == settings
+        other = dict(clip, peak=14.75)
+        assert client.patch(
+            first, json=dict(settings, clips=[other]), headers=HEADERS
+        ).is_success
+        reset = dict(clip, cut=None, selected=True)
+        assert client.patch(
+            first, json=dict(settings, clips=[reset]), headers=HEADERS
+        ).is_success
+        assert client.get(first).json()["clips"] == [reset, other]
+        assert client.delete(
+            first.removesuffix("/reel-edits"), headers=HEADERS
+        ).is_success
+        assert not (api.JOBS / jobs[0]).exists()
+        assert client.get(first).status_code == 404
+
+
+def test_sample_edits_validate_and_do_not_touch_bundled_files():
+    url = "/api/analyses/sample/reel-edits"
+    clip = {"peak": 4, "cut": {"lead": 30, "frames": 120}, "selected": True}
+    with TestClient(api.app) as client:
+
+        def patch(items):
+            return client.patch(url, headers=HEADERS, json={"clips": items})
+
+        assert patch([clip]).is_success
+        assert (api.JOBS.parent / "sample-reel-edits.json").is_file()
+        for items in (
+            [],
+            [clip] * 6,
+            [dict(clip, peak=3000)],
+            [dict(clip, cut={"lead": 30, "frames": 30})],
+            [dict(clip, peak=0.1)],
+            [dict(clip, cut={"lead": 0, "frames": 1801})],
+        ):
+            assert patch(items).status_code == 422
+        assert client.get(url).json()["clips"] == [clip]

@@ -23,6 +23,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .media import MAX_BYTES, youtube_id
 from .reel import Reel, render
+from .reel_edits import ReelUpdate, read_edits, update_edits
 from .settings import JOBS, MODEL, ROOT, MediaError, save
 
 running: dict[str, subprocess.Popen] = {}
@@ -197,6 +198,33 @@ def focus(job: str, timestamps: list[FiniteFloat]):
         raise HTTPException(
             409, "Couldn’t read the face track for this recording."
         ) from exc
+
+
+def edit_paths(job: str):
+    folder = location(job)
+    report = folder / "report.json"
+    if not report.is_file():
+        raise HTTPException(409, "Wait for the analysis to finish.")
+    # Keep the bundled example read-only.
+    path = (
+        JOBS.parent / "sample-reel-edits.json"
+        if folder == SAMPLE
+        else folder / "reel-edits.json"
+    )
+    return path, report
+
+
+@app.get("/api/analyses/{job}/reel-edits")
+async def get_reel_edits(job: str):
+    path, _ = edit_paths(job)
+    return read_edits(path)
+
+
+@app.patch("/api/analyses/{job}/reel-edits")
+async def save_reel_edits(job: str, update: ReelUpdate):
+    path, report = edit_paths(job)
+    update_edits(path, report, update)
+    return {"saved": True}
 
 
 @app.post("/api/analyses/{job}/reel")

@@ -1,0 +1,75 @@
+"""Small, per-analysis reel settings. Scores and video are rebuilt on export."""
+
+import json
+from pathlib import Path
+from typing import Annotated, Literal
+
+from fastapi import HTTPException
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, model_validator
+
+from .reel import FPS, MAX_CLIP_FRAMES
+from .settings import save
+
+
+class Cut(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    lead: int = Field(ge=0)
+    frames: int = Field(ge=FPS, le=MAX_CLIP_FRAMES)
+
+    @model_validator(mode="after")
+    def contains_peak(self):
+        if self.lead >= self.frames:
+            raise ValueError("Keep the peak in the clip.")
+        return self
+
+
+class Edit(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    peak: Annotated[FiniteFloat, Field(ge=0)]
+    selected: bool
+    cut: Cut | None
+
+
+class ReelEdits(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    vertical: bool = False
+    separate: bool = False
+    windowSeconds: Literal[0, 2, 4] = 2
+    clips: list[Edit] = Field(default_factory=list)
+
+
+class ReelUpdate(ReelEdits):
+    clips: list[Edit] = Field(min_length=1, max_length=5)
+
+
+def read_edits(path: Path):
+    if not path.exists():
+        return ReelEdits()
+    try:
+        return ReelEdits.model_validate_json(path.read_bytes())
+    except (ValueError, OSError) as exc:
+        raise HTTPException(409, "Couldn’t read saved highlight edits.") from exc
+
+
+def update_edits(path: Path, report: Path, update: ReelUpdate):
+    duration = json.loads(report.read_text())["duration"]
+    # Different focus and window settings can hide previously edited peaks.
+    # Update only the peaks shown in the picker, including explicit resets.
+    clips = {clip.peak: clip for clip in read_edits(path).clips}
+    for edit in update.clips:
+        cut = edit.cut
+        if edit.peak >= duration or (
+            cut
+            and (
+                edit.peak - cut.lead / FPS < -1e-6
+                or edit.peak + (cut.frames - cut.lead) / FPS > duration + 1e-6
+            )
+        ):
+            raise HTTPException(422, "Highlight timing falls outside the video.")
+        clips[edit.peak] = edit
+    settings = update.model_dump()
+    settings["clips"] = [clip.model_dump() for clip in clips.values()]
+    try:
+        save(path, settings)
+    except OSError as exc:
+        raise HTTPException(500, "Couldn’t save highlight edits.") from exc
