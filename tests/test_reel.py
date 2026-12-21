@@ -222,7 +222,7 @@ def test_saved_edits_survive_restart_and_belong_to_one_analysis():
         assert client.patch(first, json=settings, headers=HEADERS).is_success
         assert client.get(second).json()["clips"] == []
     with TestClient(api.app) as client:
-        assert client.get(first).json() == dict(settings, custom=[])
+        assert client.get(first).json() == dict(settings, custom=[], order=[])
         other = dict(clip, peak=14.75)
         assert client.patch(
             first, json=dict(settings, clips=[other]), headers=HEADERS
@@ -310,3 +310,36 @@ def test_more_than_five_short_clips_including_unscored(tmp_path):
     with ZipFile(BytesIO(result.content)) as archive:
         assert len(archive.namelist()) == 6
         assert archive.namelist()[-1].endswith("-unscored.mp4")
+
+
+def test_mixed_order_survives_reload_legacy_updates_and_removal():
+    url = "/api/analyses/sample/reel-edits"
+    first = {"peak": 2, "cut": None, "selected": True}
+    custom = {
+        "id": "2",
+        "title": "Opening",
+        "startFrame": 0,
+        "frames": 60,
+        "selected": True,
+    }
+    settings = {
+        "clips": [first, dict(first, peak=9.5, selected=False)],
+        "custom": [custom],
+        "order": [9.5, "2", 2],
+    }
+    with TestClient(api.app) as client:
+        assert client.patch(url, headers=HEADERS, json=settings).is_success
+    with TestClient(api.app) as client:
+        for invalid in [[2, 2], ["missing"], [False], [-1], [99]]:
+            assert (
+                client.patch(
+                    url, headers=HEADERS, json=dict(settings, order=invalid)
+                ).status_code
+                == 422
+            )
+        assert client.patch(url, headers=HEADERS, json={"clips": [first]}).is_success
+        assert client.get(url).json()["order"] == [9.5, "2", 2]
+        assert client.patch(
+            url, headers=HEADERS, json={"clips": [first], "custom": []}
+        ).is_success
+        assert client.get(url).json()["order"] == [9.5, 2]

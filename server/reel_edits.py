@@ -30,9 +30,13 @@ class Edit(BaseModel):
     cut: Cut | None
 
 
+CustomId = Annotated[str, Field(pattern=r"^[a-zA-Z0-9_-]{1,64}$")]
+ClipKey = CustomId | Annotated[FiniteFloat, Field(ge=0)]
+
+
 class CustomHighlight(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid", str_strip_whitespace=True)
-    id: str = Field(pattern=r"^[a-zA-Z0-9_-]{1,64}$")
+    id: CustomId
     startFrame: int = Field(ge=0)
     frames: int = Field(ge=FPS, le=MAX_CLIP_FRAMES)
     title: str = Field(min_length=1, max_length=80)
@@ -46,6 +50,8 @@ class ReelEdits(BaseModel):
     windowSeconds: Literal[0, 2, 4] = 2
     clips: list[Edit] = Field(default_factory=list)
     custom: list[CustomHighlight] = Field(default_factory=list)
+    # String IDs identify custom clips. Numbers identify suggested peaks.
+    order: list[ClipKey] = Field(default_factory=list)
 
 
 class ReelUpdate(ReelEdits):
@@ -58,6 +64,8 @@ class ReelUpdate(ReelEdits):
             raise ValueError("Missing highlight edits.")
         if len({c.id for c in self.custom}) != len(self.custom):
             raise ValueError("Duplicate highlight ID.")
+        if len(set(self.order)) != len(self.order):
+            raise ValueError("Duplicate clip in reel order.")
         return self
 
 
@@ -94,6 +102,11 @@ def update_edits(path: Path, report: Path, update: ReelUpdate):
     if "custom" not in update.model_fields_set:
         settings["custom"] = [item.model_dump() for item in previous.custom]
     settings["clips"] = [clip.model_dump() for clip in clips.values()]
+    known = set(clips) | {item["id"] for item in settings["custom"]}
+    if "order" not in update.model_fields_set:
+        settings["order"] = [key for key in previous.order if key in known]
+    elif not known.issuperset(update.order):
+        raise HTTPException(422, "Unknown highlight in reel order.")
     try:
         save(path, settings)
     except OSError as exc:
