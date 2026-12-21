@@ -88,16 +88,7 @@ export function formatValue(metric: Metric, v: number | null) {
   return v.toFixed(metric === 'pitch' ? 0 : 1).replace('-', '−')
 }
 
-export function atTime(frames: Frame[], time: number) {
-  let first = 0,
-    last = frames.length
-  while (first + 1 < last) {
-    const mid = (first + last) >> 1
-    if (frames[mid][0] <= time + 0.00001) first = mid
-    else last = mid
-  }
-  return first
-}
+export { atTime } from './frames'
 
 export const urlFor = (id: string, asset: string) => '/api/analyses/' + id + '/' + asset
 

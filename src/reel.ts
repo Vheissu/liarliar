@@ -1,3 +1,4 @@
+import { atTime } from './frames.ts'
 import type { Analysis, Segment } from './model'
 import type { Behaviour, Focus } from './behaviour'
 import type { Risk } from './risk'
@@ -67,23 +68,84 @@ export function highlights(
       clips.some((c) => c.start < start + count / fps && start < c.start + c.scores.length / fps)
     )
       continue
-    const scores: number[] = [],
-      shifts: number[] = []
-    let j = index
-    while (j > 0 && frames[j][0] > start) j--
-    for (let n = 0; n < count; n++) {
-      const t = start + n / fps
-      while (j + 1 < frames.length && frames[j + 1][0] <= t + 0.00001) j++
-      scores.push(risk.scores[j])
-      shifts.push(behaviour.readings[j]?.count ?? -1)
-    }
-    clips.push({
-      start,
-      peak,
-      title: tells.map((t) => t.title).join(' · ') || 'Signal shifts',
-      scores,
-      shifts,
-    })
+    clips.push(
+      sampleClip(
+        { start, peak, title: tells.map((t) => t.title).join(' · ') || 'Signal shifts' },
+        count,
+        frames,
+        risk,
+        behaviour,
+      ),
+    )
   }
   return clips
+}
+
+// Resample saved measurements on the same frame grid for both automatic and
+// manual cuts. An out-of-focus frame has no score or movement count.
+function sampleClip(
+  clip: Pick<Highlight, 'start' | 'peak' | 'title'>,
+  count: number,
+  frames: Analysis['signals']['frames'],
+  risk: Risk,
+  behaviour: Behaviour,
+): Highlight {
+  const scores: number[] = [],
+    shifts: number[] = []
+  let j = atTime(frames, clip.start)
+  for (let n = 0; n < count; n++) {
+    const t = clip.start + n / fps
+    while (j + 1 < frames.length && frames[j + 1][0] <= t + 0.00001) j++
+    scores.push(risk.scores[j])
+    shifts.push(risk.scores[j] < 0 ? -1 : (behaviour.readings[j]?.count ?? -1))
+  }
+  return { ...clip, scores, shifts }
+}
+
+export type Edge = 'start' | 'end'
+export const clipEnd = (clip: Highlight) => clip.start + clip.scores.length / fps
+const maxFrames = fps * 60
+
+// Frame offsets are relative to the peak. End is exclusive, so leave at
+// least one frame after offset zero, even for a peak at the end of a shot.
+export function editBounds(clip: Highlight, duration: number, edge: Edge) {
+  const start = Math.round((clip.start - clip.peak) * fps)
+  const end = start + clip.scores.length
+  const [low, high] =
+    edge === 'start'
+      ? [Math.max(end - maxFrames, -Math.floor(clip.peak * fps + 1e-6)), Math.min(0, end - fps)]
+      : [
+          Math.max(1, start + fps),
+          Math.min(start + maxFrames, Math.floor((duration - clip.peak) * fps + 1e-6)),
+        ]
+  return { min: Math.max(0, clip.peak + low / fps), max: Math.min(duration, clip.peak + high / fps) }
+}
+
+export function retime(
+  clip: Highlight,
+  edge: Edge,
+  time: number,
+  { signals: { frames }, report }: Analysis,
+  risk: Risk,
+  behaviour: Behaviour,
+) {
+  const { min, max } = editBounds(clip, report.duration, edge)
+  const target = clamp(time, min, max)
+  const lead = Math.round((clip.peak - (edge === 'start' ? target : clip.start)) * fps)
+  const tail = Math.round(((edge === 'end' ? target : clipEnd(clip)) - clip.peak) * fps)
+  const start = Math.max(0, clip.peak - lead / fps)
+  return sampleClip({ ...clip, start }, lead + tail, frames, risk, behaviour)
+}
+
+export function adjacentLine(clip: Highlight, transcript: Segment[], edge: Edge) {
+  // Skip sub-frame slivers from snapping the previous edit to the 30 fps grid.
+  if (edge === 'start') {
+    const line = transcript.findLast((s) => s.start < clip.start - 1 / fps)
+    if (line)
+      return { text: line.text, time: clip.peak - Math.ceil((clip.peak - line.start) * fps - 1e-6) / fps }
+  } else {
+    const line = transcript.find((s) => s.end > clipEnd(clip) + 1 / fps)
+    if (line)
+      return { text: line.text, time: clip.peak + Math.ceil((line.end - clip.peak) * fps - 1e-6) / fps }
+  }
 }

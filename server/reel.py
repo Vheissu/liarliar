@@ -20,6 +20,7 @@ from .media import probe
 from .settings import ROOT, MediaError
 
 FPS = 30
+MAX_CLIP_FRAMES = 60 * FPS
 MINT = "#76f4bf"
 INK = (6, 14, 18, 231)
 LIGHT = "#d1dfe6"
@@ -31,9 +32,9 @@ class Clip(BaseModel):
     peak: FiniteFloat
     title: str = Field(min_length=1, max_length=512)
     scores: list[Annotated[int, Field(ge=-1, le=100)]] = Field(
-        min_length=FPS, max_length=14 * FPS
+        min_length=FPS, max_length=MAX_CLIP_FRAMES
     )
-    shifts: list[Annotated[int, Field(ge=-1, le=4)]] = Field(max_length=14 * FPS)
+    shifts: list[Annotated[int, Field(ge=-1, le=4)]] = Field(max_length=MAX_CLIP_FRAMES)
 
     @property
     def length(self):

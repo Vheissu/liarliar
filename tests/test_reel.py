@@ -6,6 +6,7 @@ from zipfile import ZipFile
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 
 from server import app as api
 from server.reel import Clip, captions, font, render
@@ -180,3 +181,12 @@ def test_separate_highlights_download(tmp_path, vertical):
             for stream in (video, audio):
                 assert abs(float(stream["start_time"])) < 0.002
                 assert abs(float(stream["duration"]) - count / 30) < 0.002
+
+
+def test_manual_clip_length_limit():
+    def clip(n):
+        return Clip(**dict(sample_clip(), scores=[40] * n, shifts=[0] * n))
+
+    assert clip(1800).length == 60
+    with pytest.raises(ValidationError):
+        clip(1801)

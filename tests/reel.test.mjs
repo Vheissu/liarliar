@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { highlights, fps } from '../src/reel.ts'
+import { highlights, fps, clipEnd, retime, adjacentLine } from '../src/reel.ts'
 
 function plan(peaks, transcript = [], focus = null) {
   const frames = Array.from({ length: 1000 }, (_, i) => [i * 0.05])
@@ -38,4 +38,59 @@ test('use caption boundaries and keep clips inside selected appearances', () => 
   assert.equal(focused[0].start, 4)
   assert.ok(focused[0].start + focused[0].scores.length / fps <= 6.05)
   assert.deepEqual(plan([], segs), [])
+})
+
+test('manual edits resample the source, including gaps, and keep the peak on a frame', () => {
+  const frames = [[0], [1.1], [2.23], [3.21], [4.78], [7.5]]
+  const data = { signals: { frames }, report: { duration: 10, transcript: [] } }
+  const risk = { scores: [-1, 6, 39, 87, 42, -1], peaks: [3], drivers: [] }
+  const behaviour = { readings: frames.map((_, i) => ({ count: i % 5 })) }
+  const [original] = highlights(data, risk, behaviour, null)
+  const longer = retime(original, 'start', 0, data, risk, behaviour)
+  const clip = retime(longer, 'end', 10, data, risk, behaviour)
+  assert.ok(clip.start >= 0 && clip.start < 1 / fps)
+  assert.ok(clipEnd(clip) <= 10 && clipEnd(clip) > 10 - 1 / fps)
+  assert.ok(clip.start < original.start && clipEnd(clip) > clipEnd(original))
+  assert.equal(clip.peak, original.peak)
+  const peak = Math.round((clip.peak - clip.start) * fps)
+  assert.equal(clip.scores[peak], 87)
+  assert.equal(clip.scores[peak - 1], 39)
+  assert.equal(clip.shifts[peak], 3)
+  assert.equal(clip.shifts[0], -1)
+  assert.equal(clip.scores.at(-1), -1)
+  assert.equal(clip.scores.length, clip.shifts.length)
+})
+
+test('edits stay within one to sixty seconds and always include the peak', () => {
+  const [clip] = plan([500])
+  const edit = (c, edge, t) =>
+    retime(
+      c,
+      edge,
+      t,
+      { report: { duration: 120 }, signals: { frames: [[0]] } },
+      { scores: [50] },
+      { readings: [] },
+    )
+  const early = edit(clip, 'start', -8)
+  assert.equal(early.start, 0)
+  assert.equal(edit(early, 'end', 100).scores.length, 60 * fps)
+  const late = edit(clip, 'start', 100)
+  assert.equal(late.start, clip.peak)
+  assert.equal(edit(late, 'end', 1).scores.length, fps)
+  const cut = edit(clip, 'end', 0)
+  assert.ok(Math.abs(clipEnd(cut) - clip.peak - 1 / fps) < 1e-6)
+  assert.equal(edit(cut, 'start', 100).scores.length, fps)
+})
+
+test('adding dialogue covers the whole line and skips sub-frame rounding at both ends', () => {
+  const [clip] = plan([100], [{ start: 3, end: 7, text: 'Current.' }])
+  const lines = [
+    { start: 1.34, end: 2.97, text: 'Earlier.' },
+    { start: 2.99, end: 7.02, text: 'Current.' },
+    { start: 7.02, end: 8.01, text: 'Later.' },
+  ]
+  assert.ok(adjacentLine(clip, lines, 'start').time <= 1.34)
+  assert.ok(adjacentLine(clip, lines, 'end').time >= 8.01)
+  assert.equal(adjacentLine(clip, [], 'end'), undefined)
 })
