@@ -24,7 +24,7 @@ import { combinations, type WindowSeconds } from './combinations'
 import { RiskChart, RiskDialog, RiskMeter } from './RiskChart'
 import { ReelDialog } from './ReelDialog'
 import { useReelEdits } from './useReelEdits'
-import { highlights, restoreReel, retime, type Highlight, type ReelDraft } from './reel'
+import { customHighlight, highlights, restoreReel, retime, type Highlight, type ReelDraft } from './reel'
 import { scoreRisk } from './risk'
 import { Charts } from './Charts'
 import { Monitor } from './Graph'
@@ -59,7 +59,12 @@ export function Player({
   const [full, setFull] = useState(false)
   const [captions, showCaptions] = useState(false)
   const saved = useReelEdits(report.id, data.reelEdits)
-  const [reel, setReel] = useState<{ initial: Highlight[]; draft: ReelDraft } | null>(null)
+  const [reel, setReel] = useState<{
+    initial: Highlight[]
+    draft: ReelDraft
+    playhead: number
+    create: boolean
+  } | null>(null)
   const [menu, setMenu] = useState(false)
   const [error, setError] = useState('')
   const [tab, setTab] = useState<ReviewTab>('Tells')
@@ -303,6 +308,19 @@ export function Player({
     return () => v.cancelVideoFrameCallback(id)
   }, [playing])
 
+  function openReel(create: boolean) {
+    setMenu(false)
+    stop.current = null
+    video.current?.pause()
+    const initial = highlights(data, risk, behaviour, focus)
+    setReel({
+      initial,
+      draft: restoreReel(initial, saved.edits, data, risk, behaviour),
+      playhead: video.current?.currentTime ?? time,
+      create,
+    })
+  }
+
   function fullscreen() {
     if (document.fullscreenElement) void document.exitFullscreen()
     else if (screen.current?.requestFullscreen) void screen.current.requestFullscreen()
@@ -382,17 +400,11 @@ export function Player({
             </button>
             {menu && (
               <div className="popup">
-                <button
-                  disabled={control.busy}
-                  onClick={() => {
-                    setMenu(false)
-                    stop.current = null
-                    video.current?.pause()
-                    const initial = highlights(data, risk, behaviour, focus)
-                    setReel({ initial, draft: restoreReel(initial, saved.edits, data, risk, behaviour) })
-                  }}
-                >
+                <button disabled={control.busy} onClick={() => openReel(false)}>
                   Highlight reel <small>MP4</small>
+                </button>
+                <button disabled={control.busy || report.duration < 1} onClick={() => openReel(true)}>
+                  New highlight <small>{timecode(time)}</small>
                 </button>
                 <button
                   onClick={() => {
@@ -567,6 +579,9 @@ export function Player({
       {reel && (
         <ReelDialog
           initial={reel.initial}
+          playhead={reel.playhead}
+          create={reel.create}
+          makeClip={(item) => customHighlight(item, data, risk, behaviour)}
           draft={reel.draft}
           saved={saved}
           seconds={seconds}

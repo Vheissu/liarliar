@@ -6,7 +6,7 @@ import type { ReelEdits } from './reel'
 export function useReelEdits(id: string, initial: ReelEdits | null) {
   const [edits, setEdits] = useState(initial)
   const [status, setStatus] = useState<'saving' | 'saved' | 'failed' | 'unavailable' | 'idle'>(
-    !initial ? 'unavailable' : initial.clips.length ? 'saved' : 'idle',
+    !initial ? 'unavailable' : initial.clips.length || initial.custom.length ? 'saved' : 'idle',
   )
   const queue = useRef<ReelEdits[]>([])
   const writing = useRef(false)
@@ -17,11 +17,12 @@ export function useReelEdits(id: string, initial: ReelEdits | null) {
     setStatus('saving')
     try {
       while (queue.current.length) {
+        const body = JSON.stringify(queue.current[0])
         await fetchData(urlFor(id, 'reel-edits'), {
           method: 'PATCH',
-          keepalive: true,
+          keepalive: new Blob([body]).size < 65536,
           headers: { 'X-Liar-Liar': '1', 'Content-Type': 'application/json' },
-          body: JSON.stringify(queue.current[0]),
+          body,
         })
         queue.current.shift()
       }

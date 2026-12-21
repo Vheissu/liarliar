@@ -6,7 +6,9 @@ import { adjacentLine, clipEnd, editBounds, fps, type Edge, type Highlight } fro
 
 interface EditorProps {
   clip: Highlight
-  original: Highlight
+  original?: Highlight
+  remove: () => void
+  rename: (title: string) => void
   report: Report
   vertical: boolean
   change: (edge: Edge, time: number) => Highlight
@@ -31,6 +33,8 @@ function parseCut(text: string) {
 export function ClipEditor({
   clip,
   original,
+  remove,
+  rename,
   report,
   vertical,
   change,
@@ -46,7 +50,9 @@ export function ClipEditor({
   const [playing, setPlaying] = useState(false)
   const [cursor, seek] = useState(clip.start)
   const [draft, setDraft] = useState<{ edge: Edge; text: string } | null>(null)
+  const [confirm, setConfirm] = useState(false)
   const [playError, setPlayError] = useState(false)
+  const hasScore = clip.scores.some((score) => score >= 0)
   const end = clipEnd(clip)
   const length = clip.scores.length / fps
   const caption = excerpt(
@@ -103,20 +109,41 @@ export function ClipEditor({
     <>
       <div className="cut-meta">
         <span>
-          {saving ? 'Saving…' : 'Source'} · Peak{' '}
-          <strong className="number">{timecode(clip.peak, true)}</strong>
+          {saving ? 'Saving…' : 'Source'} ·{' '}
+          {hasScore ? (
+            <>
+              Peak <strong className="number">{timecode(clip.peak, true)}</strong>
+            </>
+          ) : (
+            'Unscored'
+          )}
         </span>
-        <button
-          disabled={busy || (clip === original && !draft)}
-          onClick={() => {
-            setDraft(null)
-            reset()
-            jump(original.start)
-          }}
-        >
-          <RotateCcw size={14} />
-          Reset
-        </button>
+        {original ? (
+          <button
+            disabled={busy || (clip === original && !draft)}
+            onClick={() => {
+              setDraft(null)
+              reset()
+              jump(original.start)
+            }}
+          >
+            <RotateCcw size={14} />
+            Reset
+          </button>
+        ) : confirm ? (
+          <div className="confirm">
+            <button disabled={busy} onClick={() => setConfirm(false)}>
+              Keep
+            </button>
+            <button disabled={busy} onClick={remove}>
+              Delete
+            </button>
+          </div>
+        ) : (
+          <button disabled={busy} onClick={() => setConfirm(true)}>
+            Remove
+          </button>
+        )}
       </div>
       <div className="cut-source">
         <video
@@ -160,7 +187,7 @@ export function ClipEditor({
             aria-valuetext={timecode(cursor, true)}
             onChange={(e) => jump(Math.min(end - 1 / fps, e.target.valueAsNumber))}
           />
-          <i style={{ left: ((clip.peak - clip.start) / length) * 100 + '%' }} />
+          {hasScore && <i style={{ left: ((clip.peak - clip.start) / length) * 100 + '%' }} />}
         </div>
         <span className="number">{length.toFixed(2)}s</span>
       </div>
@@ -228,6 +255,24 @@ export function ClipEditor({
           )
         })}
       </fieldset>
+      {clip.customId && (
+        <label className="highlight-name">
+          Clip title
+          <input
+            disabled={busy}
+            defaultValue={clip.title}
+            maxLength={80}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.currentTarget.blur()
+            }}
+            onBlur={(e) => {
+              const value = e.target.value.trim() || 'Custom highlight'
+              e.target.value = value
+              if (value !== clip.title) rename(value)
+            }}
+          />
+        </label>
+      )}
       {invalid && (
         <p role="alert">
           Enter a time between {timecode(bounds.min, true)} and {timecode(bounds.max, true)}.

@@ -4,7 +4,15 @@ import type { Behaviour, Focus } from './behaviour'
 import type { Risk } from './risk'
 
 export const fps = 30
+export type CustomClip = {
+  id: string
+  title: string
+  startFrame: number
+  frames: number
+  selected: boolean
+}
 export type Highlight = {
+  customId?: string
   start: number
   peak: number
   title: string
@@ -106,9 +114,52 @@ export type Edge = 'start' | 'end'
 export const clipEnd = (clip: Highlight) => clip.start + clip.scores.length / fps
 const maxFrames = fps * 60
 
+// Custom clips use the video frame grid, independent of suggested peaks.
+export function customRange(start: number, end: number, duration: number) {
+  if (
+    !Number.isFinite(start) ||
+    !Number.isFinite(end) ||
+    start < 0 ||
+    end > duration + 1e-6 ||
+    end <= start
+  )
+    throw new Error('Choose a start and a later end within the video.')
+  const last = Math.floor(duration * fps + 1e-6)
+  // At a fractional video end, shift a one-second selection back by at most a frame.
+  const startFrame =
+    end - start >= 1 - 1e-6 ? Math.min(Math.round(start * fps), last - fps) : Math.round(start * fps)
+  const frames = Math.min(last, Math.round(end * fps)) - startFrame
+  if (frames < fps || frames > maxFrames) throw new Error('Choose a clip between 1 and 60 seconds.')
+  return { startFrame, frames }
+}
+
+export function customHighlight(
+  item: Omit<CustomClip, 'selected'>,
+  data: Analysis,
+  risk: Risk,
+  behaviour: Behaviour,
+): Highlight {
+  const start = item.startFrame / fps
+  const clip = sampleClip(
+    { start, peak: start, title: item.title },
+    item.frames,
+    data.signals.frames,
+    risk,
+    behaviour,
+  )
+  const strongest = clip.scores.indexOf(Math.max(...clip.scores))
+  return { ...clip, customId: item.id, peak: start + strongest / fps }
+}
+
 // Frame offsets are relative to the peak. End is exclusive, so leave at
 // least one frame after offset zero, even for a peak at the end of a shot.
 export function editBounds(clip: Highlight, duration: number, edge: Edge) {
+  if (clip.customId) {
+    const end = clipEnd(clip)
+    return edge === 'start'
+      ? { min: Math.max(0, end - 60), max: end - 1 }
+      : { min: clip.start + 1, max: Math.min(Math.floor(duration * fps + 1e-6) / fps, clip.start + 60) }
+  }
   const start = Math.round((clip.start - clip.peak) * fps)
   const end = start + clip.scores.length
   const [low, high] =
@@ -125,12 +176,24 @@ export function retime(
   clip: Highlight,
   edge: Edge,
   time: number,
-  { signals: { frames }, report }: Analysis,
+  data: Analysis,
   risk: Risk,
   behaviour: Behaviour,
 ) {
+  const {
+    signals: { frames },
+    report,
+  } = data
   const { min, max } = editBounds(clip, report.duration, edge)
   const target = clamp(time, min, max)
+  if (clip.customId) {
+    const range = customRange(
+      edge === 'start' ? target : clip.start,
+      edge === 'end' ? target : clipEnd(clip),
+      report.duration,
+    )
+    return customHighlight({ id: clip.customId, title: clip.title, ...range }, data, risk, behaviour)
+  }
   const lead = Math.round((clip.peak - (edge === 'start' ? target : clip.start)) * fps)
   const tail = Math.round(((edge === 'end' ? target : clipEnd(clip)) - clip.peak) * fps)
   const start = Math.max(0, clip.peak - lead / fps)
@@ -161,29 +224,41 @@ export type ReelEdits = {
   vertical: boolean
   separate: boolean
   windowSeconds: Risk['seconds']
+  custom: CustomClip[]
   clips: { peak: number; selected: boolean; cut: { lead: number; frames: number } | null }[]
 }
 
-// Store only the two frame offsets around each peak. Never persist sampled
-// scores or labels, which can change with the scoring window and focus.
+// Suggested cuts follow a peak. Custom clips keep absolute boundaries even
+// when a different focus or scoring window changes the strongest moment.
 export function reelEdits(
   initial: Highlight[],
   draft: ReelDraft,
   windowSeconds: Risk['seconds'],
 ): ReelEdits {
-  return {
+  const edits: ReelEdits = {
     vertical: draft.vertical,
     separate: draft.separate,
     windowSeconds,
-    clips: draft.clips.map((clip, i) => ({
-      peak: clip.peak,
-      selected: draft.chosen[i],
-      cut:
-        clip === initial[i]
-          ? null
-          : { lead: Math.round((clip.peak - clip.start) * fps), frames: clip.scores.length },
-    })),
+    clips: [],
+    custom: [],
   }
+  draft.clips.forEach((clip, i) => {
+    const selected = draft.chosen[i]
+    const frames = clip.scores.length
+    if (clip.customId) {
+      edits.custom.push({
+        id: clip.customId,
+        title: clip.title,
+        selected,
+        startFrame: Math.round(clip.start * fps),
+        frames,
+      })
+    } else {
+      const lead = Math.round((clip.peak - clip.start) * fps)
+      edits.clips.push({ peak: clip.peak, selected, cut: initial.includes(clip) ? null : { lead, frames } })
+    }
+  })
+  return edits
 }
 
 export function restoreReel(
@@ -193,18 +268,25 @@ export function restoreReel(
   risk: Risk,
   behaviour: Behaviour,
 ): ReelDraft {
+  const custom = edits?.custom ?? []
   const saved = new Map(edits?.clips.map((edit) => [edit.peak, edit]))
   return {
     vertical: edits?.vertical ?? false,
     separate: edits?.separate ?? false,
-    chosen: initial.map((clip, i) => saved.get(clip.peak)?.selected ?? i < 3),
-    clips: initial.map((clip) => {
-      const cut = saved.get(clip.peak)?.cut
-      if (!cut) return clip
-      const start = Math.max(0, clip.peak - cut.lead / fps)
-      if (start + cut.frames / fps > data.report.duration + 1e-6) return clip
-      if (Math.abs(clip.start - start) < 0.00001 && cut.frames === clip.scores.length) return clip
-      return sampleClip({ ...clip, start }, cut.frames, data.signals.frames, risk, behaviour)
-    }),
+    chosen: [
+      ...custom.map((item) => item.selected),
+      ...initial.map((clip, i) => saved.get(clip.peak)?.selected ?? i < 3),
+    ],
+    clips: [
+      ...custom.map((item) => customHighlight(item, data, risk, behaviour)),
+      ...initial.map((clip) => {
+        const cut = saved.get(clip.peak)?.cut
+        if (!cut) return clip
+        const start = Math.max(0, clip.peak - cut.lead / fps)
+        if (start + cut.frames / fps > data.report.duration + 1e-6) return clip
+        if (Math.abs(clip.start - start) < 0.00001 && cut.frames === clip.scores.length) return clip
+        return sampleClip({ ...clip, start }, cut.frames, data.signals.frames, risk, behaviour)
+      }),
+    ],
   }
 }

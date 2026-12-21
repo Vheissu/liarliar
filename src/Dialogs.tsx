@@ -163,13 +163,14 @@ export function Guide() {
       </p>
       <h3>Highlight reel</h3>
       <p>
-        Choose <strong>Export → Highlight reel</strong> to download up to five clips in score order. The
-        reel uses the current focus, tracking overlays, live scores and any available captions. Choose{' '}
-        <strong>Vertical 9:16</strong> to follow the tracked face in a 1080 × 1920 video. Choose{' '}
-        <strong>Edit</strong> beside a clip to change its start and end, add a line of dialogue or preview
-        the finished short. Tick <strong>Separate MP4s in a ZIP</strong> to save each highlight as its own
-        video. Edits save automatically with this analysis. Use <strong>Reset</strong> to restore a clip’s
-        suggested timing.
+        Choose <strong>Export → New highlight</strong> to start at the current frame. Mark the start and end
+        or type the times. Give the clip a title and click <strong>Add highlight</strong>.
+      </p>
+      <p>
+        Open <strong>Export → Highlight reel</strong> to find your clips and up to five suggestions. Choose{' '}
+        <strong>Edit</strong> to adjust the timing or preview a short. Edits save automatically with this
+        analysis. Choose <strong>Vertical 9:16</strong> to follow the tracked face and
+        <strong> Separate MP4s in a ZIP</strong> to save each clip as its own video.
       </p>
       <h3>Playback</h3>
       <p>

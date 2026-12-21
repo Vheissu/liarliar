@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Download, RectangleHorizontal, RectangleVertical, Scissors } from 'lucide-react'
+import { ArrowLeft, Download, Plus, RectangleHorizontal, RectangleVertical, Scissors } from 'lucide-react'
 import { ClipEditor } from './ClipEditor'
+import { NewHighlight } from './NewHighlight'
 import { Dialog } from './Dialogs'
 import { timecode, urlFor, type Report } from './model'
 import type { WindowSeconds } from './combinations'
 import type { useReelEdits } from './useReelEdits'
-import { clipEnd, fps, reelEdits, type ReelDraft, type Edge, type Highlight } from './reel'
+import { clipEnd, fps, reelEdits, type CustomClip, type ReelDraft, type Edge, type Highlight } from './reel'
 import './reel.css'
 
 function ClipTrace({ clip }: { clip: Highlight }) {
   const peak = clip.scores[Math.round((clip.peak - clip.start) * fps)]
-  const colour = peak >= 70 ? '#ff8574' : peak >= 35 ? '#ffc06b' : '#76f4bf'
+  const colour = peak < 0 ? 'var(--muted)' : peak >= 70 ? '#ff8574' : peak >= 35 ? '#ffc06b' : '#76f4bf'
   let path = ''
   clip.scores.forEach((score, i) => {
     if (score >= 0) path += (i && clip.scores[i - 1] >= 0 ? 'L' : 'M') + i + ' ' + (100 - score)
@@ -26,13 +27,16 @@ function ClipTrace({ clip }: { clip: Highlight }) {
           vectorEffect="non-scaling-stroke"
         />
       </svg>
-      <strong className="number">{peak}</strong>
+      <strong className="number">{peak < 0 ? '–' : peak}</strong>
     </span>
   )
 }
 
 export function ReelDialog({
   initial,
+  playhead,
+  create,
+  makeClip,
   draft,
   saved,
   seconds,
@@ -41,6 +45,9 @@ export function ReelDialog({
   close,
 }: {
   initial: Highlight[]
+  playhead: number
+  create: boolean
+  makeClip: (item: CustomClip) => Highlight
   draft: ReelDraft
   saved: ReturnType<typeof useReelEdits>
   seconds: WindowSeconds
@@ -55,19 +62,24 @@ export function ReelDialog({
     setCurrent(next)
     saved.save(reelEdits(initial, next, seconds))
   }
+  const [creating, setCreating] = useState(create)
   const [editing, edit] = useState<number | null>(null)
   const active = editing === null ? null : clips[editing]
+  const original = active && !active.customId ? initial.find((c) => c.peak === active.peak) : undefined
   const selection = clips.filter((_, i) => chosen[i])
   const length = selection.reduce((total, c) => total + c.scores.length, 0) / fps
+  const tooLong = selection.length > 20 || length > 300
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [preview, setPreview] = useState('')
   const controller = useRef<AbortController | null>(null)
   const stem = 'liar-liar-' + (report.videoId || report.id) + '-highlights'
   const zip = separate && active === null
-  const suffix = active ? '-' + timecode(active.peak, true).replaceAll(':', '-') : ''
+  const suffix = active
+    ? '-' + timecode(active.customId ? active.start : active.peak, true).replaceAll(':', '-')
+    : ''
   const filename = stem + suffix + (vertical ? '-9x16' : '') + (zip ? '.zip' : '.mp4')
-  const allSelected = selection.length === clips.length
+  const allSelected = clips.length > 0 && selection.length === clips.length
   const clipCount = selection.length + (selection.length === 1 ? ' clip' : ' clips')
   const missing = selection.some(
     (c) => !report.transcript.some((s) => s.start < clipEnd(c) && s.end > c.start),
@@ -84,7 +96,7 @@ export function ReelDialog({
     update({
       clips: clips.map((clip, i) => {
         if (i !== editing) return clip
-        const original = initial[i]
+        if (!original) return next
         return Math.abs(original.start - next.start) < 0.00001 &&
           original.scores.length === next.scores.length
           ? original
@@ -133,7 +145,11 @@ export function ReelDialog({
   return (
     <Dialog
       title={
-        editing === null ? 'Highlight reel' : (preview ? 'Preview clip ' : 'Edit clip ') + (editing + 1)
+        creating
+          ? 'New highlight'
+          : editing === null
+            ? 'Highlight reel'
+            : (preview ? 'Preview clip ' : 'Edit clip ') + (editing + 1)
       }
       className="reel"
       close={close}
@@ -146,7 +162,20 @@ export function ReelDialog({
       {saved.status === 'unavailable' && (
         <p role="alert">Couldn’t load highlight edits. Reload before making changes to save them.</p>
       )}
-      {preview ? (
+      {creating ? (
+        <NewHighlight
+          report={report}
+          playhead={playhead}
+          back={() => setCreating(false)}
+          add={(item) => {
+            const clip = makeClip(item)
+            update({ clips: [clip, ...clips], chosen: [true, ...chosen] })
+            setCreating(false)
+            setError('')
+            edit(0)
+          }}
+        />
+      ) : preview ? (
         <>
           {zip ? (
             <p className="reel-ready" role="status">
@@ -177,11 +206,20 @@ export function ReelDialog({
         <ClipEditor
           saving={saved.status === 'saving'}
           clip={active}
-          original={initial[editing]}
+          original={original}
+          rename={(title) => updateClip({ ...active, title })}
+          remove={() => {
+            update({
+              clips: clips.filter((_, i) => i !== editing),
+              chosen: chosen.filter((_, i) => i !== editing),
+            })
+            edit(null)
+            setError('')
+          }}
           report={report}
           vertical={vertical}
           change={(edge, time) => updateClip(trim(active, edge, time))}
-          reset={() => updateClip(initial[editing])}
+          reset={() => original && updateClip(original)}
           back={() => {
             setError('')
             edit(null)
@@ -191,8 +229,6 @@ export function ReelDialog({
           error={error}
           cancel={() => controller.current?.abort()}
         />
-      ) : !clips.length ? (
-        <p>No clips to export. Try a longer selection or clear focus.</p>
       ) : (
         <>
           <fieldset disabled={busy} className="reel-format" aria-label="Video format">
@@ -220,6 +256,14 @@ export function ReelDialog({
               ? '1080 × 1920 · Follows the tracked face for TikTok, Reels and Shorts.'
               : 'Keeps the original framing with tracking overlays and live scores.'}
           </p>
+          <div className="reel-add">
+            <button disabled={busy || report.duration < 1} onClick={() => setCreating(true)}>
+              <Plus size={16} />
+              New highlight
+            </button>
+            <span className="number">From {timecode(playhead, true)}</span>
+          </div>
+          {!clips.length && <p>No suggested clips. Choose any part of the video to make your own.</p>}
           <div className="reel-selection">
             <span>
               {clipCount} · {length.toFixed(1)}s
@@ -227,13 +271,16 @@ export function ReelDialog({
                 {saved.status === 'saving' ? ' · Saving…' : saved.status === 'saved' ? ' · Saved' : ''}
               </span>
             </span>
-            <button disabled={busy} onClick={() => update({ chosen: clips.map(() => !allSelected) })}>
+            <button
+              disabled={busy || !clips.length}
+              onClick={() => update({ chosen: clips.map(() => !allSelected) })}
+            >
               {allSelected ? 'Clear all' : 'Select all'}
             </button>
           </div>
           <fieldset disabled={busy} className="reel-clips" aria-label="Clips">
             {clips.map((clip, i) => (
-              <div className="reel-row" key={clip.peak}>
+              <div className="reel-row" key={clip.customId ?? clip.peak}>
                 <label>
                   <input
                     type="checkbox"
@@ -242,8 +289,13 @@ export function ReelDialog({
                   />
                   <span className="reel-label">
                     <span className="number">
-                      {timecode(clip.peak, true)} <small>{(clip.scores.length / fps).toFixed(1)}s</small>
-                      {clip !== initial[i] && <small>Edited</small>}
+                      {timecode(clip.customId ? clip.start : clip.peak, true)}{' '}
+                      <small>{(clip.scores.length / fps).toFixed(1)}s</small>
+                      {clip.customId ? (
+                        <small>Custom</small>
+                      ) : (
+                        !initial.includes(clip) && <small>Edited</small>
+                      )}
                     </span>
                     {clip.title}
                   </span>
@@ -264,6 +316,9 @@ export function ReelDialog({
               </div>
             ))}
           </fieldset>
+          {tooLong && (
+            <p className="reel-note">Select up to 20 clips totalling five minutes per download.</p>
+          )}
           {missing && (
             <p className="reel-note">
               No transcript for {report.transcript.length ? 'some selected clips' : 'this video'}. Those
@@ -287,7 +342,7 @@ export function ReelDialog({
                   />
                   Separate MP4s in a ZIP
                 </label>
-                <button className="analyse" disabled={!selection.length} onClick={render}>
+                <button className="analyse" disabled={!selection.length || tooLong} onClick={render}>
                   <Download size={16} />
                   {separate ? 'Download ZIP' : 'Download MP4'}
                 </button>

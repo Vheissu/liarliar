@@ -1,6 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { highlights, fps, clipEnd, retime, adjacentLine, restoreReel, reelEdits } from '../src/reel.ts'
+import {
+  customHighlight,
+  customRange,
+  highlights,
+  fps,
+  clipEnd,
+  retime,
+  adjacentLine,
+  restoreReel,
+  reelEdits,
+} from '../src/reel.ts'
 
 function plan(peaks, transcript = [], focus = null) {
   const frames = Array.from({ length: 1000 }, (_, i) => [i * 0.05])
@@ -122,4 +132,70 @@ test('restore cuts and selection by peak after reordering, using current measure
   assert.equal(restored.clips[1].scores[879], 93)
   restored.clips[1] = changed[1]
   assert.equal(reelEdits(changed, restored, 4).clips[1].cut, null)
+})
+
+test('custom ranges validate on the output frame grid and fit at the end of the video', () => {
+  assert.deepEqual(customRange(3.19, 4.19, 4.19), { startFrame: 95, frames: 30 })
+  assert.deepEqual(customRange(0, 60, 61), { startFrame: 0, frames: 1800 })
+  assert.deepEqual(customRange(2.5, 4.18, 4.18), { startFrame: 75, frames: 50 })
+  for (const pair of [
+    [-1, 4],
+    [0, 0.9],
+    [23, 20],
+    [0, 61],
+    [89, 91],
+    [NaN, 5],
+  ])
+    assert.throws(() => customRange(...pair, 90))
+})
+
+test('manual clips survive without suggestions, even across unscored footage', () => {
+  const data = { report: { duration: 20 }, signals: { frames: [[0], [2], [3], [4], [8]] } }
+  const risk = { scores: [-1, 20, 80, 11, -1] }
+  const behaviour = { readings: [] }
+  const item = { id: 'first', title: 'Starting out', startFrame: 0, frames: 180, selected: true }
+  const clip = customHighlight(item, data, risk, behaviour)
+  assert.equal(clip.peak, 3)
+  assert.equal(clip.scores[0], -1)
+  const cut = retime(clip, 'start', 4, data, risk, behaviour)
+  assert.equal(cut.peak, 4)
+  assert.equal(cut.start, 4)
+  assert.equal(cut.customId, item.id)
+  const other = { ...item, id: 'second', selected: false }
+  const draft = restoreReel(
+    [],
+    { clips: [], custom: [item, other], vertical: true, separate: false },
+    data,
+    risk,
+    behaviour,
+  )
+  assert.deepEqual(draft.chosen, [true, false])
+  const saved = reelEdits([], draft, 2)
+  assert.deepEqual(saved.custom, [item, other])
+  assert.deepEqual(saved.clips, [])
+  const changed = restoreReel([], saved, data, { scores: [-1, -1, -1, -1, -1] }, behaviour)
+  assert.equal(changed.clips[0].peak, 0)
+  assert.ok(changed.clips[0].scores.every((s) => s === -1))
+})
+
+test('custom clips and auto edits are independent at the same timestamp', () => {
+  const initial = plan([100])
+  const data = { report: { duration: 20 }, signals: { frames: [[0], [5]] } }
+  const risk = { scores: [0, 80] },
+    behaviour = { readings: [] }
+  const item = { id: 'extra', title: 'Context', startFrame: 90, frames: 210, selected: true }
+  const settings = {
+    clips: [{ peak: 5, cut: { lead: 45, frames: 90 }, selected: false }],
+    custom: [item],
+    vertical: false,
+    separate: true,
+    windowSeconds: 2,
+  }
+  const draft = restoreReel(initial, settings, data, risk, behaviour)
+  assert.deepEqual(
+    draft.clips.map((c) => c.peak),
+    [5, 5],
+  )
+  assert.deepEqual(draft.chosen, [true, false])
+  assert.deepEqual(reelEdits(initial, draft, 2), settings)
 })

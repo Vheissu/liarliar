@@ -75,14 +75,16 @@ Use **3+ tells** to find busier moments or **Research notes** to find a pattern 
 
 ## Highlight reels
 
-Choose **Export → Highlight reel**. The picker starts with the three highest-scoring clips that fit without repeating footage. Pick up to five clips or click **Select all**.
+Choose **Export → New highlight** to start at the current playback position. Scrub through the full video and click **Start here** and **End here**, or type both times. Enter an optional title and click **Add highlight**. The title appears in the video. You can move either end of a custom clip, even past its original peak. The score updates to show the highest reading in the new range.
+
+**Export → Highlight reel** lists your custom clips first, followed by up to five suggestions in score order. You can add a highlight even if there are no suggestions. To delete a custom clip, choose **Edit → Remove → Delete**. Each download can include up to 20 clips totalling five minutes.
 
 - **Download MP4** joins the selected clips into one reel. Select just one clip to download it on its own.
 - Tick **Separate MP4s in a ZIP** and click **Download ZIP** for one video per highlight. Each filename includes the clip number, source timestamp and peak score. Each video keeps its tracking overlays, live score, audio and any available captions.
 
-Click **Edit** beside a highlight to play the source footage. Type the start and end times, adjust them a second at a time or add the previous or next transcript line. **Preview** renders the short with the selected framing, scores and captions. Download it directly or return to **All clips** to include your edits in a reel or ZIP. The app saves timing, clip selections, framing, the ZIP option and the current scoring window with the local analysis. Reopen it from **History** to pick up where you left off. If you change focus, edits stay attached to their peak timestamps, even when those highlights drop out of the list. **Reset** clears the saved timing for one clip and restores its suggested cut.
+Click **Edit** beside a highlight to play the source footage. Type the start and end times, adjust them a second at a time or add the previous or next transcript line. **Preview** renders the short with the selected framing, scores and captions. Download it directly or return to **All clips** to include your edits in a reel or ZIP. The app saves timing, clip selections, framing, the ZIP option and the current scoring window with the local analysis. Reopen it from **History** to pick up where you left off. Custom clips stay in the list when you change focus. Edits to suggestions follow their peak timestamps, even when they drop out of the list. **Reset** restores the suggested timing.
 
-Automatic cuts favour pauses and sentence endings within six seconds before and eight seconds after the peak. You can adjust each clip to 1–60 seconds, keeping the peak in view. If you extend a clip beyond the person’s focus range, the audio and captions continue while scoring and tracking pause. Overlapping edits repeat the shared footage in a combined reel.
+Automatic cuts favour pauses and sentence endings within six seconds before and eight seconds after the peak. All clips run for 1–60 seconds. Suggested clips keep their peak in view. If you extend a clip beyond the person’s focus range, the audio and captions continue while scoring and tracking pause. Overlapping edits repeat the shared footage in a combined reel.
 
 **Original** keeps the source framing at up to 1280 pixels on the long side. **Vertical 9:16** exports at 1080 × 1920 for TikTok, Instagram Reels and YouTube Shorts. The crop follows the tracked face and resets at cuts. Tight close-ups use blurred margins to keep the face clear of the score and captions. If a shot has no face track, the crop centres on the video.
 
