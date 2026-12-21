@@ -190,3 +190,13 @@ def test_manual_clip_length_limit():
     assert clip(1800).length == 60
     with pytest.raises(ValidationError):
         clip(1801)
+
+
+def test_caption_edges_ignore_fractional_frames_from_adjacent_lines():
+    transcript = [
+        {"start": 2, "end": 4.01, "text": "Earlier"},
+        {"start": 4.01, "end": 4.99, "text": "Selected"},
+        {"start": 4.99, "end": 6, "text": "Later"},
+    ]
+    pages = list(captions(transcript, Clip(**sample_clip()), font(22), 300))
+    assert pages == [(4.01, 4.99, ["Selected"])]

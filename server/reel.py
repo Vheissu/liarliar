@@ -119,7 +119,9 @@ def captions(transcript, clip, face, width, *, balance=False):
     # pages in proportion to the text length, preserving the source words.
     for seg in transcript:
         a, b = seg["start"], seg["end"]
-        if b <= clip.start or a >= clip.start + clip.length or a >= b:
+        # Snapping dialogue to the peak's frame grid can leave a fraction
+        # of the previous or next caption at the cut. Avoid a one-frame flash.
+        if min(b, clip.start + clip.length) - max(a, clip.start) < 1 / FPS:
             continue
         rows = lines(seg["text"], face, width)
         total = sum(map(len, rows))
