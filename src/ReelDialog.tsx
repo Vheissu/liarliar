@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Download, ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Download, RectangleHorizontal, RectangleVertical } from 'lucide-react'
 import { Dialog } from './Dialogs'
 import { timecode, urlFor, type Report } from './model'
 import { fps, type Highlight } from './reel'
@@ -40,11 +40,13 @@ export function ReelDialog({
   const [chosen, choose] = useState(() => clips.map((_, i) => i < 3))
   const selection = clips.filter((_, i) => chosen[i])
   const length = selection.reduce((total, c) => total + c.scores.length, 0) / fps
+  const [vertical, setVertical] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [preview, setPreview] = useState('')
   const controller = useRef<AbortController | null>(null)
-  const filename = 'liar-liar-' + (report.videoId || report.id) + '-highlights.mp4'
+  const filename =
+    'liar-liar-' + (report.videoId || report.id) + (vertical ? '-highlights-9x16.mp4' : '-highlights.mp4')
   const missing = selection.some(
     (c) => !report.transcript.some((s) => s.start < c.start + c.scores.length / fps && s.end > c.start),
   )
@@ -62,7 +64,7 @@ export function ReelDialog({
     setBusy(true)
     setError('')
     try {
-      const response = await fetch(urlFor(report.id, 'reel'), {
+      const response = await fetch(urlFor(report.id, 'reel') + (vertical ? '?vertical=true' : ''), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Liar-Liar': '1' },
         body: JSON.stringify(selection),
@@ -94,7 +96,7 @@ export function ReelDialog({
       {preview ? (
         <>
           <video
-            className="reel-preview"
+            className={vertical ? 'reel-preview portrait' : 'reel-preview'}
             controls
             playsInline
             src={preview}
@@ -115,9 +117,20 @@ export function ReelDialog({
         <p>No clips to export. Try a longer selection or clear focus.</p>
       ) : (
         <>
-          <p>
-            Choose moments in score order. The video includes tracking overlays, live scores
-            {report.transcript.length ? ' and captions.' : ' and the original timestamps.'}
+          <fieldset disabled={busy} className="reel-format" aria-label="Video format">
+            <label>
+              <input type="radio" name="format" checked={!vertical} onChange={() => setVertical(false)} />
+              <RectangleHorizontal size={20} aria-hidden="true" /> Original
+            </label>
+            <label>
+              <input type="radio" name="format" checked={vertical} onChange={() => setVertical(true)} />
+              <RectangleVertical size={20} aria-hidden="true" /> Vertical 9:16
+            </label>
+          </fieldset>
+          <p className="reel-description">
+            {vertical
+              ? '1080 × 1920 · Follows the tracked face for TikTok, Reels and Shorts.'
+              : 'Keeps the original framing with tracking overlays and live scores.'}
           </p>
           <fieldset disabled={busy} className="reel-clips" aria-label="Clips">
             {clips.map((clip, i) => (

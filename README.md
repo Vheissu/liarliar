@@ -77,9 +77,11 @@ Use **3+ tells** to find busier moments or **Research notes** to find a pattern 
 
 Choose **Export → Highlight reel**. The picker starts with the three highest-scoring clips that fit without repeating footage. Select up to five and click **Download MP4**. You can watch the result in the preview, save it again or edit the selection.
 
-The reel follows the current focus and scoring window. Cuts favour sentence endings and pauses, with up to six seconds before and eight after each peak. A short appearance or a cut can interrupt a sentence. The live score changes during playback. The strip along the bottom shows the peak score and the tells that contributed to it.
+The reel follows the current focus and scoring window. Cuts favour sentence endings and pauses, with up to six seconds before and eight after each peak. A short appearance or a cut can interrupt a sentence. The live score changes during playback. The strip below the captions shows the peak score and the tells that contributed to it.
 
-Rendering runs locally with FFmpeg and Pillow. The video keeps its original framing at up to 1280 pixels on the long side and uses H.264 at 30 fps. The renderer normalises the source audio and adds a short fade at each cut. It burns in the tracking overlays and captions using the saved measurements and transcript. Longer transcript segments split across caption pages using estimated timing. Clips without transcript coverage have no captions.
+**Original** keeps the source framing at up to 1280 pixels on the long side. **Vertical 9:16** exports at 1080 × 1920 for TikTok, Instagram Reels and YouTube Shorts. The crop follows the tracked face and resets at cuts. Tight close-ups use blurred margins to keep the face clear of the score and captions. If a shot has no face track, the crop centres on the video.
+
+Both formats render locally with FFmpeg, OpenCV and Pillow and use H.264 at 30 fps. The renderer normalises the source audio and adds a short fade at each cut. It burns in the tracking overlays and captions using the saved measurements and transcript. Longer transcript segments split across caption pages using estimated timing. Clips without transcript coverage have no captions.
 
 ## Playback
 
