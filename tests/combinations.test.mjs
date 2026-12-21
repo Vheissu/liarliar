@@ -64,5 +64,6 @@ test('direction and overlap are required for the relevant research patterns', ()
     ['gaze'],
   )
   assert.deepEqual(scan([event('away', 1), event('burst', 2)])[0].patterns, [])
+  assert.deepEqual(scan([event('burst', 1), event('quiet', 2)])[0].patterns, ['blinkHands'])
   assert.ok(Object.values(patterns).every((p) => p.url.startsWith('https://')))
 })

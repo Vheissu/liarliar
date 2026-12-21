@@ -1,0 +1,230 @@
+.combinations {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(18px, 3vw, 46px);
+  border-top: 1px solid var(--line);
+  padding: 17px 0 6px;
+  margin-top: 18px;
+}
+.combo-header,
+.combo-nav,
+.combo-rows button {
+  display: flex;
+  align-items: center;
+}
+.combo-header {
+  min-height: 32px;
+  gap: 10px;
+  color: #b1c1cb;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.combo-header h2 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  margin-right: auto;
+}
+.combo-header h2 span {
+  color: var(--muted);
+  font-size: 13px;
+  padding-left: 4px;
+}
+.combo-header select {
+  padding: 6px;
+  border: 1px solid #344048;
+  border-radius: 5px;
+  background: #13181c;
+  color: #cfdae1;
+  font-weight: 500;
+}
+.combo-plot {
+  position: relative;
+  height: 81px;
+  margin: 14px 10px 25px 24px;
+  background-image: linear-gradient(to bottom, #273038 1px, transparent 1px);
+  border-bottom: 1px solid #37454e;
+}
+.combo-bin {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  display: flex;
+}
+.combo-plot button {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  align-items: center;
+  justify-content: flex-start;
+  flex-direction: column-reverse;
+  gap: 0;
+}
+.combo-plot button i {
+  width: min(10px, 80%);
+  border-top: 2px solid var(--base);
+  border-radius: 2px;
+}
+.combo-plot button[aria-pressed='true'] {
+  background: #ffffff19;
+  z-index: 1;
+}
+.combo-plot button[aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  background: white;
+}
+.combo-plot button:hover,
+.combo-plot button:focus-visible {
+  background: #ffffff29;
+  z-index: 2;
+}
+.combo-plot button:hover i {
+  width: min(14px, 95%);
+}
+.combo-y,
+.combo-ticks {
+  position: absolute;
+  color: var(--muted);
+  font: 11px var(--numeric);
+}
+.combo-y {
+  top: -6px;
+  right: calc(100% + 10px);
+}
+.combo-y.zero {
+  top: auto;
+  bottom: -5px;
+}
+.combo-ticks {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  top: calc(100% + 9px);
+}
+.combo-replay {
+  font: 13px var(--numeric);
+  color: var(--accent);
+  min-height: 32px;
+}
+.combo-nav {
+  margin-left: auto;
+  gap: 4px;
+}
+.combo-nav button {
+  height: 32px;
+  width: 30px;
+}
+.combo-rows {
+  display: grid;
+  row-gap: 1px;
+  margin-top: 6px;
+}
+.combo-rows button {
+  gap: 9px;
+  text-align: left;
+  font-size: 13px;
+  min-height: 31px;
+  font-weight: 500;
+  padding: 4px 2px;
+}
+.combo-rows button:hover {
+  background: #172025;
+}
+.combo-rows button > span:first-of-type {
+  width: 36%;
+  white-space: normal;
+}
+.combo-rows button .number {
+  color: #a9b9c3;
+  font-size: 11px;
+}
+.combo-range {
+  flex: 1;
+  position: relative;
+  height: 12px;
+  background: #172127;
+  border-radius: 2px;
+}
+.combo-range i,
+.combo-range b,
+.combo-range em {
+  position: absolute;
+  inset-block: 0;
+}
+.combo-range i {
+  border-radius: 2px;
+  opacity: 0.85;
+}
+.combo-range b {
+  width: 3px;
+  background: white;
+}
+.combo-range em {
+  width: 1px;
+  background: var(--accent);
+  inset-block: -8px;
+}
+.combo-note {
+  margin-top: 9px;
+  font-size: 13px;
+  color: #aebec8;
+  line-height: 1.5;
+}
+.combo-note strong {
+  display: block;
+  color: var(--text);
+  font-weight: 600;
+  margin-bottom: 3px;
+}
+.combo-note a {
+  white-space: nowrap;
+}
+@media (max-width: 960px) {
+  .combinations {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .combo-header {
+    gap: 7px;
+  }
+  .combo-rows button {
+    min-height: 36px;
+  }
+}
+@media (max-width: 480px) {
+  .combo-header h2 {
+    width: 100%;
+  }
+  .combo-header {
+    flex-wrap: wrap;
+  }
+  .combo-plot {
+    height: 68px;
+  }
+  .combo-rows button {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .combo-rows button > span:first-of-type {
+    width: 39%;
+  }
+  .combo-ticks span:nth-child(even) {
+    display: none;
+  }
+  .combo-nav {
+    gap: 1px;
+  }
+  .combo-nav button {
+    width: 23px;
+  }
+  .combo-replay {
+    font-size: 12px;
+    gap: 4px;
+  }
+}

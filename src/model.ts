@@ -1,3 +1,4 @@
+import { patterns, type Combination, type WindowSeconds } from './combinations'
 import { trackEyes, type EyeTrack } from './eyes'
 import type { Tell } from './tells'
 import type { Behaviour, Focus, SpeakerTurn } from './behaviour'
@@ -132,6 +133,7 @@ export function exportData(
   focus: Focus | null,
   mask: Uint8Array,
   tells: Tell[],
+  combinations?: { windowSeconds: WindowSeconds; items: Combination[] },
 ) {
   const { report, signals } = analysis
   const data = {
@@ -145,6 +147,15 @@ export function exportData(
             definition: 'Zero-based frames, start inclusive and end exclusive.',
           },
           tells,
+          combinations: combinations && {
+            ...combinations,
+            definition: combinations.windowSeconds
+              ? 'Tell markers within the selected window in one continuous shot. Times and shared window length are in seconds.'
+              : 'Tell windows with a shared interval in one continuous shot. Times and overlap are in seconds.',
+            sources: Object.fromEntries(
+              [...new Set(combinations.items.flatMap((c) => c.patterns))].map((id) => [id, patterns[id]]),
+            ),
+          },
           behaviour: {
             definition:
               'Distinct sustained shifts in two seconds relative to recent readings. No measure of honesty.',

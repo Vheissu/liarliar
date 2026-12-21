@@ -38,6 +38,12 @@ export const patterns = {
     source: 'Joe Navarro',
     url: 'https://www.psychologytoday.com/ca/blog/spycatcher/202108/why-we-touch-our-faces-so-much',
   },
+  blinkHands: {
+    label: 'Blink burst and quieter hands',
+    note: 'A courtroom study tracked rapid eye closures and reduced hand movement separately. Here you can check how closely they line up.',
+    source: 'Sen et al.',
+    url: 'https://public.websites.umich.edu/zmohamed/PDFs/IEEETrans2022.pdf#page=3',
+  },
   blinkHead: {
     label: 'Blink and head movement',
     note: 'People often time blinks to coincide with moving their heads. Replay the clip to see if the eyelids close as the head starts moving.',
@@ -115,6 +121,7 @@ function pair(a: Tell, b: Tell): Pattern | undefined {
   if (a.gaze?.returned && family(b) === 'eyelids' && onset(b) >= a.end && onset(b) - a.end <= 0.6)
     return 'gaze'
   if (either('smile', 'brow') && b.at - a.at <= 2) return 'smile'
+  if (either('burst', 'quiet') && b.at - a.at <= 2) return 'blinkHands'
   if (!together) return
   if (
     [a, b].some((t) => family(t) === 'shoulders') &&

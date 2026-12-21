@@ -19,6 +19,8 @@ import {
 } from 'lucide-react'
 import { atTime, exportData, sampleURL, timecode, urlFor, type Analysis } from './model'
 import { SpotTheTell } from './SpotTheTell'
+import { Combinations } from './CombinationChart'
+import { combinations, type WindowSeconds } from './combinations'
 import { Charts } from './Charts'
 import { Monitor } from './Graph'
 import { Overlay } from './Overlay'
@@ -144,11 +146,23 @@ export function Player({
       ),
     [behaviour, frames, report, data],
   )
+  const [seconds, changeWindow] = useState<WindowSeconds>(2)
+  const combos = useMemo(
+    () => combinations(tells, frames, behaviour.runs, seconds),
+    [tells, frames, behaviour, seconds],
+  )
   const selected = useMemo(() => filterTells(tells, tellFilter), [tells, tellFilter])
   const chartFilter = useCallback((name: string) => {
     setTab('Tells')
     setTellFilter(name)
   }, [])
+  const seekCombination = useCallback(
+    (t: number) => {
+      video.current?.pause()
+      seek(t)
+    },
+    [seek],
+  )
   const visibleTells = tab === 'Tells' ? selected : tells
   const activeTell = visibleTells
     .filter(
@@ -165,7 +179,7 @@ export function Player({
     setTell(tell)
   }, [])
   const replay = useCallback(
-    (tell: Tell) => {
+    (tell: Pick<Tell, 'at' | 'start' | 'end'>) => {
       const v = video.current
       if (!v) return
       const index = atTime(frames, tell.at + 0.0001)
@@ -353,7 +367,10 @@ export function Player({
               <div className="popup">
                 <button
                   onClick={() => {
-                    exportData(data, 'report', behaviour, focus, mask, tells)
+                    exportData(data, 'report', behaviour, focus, mask, tells, {
+                      windowSeconds: seconds,
+                      items: combos,
+                    })
                     setMenu(false)
                   }}
                 >
@@ -517,6 +534,19 @@ export function Player({
           selected={visibleTells}
           runs={behaviour.runs}
           choose={chartFilter}
+        />
+      )}
+      {charts && (
+        <Combinations
+          items={combos}
+          selected={visibleTells}
+          time={time}
+          duration={report.duration}
+          seconds={seconds}
+          change={changeWindow}
+          seek={seekCombination}
+          replay={replay}
+          inspect={showTell}
         />
       )}
       <Review
