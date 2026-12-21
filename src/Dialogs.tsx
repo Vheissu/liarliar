@@ -161,6 +161,11 @@ export function Guide() {
         Gaps mark missing readings. The face on screen may be listening to someone else. Speaker labels can
         change between audio sections.
       </p>
+      <h3>Highlight reel</h3>
+      <p>
+        Choose <strong>Export → Highlight reel</strong> to download up to five clips in score order. The
+        reel uses the current focus, tracking overlays, live scores and any available captions.
+      </p>
       <h3>Playback</h3>
       <p>
         Use the space bar to play or pause. The arrow keys skip five seconds. Comma and full stop step one

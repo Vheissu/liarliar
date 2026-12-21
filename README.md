@@ -73,6 +73,14 @@ Choose **Overlapping** for tells whose detection windows share time. **Within 2s
 
 Use **3+ tells** to find busier moments or **Research notes** to find a pattern with a source. Filtering the ring keeps combinations that include the chosen group and shows the other tells alongside it. **Focus** limits all the measurements to the selected face.
 
+## Highlight reels
+
+Choose **Export → Highlight reel**. The picker starts with the three highest-scoring clips that fit without repeating footage. Select up to five and click **Download MP4**. You can watch the result in the preview, save it again or edit the selection.
+
+The reel follows the current focus and scoring window. Cuts favour sentence endings and pauses, with up to six seconds before and eight after each peak. A short appearance or a cut can interrupt a sentence. The live score changes during playback. The strip along the bottom shows the peak score and the tells that contributed to it.
+
+Rendering runs locally with FFmpeg and Pillow. The video keeps its original framing at up to 1280 pixels on the long side and uses H.264 at 30 fps. The renderer normalises the source audio and adds a short fade at each cut. It burns in the tracking overlays and captions using the saved measurements and transcript. Longer transcript segments split across caption pages using estimated timing. Clips without transcript coverage have no captions.
+
 ## Playback
 
 | Control | Action |
@@ -82,7 +90,7 @@ Use **3+ tells** to find busier moments or **Research notes** to find a pattern 
 | Comma or full stop | Step one frame back or forward |
 | Coloured diamond | Jump to a tell, cluster or change |
 | Overlays | Show or hide face tracking and signals |
-| Export | Save the report, frame data or transcript |
+| Export | Download a highlight reel, report, frame data or transcript |
 
 ## Measurements
 
