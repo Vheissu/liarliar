@@ -1,0 +1,91 @@
+import json
+import subprocess
+from threading import Event
+
+import pytest
+from fastapi.testclient import TestClient
+
+from server import app as api
+from server.reel import Clip, captions, font, render
+from server.settings import MediaError
+
+HEADERS = {"X-Liar-Liar": "1"}
+
+
+@pytest.fixture(autouse=True)
+def isolated_jobs(monkeypatch, tmp_path):
+    monkeypatch.setattr(api, "JOBS", tmp_path / "jobs")
+    monkeypatch.setattr(api, "running", {})
+
+
+def sample_clip(start=4):
+    return {
+        "peak": start + 0.5,
+        "start": start,
+        "scores": [34] * 30,
+        "shifts": [1] * 30,
+        "title": "Glance left",
+    }
+
+
+def test_clip_length_and_missing_analysis():
+    with TestClient(api.app) as client:
+        url = "/api/analyses/sample/reel"
+        assert client.post(url, json=[sample_clip()]).status_code == 403
+        for payload in [
+            [],
+            [sample_clip()] * 6,
+            [dict(sample_clip(), scores=[90])],
+            [dict(sample_clip(), peak=48)],
+            [dict(sample_clip(), start=-1)],
+        ]:
+            assert client.post(url, json=payload, headers=HEADERS).status_code == 422
+        assert (
+            client.post(url, json=[sample_clip(100)], headers=HEADERS).status_code
+            == 400
+        )
+        assert (
+            client.post(
+                "/api/analyses/missing/reel", json=[sample_clip()], headers=HEADERS
+            ).status_code
+            == 404
+        )
+
+
+def test_pages_split_without_repeating_or_dropping_words():
+    text = "Words from a much longer segment should appear in order exactly once on screen."
+    pages = list(
+        captions(
+            [{"start": 4, "end": 5, "text": text}], Clip(**sample_clip()), font(22), 160
+        )
+    )
+    assert pages[0][0] == 4 and pages[-1][1] == 5
+    assert len(pages) > 1 and all(a < b and len(rows) <= 2 for a, b, rows in pages)
+    assert " ".join(line for _, _, page in pages for line in page) == text
+
+
+def test_mp4_download(tmp_path):
+    with TestClient(api.app) as client:
+        result = client.post(
+            "/api/analyses/sample/reel",
+            headers=HEADERS,
+            json=[sample_clip(6), sample_clip(1)],
+        )
+    assert result.status_code == 200 and result.headers["content-type"] == "video/mp4"
+    output = tmp_path / "reel.mp4"
+    output.write_bytes(result.content)
+    streams = json.loads(
+        subprocess.check_output(
+            ["ffprobe", "-v", "error", "-show_streams", "-of", "json", output]
+        )
+    )["streams"]
+    assert [s["codec_name"] for s in streams] == ["h264", "aac"]
+    assert int(streams[0]["nb_frames"]) == 60
+    assert all(abs(float(s["duration"]) - 2) < 0.025 for s in streams)
+
+
+def test_cancel_before_encoding(tmp_path):
+    stop = Event()
+    stop.set()
+    with pytest.raises(MediaError, match="cancelled"):
+        render(api.SAMPLE, [Clip(**sample_clip())], tmp_path / "cancel.mp4", stop)

@@ -1,3 +1,4 @@
+import asyncio
 import json
 import os
 import re
@@ -8,6 +9,8 @@ import sys
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Event
 from typing import Annotated
 from uuid import uuid4
 
@@ -15,13 +18,16 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import FiniteFloat
+from starlette.background import BackgroundTask
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .media import MAX_BYTES, youtube_id
+from .reel import Reel, render
 from .settings import JOBS, MODEL, ROOT, MediaError, save
 
 running: dict[str, subprocess.Popen] = {}
 SAMPLE = ROOT / "sample"
+rendering = asyncio.Lock()
 
 
 def stop(job: str):
@@ -190,6 +196,47 @@ def focus(job: str, timestamps: list[FiniteFloat]):
     except (OSError, ValueError) as exc:
         raise HTTPException(
             409, "Couldn’t read the face track for this recording."
+        ) from exc
+
+
+@app.post("/api/analyses/{job}/reel")
+async def export_reel(job: str, clips: Reel, request: Request):
+    folder = location(job)
+    if not (folder / "report.json").is_file():
+        raise HTTPException(409, "Wait for the analysis to finish.")
+    if rendering.locked():
+        raise HTTPException(
+            409, "Another reel is rendering. Try again when it finishes."
+        )
+    temp = TemporaryDirectory(prefix="liarliar-")
+    output = Path(temp.name) / "highlights.mp4"
+    cancel = Event()
+    try:
+        async with rendering:
+            task = asyncio.create_task(
+                asyncio.to_thread(render, folder, clips, output, cancel)
+            )
+            try:
+                while not task.done():
+                    await asyncio.wait([task], timeout=0.25)
+                    if await request.is_disconnected():
+                        cancel.set()
+                await task
+            finally:
+                cancel.set()
+        return FileResponse(
+            output,
+            media_type="video/mp4",
+            filename="liar-liar-highlights.mp4",
+            background=BackgroundTask(temp.cleanup),
+        )
+    except MediaError as exc:
+        temp.cleanup()
+        raise HTTPException(400, str(exc)) from exc
+    except (ValueError, OSError, subprocess.SubprocessError) as exc:
+        temp.cleanup()
+        raise HTTPException(
+            500, "Couldn’t render the reel. Check the video and FFmpeg installation."
         ) from exc
 
 

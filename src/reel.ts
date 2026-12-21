@@ -22,7 +22,10 @@ function boundaries(text: Segment[], low: number, high: number, from: number, to
   const sentence = (s: Segment) => /[.!?]["’”']?$/.test(s.text.trim())
   const gap = candidates.findIndex(
     (s, i) =>
-      i > 0 && s.start - candidates[i - 1].end > 0.55 && candidates[i - 1].end <= from + 0.25 && s.start > from,
+      i > 0 &&
+      s.start - candidates[i - 1].end > 0.55 &&
+      candidates[i - 1].end <= from + 0.25 &&
+      s.start > from,
   )
   const opening = before
     .filter((s, i) => i > 0 && (sentence(before[i - 1]) || s.start - before[i - 1].end > 0.55))
@@ -30,7 +33,7 @@ function boundaries(text: Segment[], low: number, high: number, from: number, to
   const closing = after.find((s, i) => sentence(s) || (after[i + 1] && after[i + 1].start - s.end > 0.55))
   return [
     gap > 0
-      ? Math.max(low, candidates[gap-1].end, from - 0.15)
+      ? Math.max(low, candidates[gap - 1].end, from - 0.15)
       : (opening?.start ?? before.at(-1)?.start ?? Math.max(low, from - 1.1)),
     closing?.end ?? after[0]?.end ?? Math.min(high, to + 1.3),
   ]
