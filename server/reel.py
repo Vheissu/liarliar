@@ -501,13 +501,20 @@ def command(video, output, clips, size, content, audio, sample, vertical):
             )
     count = len(clips)
     if vertical:
-        filters.append("[0:v]scale=out_color_matrix=bt709,format=yuv420p,setsar=1[out]")
+        filters.append(
+            "[0:v]scale=out_color_matrix=bt709,format=yuv420p,setsar=1[picture]"
+        )
     else:
         filters.append(
             "".join(f"[v{i + 1}]" for i in range(count))
             + f"concat=n={count}:v=1:a=0,scale={content[0]}:{content[1]}:out_color_matrix=bt709,settb=1/{FPS},setpts=N,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1[base]"
         )
-        filters.append("[base][0:v]overlay=shortest=1:format=yuv420[out]")
+        filters.append("[base][0:v]overlay=shortest=1:format=yuv420[picture]")
+    # Set tags on the frames too. FFmpeg can discard encoder-only colour
+    # metadata when the input is a raw RGB pipe.
+    filters.append(
+        "[picture]setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709[out]"
+    )
     if audio:
         # Rebuild timestamps after loudnorm. Resampling can leave gaps in its final packets.
         samples = sum(len(c.scores) for c in clips) * 1600

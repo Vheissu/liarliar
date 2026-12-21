@@ -172,6 +172,10 @@ def test_separate_highlights_download(tmp_path, vertical):
             assert (video["width"], video["height"]) == (
                 (1080, 1920) if vertical else (1280, 720)
             )
+            assert all(
+                video[tag] == "bt709"
+                for tag in ("color_transfer", "color_space", "color_primaries")
+            )
             assert int(video["nb_frames"]) == count
             for stream in (video, audio):
                 assert abs(float(stream["start_time"])) < 0.002
