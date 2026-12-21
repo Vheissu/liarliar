@@ -21,6 +21,7 @@ from pydantic import FiniteFloat
 from starlette.background import BackgroundTask
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from . import contradictions
 from .media import MAX_BYTES, youtube_id
 from .reel import Reel, render
 from .reel_edits import ReelUpdate, read_edits, update_edits
@@ -29,6 +30,7 @@ from .settings import JOBS, MODEL, ROOT, MediaError, save
 running: dict[str, subprocess.Popen] = {}
 SAMPLE = ROOT / "sample"
 rendering = asyncio.Lock()
+scanning: set[str] = set()
 
 
 def stop(job: str):
@@ -198,6 +200,66 @@ def focus(job: str, timestamps: list[FiniteFloat]):
         raise HTTPException(
             409, "Couldn’t read the face track for this recording."
         ) from exc
+
+
+def comparison_source(job: str):
+    folder = location(job)
+    if not (folder / "report.json").is_file():
+        raise HTTPException(409, "Wait for the analysis to finish.")
+    report = json.loads((folder / "report.json").read_text())
+    cache = (
+        JOBS.parent / "sample-contradictions.json"
+        if folder == SAMPLE
+        else folder / "contradictions.json"
+    )
+    version = contradictions.fingerprint(report)
+    if cache.exists():
+        try:
+            data = json.loads(cache.read_text())
+            if data.get("fingerprint") == version and isinstance(
+                data.get("pairs"), list
+            ):
+                return report, cache, version, data["pairs"]
+        except (OSError, ValueError, AttributeError):
+            pass
+    return report, cache, version, None
+
+
+@app.get("/api/analyses/{job}/contradictions")
+async def saved_comparisons(job: str):
+    _, _, _, pairs = comparison_source(job)
+    return {"pairs": pairs, "available": bool(os.getenv("OPENAI_API_KEY"))}
+
+
+@app.post("/api/analyses/{job}/contradictions")
+async def compare_statements(job: str):
+    report, cache, version, pairs = comparison_source(job)
+    if pairs is not None:
+        return {"pairs": pairs}
+    if len(report["transcript"]) < 2:
+        raise HTTPException(409, "This video needs at least two transcript lines.")
+    if not os.getenv("OPENAI_API_KEY"):
+        raise HTTPException(409, "Add an OpenAI key to scan this transcript.")
+    if job in scanning:
+        raise HTTPException(409, "This transcript is already being scanned.")
+    scanning.add(job)
+    try:
+        try:
+            pairs = await asyncio.to_thread(contradictions.scan, report)
+        except Exception as exc:
+            from .worker import model_error
+
+            raise HTTPException(
+                502, "Transcript scan failed. " + model_error(exc)
+            ) from exc
+        location(job)
+        try:
+            save(cache, {"fingerprint": version, "pairs": pairs})
+        except OSError as exc:
+            raise HTTPException(500, "Couldn’t save the transcript scan.") from exc
+        return {"pairs": pairs}
+    finally:
+        scanning.discard(job)
 
 
 def edit_paths(job: str):
