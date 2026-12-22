@@ -27,8 +27,11 @@ LIGHT = "#d1dfe6"
 FACE = json.loads((ROOT / "src" / "face.json").read_text())
 
 
+ShortPart = Literal["Earlier", "Later", "Moment", "Question", "Reply"]
+
+
 class Clip(BaseModel):
-    part: Literal["Earlier", "Later"] | None = None
+    part: ShortPart | None = None
     start: Annotated[FiniteFloat, Field(ge=0)]
     peak: FiniteFloat
     title: str = Field(min_length=1, max_length=512)
@@ -330,11 +333,11 @@ def portrait_hud(
 ):
     # Leave room above, to the right and below for social video controls.
     draw.rounded_rectangle((78, 214, 906, 354), 20, fill=INK)
-    accent = "#ffc06b" if part == "Later" else MINT
+    accent = "#ffc06b" if part in ("Later", "Reply") else MINT
     draw.text(
         (108, 255),
         part.upper() if part else "Liar Liar",
-        font=font(42 if part else 45),
+        font=font(34 if part == "Question" else 42 if part else 45),
         fill=accent,
         anchor="lm",
     )

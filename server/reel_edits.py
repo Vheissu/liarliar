@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, model_validator
 
-from .reel import FPS, MAX_CLIP_FRAMES
+from .reel import FPS, MAX_CLIP_FRAMES, ShortPart
 from .settings import save
 
 
@@ -37,7 +37,7 @@ ClipKey = CustomId | Annotated[FiniteFloat, Field(ge=0)]
 class CustomHighlight(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid", str_strip_whitespace=True)
     id: CustomId
-    part: Literal["Earlier", "Later"] | None = None
+    part: ShortPart | None = None
     startFrame: int = Field(ge=0)
     frames: int = Field(ge=FPS, le=MAX_CLIP_FRAMES)
     title: str = Field(min_length=1, max_length=80)

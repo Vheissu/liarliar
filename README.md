@@ -73,6 +73,15 @@ Choose **Overlapping** for tells whose detection windows share time. **Within 2s
 
 Use **3+ tells** to find busier moments or **Research notes** to find a pattern with a source. Filtering the ring keeps combinations that include the chosen group and shows the other tells alongside it. **Focus** limits all the measurements to the selected face.
 
+## Find Shorts
+
+Choose **Export → Find Shorts → Scan transcript**. One Astra request looks for both types of clips across the full recording. Open **Shorts** to return to the saved results.
+
+- **Viral moments** ranks up to ten clips. The Hook Score adds up to 25 points each for the opening, clarity, surprise and payoff. It describes the edit’s appeal. It doesn’t predict views or affect the lie risk score.
+- **Question dodges** lists up to six possible gaps between a question and the reply. Play the timestamp for the whole exchange, or click either quote to hear it separately. Each result shows what the speaker addressed and what remains open. Either list can be empty.
+
+**Make Short** saves an editable vertical highlight and selects it for export. Question and reply appear as two adjacent cuts with a shared hook. Use **Preview Short** to check the framing and captions, then download the MP4. **Open Short** recalls your saved cuts. **Copy caption** copies the hook and source timestamp, including a YouTube link when available.
+
 ## Contradictions
 
 Open **Contradictions → Scan transcript** on a new or saved analysis. Astra compares statements across the full recording. The app shows up to five pairs, or an empty result if none qualify. Each quote and timestamp comes from the saved transcript. Click either quote to play the passage, including footage outside the current focus.

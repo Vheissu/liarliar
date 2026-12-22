@@ -5,7 +5,7 @@ import type { Risk } from './risk'
 
 export const fps = 30
 export type CustomClip = {
-  part?: 'Earlier' | 'Later' | null
+  part?: 'Earlier' | 'Later' | 'Moment' | 'Question' | 'Reply' | null
   id: string
   title: string
   startFrame: number

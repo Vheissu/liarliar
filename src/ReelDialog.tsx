@@ -96,12 +96,22 @@ export function ReelDialog({
   const [preview, setPreview] = useState('')
   const [previewOnly, setPreviewOnly] = useState(false)
   const comparison = selection.length === 2 && sameComparison(selection[0], selection[1])
+  const short = comparison || (selection.length === 1 && selection[0].part === 'Moment')
+  function dialogTitle() {
+    if (creating) return 'New highlight'
+    if (editing !== null) return (preview ? 'Preview clip ' : 'Edit clip ') + (editing + 1)
+    if (!short || !vertical || separate) return 'Highlight reel'
+    if (selection[0].part === 'Moment') return 'Viral Short'
+    return selection.some((clip) => clip.part === 'Question') ? 'Question & reply' : 'Comparison Short'
+  }
   const controller = useRef<AbortController | null>(null)
   const stem = 'liar-liar-' + (report.videoId || report.id) + '-highlights'
   const zip = separate && active === null
   const suffix = active
     ? '-' + timecode(active.customId ? active.start : active.peak, true).replaceAll(':', '-')
-    : ''
+    : short
+      ? '-' + selection[0].customId
+      : ''
   const filename = stem + suffix + (vertical ? '-9x16' : '') + (zip ? '.zip' : '.mp4')
   const allSelected = clips.length > 0 && selection.length === clips.length
   const clipCount = selection.length + (selection.length === 1 ? ' clip' : ' clips')
@@ -168,19 +178,7 @@ export function ReelDialog({
   }
 
   return (
-    <Dialog
-      title={
-        creating
-          ? 'New highlight'
-          : editing === null
-            ? comparison && vertical && !separate
-              ? 'Comparison Short'
-              : 'Highlight reel'
-            : (preview ? 'Preview clip ' : 'Edit clip ') + (editing + 1)
-      }
-      className="reel"
-      close={close}
-    >
+    <Dialog title={dialogTitle()} className="reel" close={close}>
       {saved.status === 'failed' && (
         <p role="alert">
           Highlight edits haven’t saved. <button onClick={saved.retry}>Retry</button>
@@ -287,9 +285,9 @@ export function ReelDialog({
               ? '1080 × 1920 · Follows the tracked face for TikTok, Reels and Shorts.'
               : 'Keeps the original framing with tracking overlays and live scores.'}
           </p>
-          {comparison && vertical && (
+          {short && vertical && (
             <label className="highlight-name comparison-hook">
-              On-screen question
+              {selection.some((clip) => clip.part === 'Earlier') ? 'On-screen question' : 'On-screen hook'}
               <input
                 key={selection[0].customId}
                 disabled={busy}
@@ -384,7 +382,7 @@ export function ReelDialog({
           {!busy && !separate && !!selection.length && !tooLong && (
             <button className="preview-reel" onClick={() => render(true)}>
               <Play size={15} />
-              {comparison && vertical ? 'Preview Short' : 'Preview reel'}
+              {short && vertical ? 'Preview Short' : 'Preview reel'}
             </button>
           )}
           <div className="reel-footer">

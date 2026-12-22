@@ -317,24 +317,36 @@ export function Player({
     return () => v.cancelVideoFrameCallback(id)
   }, [playing])
 
-  function openReel(create: boolean, pair?: CustomClip[]) {
+  function openReel(create: boolean, short?: CustomClip[]) {
     setMenu(false)
     stop.current = null
     video.current?.pause()
     const initial = highlights(data, risk, behaviour, focus)
     let draft = restoreReel(initial, saved.edits, data, risk, behaviour)
-    if (pair) {
-      // Reopen the same comparison without duplicating clips or losing trims.
-      const quotes = pair.map(
-        (item) =>
-          draft.clips.find((c) => c.customId === item.id) ?? customHighlight(item, data, risk, behaviour),
-      )
-      const title = draft.clips.find((c) => quotes.includes(c))?.title ?? quotes[0].title
-      const clips = [
-        ...quotes.map((c) => ({ ...c, title })),
-        ...draft.clips.filter((c) => !quotes.includes(c)),
-      ]
-      draft = { ...draft, clips, chosen: clips.map((_, i) => i < 2), vertical: true, separate: false }
+    if (short) {
+      // Reopen the same Short without duplicating clips or losing trims.
+      const ids = new Set(short.map((item) => item.id))
+      const belongs = (clip: Highlight) => !!clip.customId && ids.has(clip.customId)
+      const existing = draft.clips.filter(belongs)
+      const title = existing[0]?.title ?? short[0].title
+      const clips =
+        existing.length === short.length
+          ? draft.clips
+          : [
+              ...short.map(
+                (item) =>
+                  existing.find((c) => c.customId === item.id) ??
+                  customHighlight({ ...item, title }, data, risk, behaviour),
+              ),
+              ...draft.clips.filter((c) => !belongs(c)),
+            ]
+      draft = {
+        ...draft,
+        clips,
+        chosen: clips.map(belongs),
+        vertical: true,
+        separate: false,
+      }
       saved.save(reelEdits(initial, draft, seconds))
     }
     setReel({
@@ -427,18 +439,22 @@ export function Player({
                 <button disabled={control.busy} onClick={() => openReel(false)}>
                   Highlight reel <small>MP4</small>
                 </button>
-                {!!report.transcript.length && (
-                  <button
-                    onClick={() => {
-                      setMenu(false)
-                      video.current?.pause()
-                      setTab('Contradictions')
-                      document.querySelector('.review')?.scrollIntoView({ block: 'start' })
-                    }}
-                  >
-                    Contradictions <small>9:16</small>
-                  </button>
-                )}
+                {!!report.transcript.length &&
+                  (['Shorts', 'Contradictions'] as const).map((name) => (
+                    <button
+                      key={name}
+                      onClick={() => {
+                        setMenu(false)
+                        video.current?.pause()
+                        setTab(name)
+                        requestAnimationFrame(() =>
+                          document.querySelector('.review')?.scrollIntoView({ block: 'start' }),
+                        )
+                      }}
+                    >
+                      {name === 'Shorts' ? 'Find Shorts' : name} <small>9:16</small>
+                    </button>
+                  ))}
                 <button disabled={control.busy || report.duration < 1} onClick={() => openReel(true)}>
                   New highlight <small>{timecode(time)}</small>
                 </button>
@@ -659,7 +675,8 @@ export function Player({
       )}
       <Review
         report={filtered}
-        makeShort={(pair) => openReel(false, pair)}
+        makeShort={(items) => openReel(false, items)}
+        savedClips={saved.edits?.custom}
         playPassage={(s) => {
           jump(s.start)
           stop.current = s.end

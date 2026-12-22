@@ -161,6 +161,13 @@ export function Guide() {
         Gaps mark missing readings. The face on screen may be listening to someone else. Speaker labels can
         change between audio sections.
       </p>
+      <h3>Find Shorts</h3>
+      <p>
+        Open <strong>Shorts → Scan transcript</strong> to find viral moments and possible question dodges.
+        The Hook Score rates a clip’s opening, clarity, surprise and payoff out of 25 each. Play the
+        timestamp to hear the whole passage. <strong>Make Short</strong> saves a vertical cut with your
+        analysis. You can edit the hook and timing before downloading.
+      </p>
       <h3>Contradictions</h3>
       <p>
         Choose <strong>Scan transcript</strong> to compare statements from the full recording. A reversal
