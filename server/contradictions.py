@@ -77,9 +77,9 @@ def rows_for(report):
     return rows
 
 
-def fingerprint(report):
+def fingerprint(report, instructions=INSTRUCTIONS):
     content = json.dumps(
-        [MODEL, INSTRUCTIONS, report["transcript"], report.get("speakerTurns")],
+        [MODEL, instructions, report["transcript"], report.get("speakerTurns")],
         ensure_ascii=False,
     )
     return sha256(content.encode()).hexdigest()

@@ -21,7 +21,7 @@ from pydantic import FiniteFloat
 from starlette.background import BackgroundTask
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import contradictions
+from . import contradictions, discovery
 from .media import MAX_BYTES, youtube_id
 from .reel import Reel, render
 from .reel_edits import ReelUpdate, read_edits, update_edits
@@ -202,42 +202,40 @@ def focus(job: str, timestamps: list[FiniteFloat]):
         ) from exc
 
 
-def comparison_source(job: str):
+# Route names are fixed here so the client never supplies a cache path.
+def scan_source(job: str, detector):
     folder = location(job)
     if not (folder / "report.json").is_file():
         raise HTTPException(409, "Wait for the analysis to finish.")
     report = json.loads((folder / "report.json").read_text())
+    name = "discovery" if detector is discovery else "contradictions"
     cache = (
-        JOBS.parent / "sample-contradictions.json"
+        JOBS.parent / f"sample-{name}.json"
         if folder == SAMPLE
-        else folder / "contradictions.json"
+        else folder / f"{name}.json"
     )
-    version = contradictions.fingerprint(report)
+    version = contradictions.fingerprint(report, detector.INSTRUCTIONS)
     if cache.exists():
         try:
             data = json.loads(cache.read_text())
-            if data.get("fingerprint") == version and isinstance(
-                data.get("pairs"), list
+            fields = ("moments", "dodges") if detector is discovery else ("pairs",)
+            if data.get("fingerprint") == version and all(
+                isinstance(data.get(k), list) for k in fields
             ):
-                return report, cache, version, data["pairs"]
+                return report, cache, version, {k: data[k] for k in fields}
         except (OSError, ValueError, AttributeError):
             pass
     return report, cache, version, None
 
 
-@app.get("/api/analyses/{job}/contradictions")
-async def saved_comparisons(job: str):
-    _, _, _, pairs = comparison_source(job)
-    return {"pairs": pairs, "available": bool(os.getenv("OPENAI_API_KEY"))}
-
-
-@app.post("/api/analyses/{job}/contradictions")
-async def compare_statements(job: str):
-    report, cache, version, pairs = comparison_source(job)
-    if pairs is not None:
-        return {"pairs": pairs}
-    if len(report["transcript"]) < 2:
-        raise HTTPException(409, "This video needs at least two transcript lines.")
+async def run_scan(job: str, detector):
+    report, cache, version, cached = scan_source(job, detector)
+    if cached is not None:
+        return cached
+    if not report["transcript"] or (
+        detector is contradictions and len(report["transcript"]) < 2
+    ):
+        raise HTTPException(409, "Not enough transcript to scan.")
     if not os.getenv("OPENAI_API_KEY"):
         raise HTTPException(409, "Add an OpenAI key to scan this transcript.")
     if job in scanning:
@@ -245,7 +243,7 @@ async def compare_statements(job: str):
     scanning.add(job)
     try:
         try:
-            pairs = await asyncio.to_thread(contradictions.scan, report)
+            results = await asyncio.to_thread(detector.scan, report)
         except Exception as exc:
             from .worker import model_error
 
@@ -253,13 +251,44 @@ async def compare_statements(job: str):
                 502, "Transcript scan failed. " + model_error(exc)
             ) from exc
         location(job)
+        if detector is contradictions:
+            results = {"pairs": results}
         try:
-            save(cache, {"fingerprint": version, "pairs": pairs})
+            save(cache, {"fingerprint": version, **results})
         except OSError as exc:
             raise HTTPException(500, "Couldn’t save the transcript scan.") from exc
-        return {"pairs": pairs}
+        return results
     finally:
         scanning.discard(job)
+
+
+@app.get("/api/analyses/{job}/contradictions")
+async def saved_comparisons(job: str):
+    _, _, _, result = scan_source(job, contradictions)
+    return {
+        "pairs": result["pairs"] if result else None,
+        "available": bool(os.getenv("OPENAI_API_KEY")),
+    }
+
+
+@app.post("/api/analyses/{job}/contradictions")
+async def compare_statements(job: str):
+    return await run_scan(job, contradictions)
+
+
+@app.get("/api/analyses/{job}/discovery")
+async def saved_discovery(job: str):
+    _, _, _, result = scan_source(job, discovery)
+    return {
+        "result": result,
+        "available": bool(os.getenv("OPENAI_API_KEY")),
+        "scanning": job in scanning,
+    }
+
+
+@app.post("/api/analyses/{job}/discovery")
+async def discover(job: str):
+    return await run_scan(job, discovery)
 
 
 def edit_paths(job: str):
