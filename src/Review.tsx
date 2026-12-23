@@ -45,6 +45,8 @@ export const Review = memo(function Review({
   setTellFilter,
   showTell,
   replay,
+  hidden,
+  restore,
 }: {
   tells: Tell[]
   selected: Tell[]
@@ -57,6 +59,8 @@ export const Review = memo(function Review({
   showTell: (tell: Tell) => void
   replay: (tell: Tell) => void
   clusters: Cluster[]
+  hidden: number
+  restore: () => void
   minimum: number
   setMinimum: (n: number) => void
   inspect: (reading: Reading) => void
@@ -189,7 +193,12 @@ export const Review = memo(function Review({
         makeShort={makeShort}
       />
       {tab === 'Tells' && (
-        <TellList items={selected} active={activeTell} inspect={showTell} {...{ report, pick, replay }} />
+        <TellList
+          items={selected}
+          active={activeTell}
+          inspect={showTell}
+          {...{ report, pick, replay, hidden, restore }}
+        />
       )}
       {tab === 'Questions' && (
         <QuestionList

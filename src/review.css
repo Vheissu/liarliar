@@ -293,6 +293,25 @@
 .voice-change {
   color: var(--warm);
 }
+.tell-dismiss {
+  gap: 8px;
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.tell-dismiss:hover {
+  color: var(--text);
+}
+.dismissed {
+  display: flex;
+  gap: 14px;
+  padding: 16px 4px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.dismissed button {
+  color: var(--accent);
+}
 .reading-link {
   display: inline-flex;
   align-items: center;

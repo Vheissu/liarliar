@@ -66,6 +66,10 @@ Use **Brows** for a quick eyebrow raise or a furrow, **Mouth** for a lip press o
 
 Click a timestamp to replay a short clip, or click the row to pause on the relevant frame and see the measurement, close-ups and research beside the list. On a small screen, open **Details**. The [research notes](docs/research.md) explain what each detector looks for.
 
+Detectors get things wrong. Open a tell and choose **Dismiss it** to leave it out of the lists, charts, score and exports. The end of the list offers to bring dismissed tells back.
+
+With an API key, **Get a second look** in the moment panel sends up to 12 frames around the flagged movements to Astra, cropped to the head, shoulders and hands. It answers whether each movement is really there and suggests an everyday reason for it. Tells that rest on sound or words are left out, since a still can’t show them. Each moment is paid for once and the answer is saved with the analysis.
+
 The browser calculates both gaze axes from saved landmarks. Older recordings that lack wrist, shoulder, eyelid, lip, jaw or head pitch readings need a fresh analysis for those measurements.
 
 ## Questions
@@ -187,7 +191,7 @@ The local server stores video, measurements and reports in `.data/jobs/`. Remove
 
 The local matcher discards face vectors after grouping. It caches anonymous frame ranges alongside the recording, and the browser cuts the small portraits from the video each time. The browser remembers selected timestamps for each analysis.
 
-With an API key, the server sends two-minute audio sections to [OpenAI for transcription and speaker labels](https://developers.openai.com/api/docs/guides/speech-to-text). Labels are local to each section. Whisper can supply plain transcription if speaker labelling is unavailable. When the transcript includes candidate responses, a second pass sends the relevant audio sections to Whisper for word timestamps. GPT-6.3 Astra receives selected frame pairs and measurements for visual notes. Choosing **Scan transcript** sends transcript text, timing and available speaker labels to Astra. Results are cached with the analysis until the transcript or scan settings change. The app runs the tell detectors locally and never searches the web during analysis. API usage incurs charges. Local deletion only removes files on this machine.
+With an API key, the server sends two-minute audio sections to [OpenAI for transcription and speaker labels](https://developers.openai.com/api/docs/guides/speech-to-text). Labels are local to each section. Whisper can supply plain transcription if speaker labelling is unavailable. When the transcript includes candidate responses, a second pass sends the relevant audio sections to Whisper for word timestamps. GPT-6.3 Astra receives selected frame pairs and measurements for visual notes. **Get a second look** sends up to 12 cropped frames and the measurements that flagged them. Choosing **Scan transcript** sends transcript text, timing and available speaker labels to Astra. Results are cached with the analysis until the transcript or scan settings change. The app runs the tell detectors locally and never searches the web during analysis. API usage incurs charges. Local deletion only removes files on this machine.
 
 ## Development
 

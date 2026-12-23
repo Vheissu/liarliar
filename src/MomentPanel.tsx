@@ -15,6 +15,7 @@ import { finish, onset, patterns, type Combination } from './combinations'
 import { timecode, type Analysis } from './model'
 import { breakdown, type Moment, type Risk } from './risk'
 import { momentAround, riskColour } from './Roll'
+import { SecondLook } from './SecondLook'
 import { groups, TellBody } from './TellReview'
 import type { Tell } from './tells'
 import './moment.css'
@@ -33,11 +34,13 @@ export function MomentPanel({
   combos,
   open,
   inspect,
+  dismiss,
   jump,
   replay,
   makeClip,
   usual,
   setBaseline,
+  hasKey,
 }: {
   data: Analysis
   risk: Risk
@@ -50,12 +53,14 @@ export function MomentPanel({
   // The tell whose details are showing.
   open: Tell | undefined
   inspect: (tell: Tell | null) => void
+  dismiss: (tell: Tell) => void
   jump: (time: number) => void
   replay: (moment: Moment) => void
   makeClip: (moment: Moment, title: string) => void
   // How this person behaves in the chosen baseline.
   usual: Profile | null
   setBaseline: () => void
+  hasKey: boolean
 }) {
   const [mode, setMode] = useState('all')
   const { frames } = data.signals
@@ -139,7 +144,7 @@ export function MomentPanel({
                     {time >= from && time <= to && <em style={{ left: x(time) }} />}
                   </span>
                 </button>
-                {shown && <TellBody tell={t} data={data} runs={runs} jump={jump} />}
+                {shown && <TellBody tell={t} {...{ data, runs, jump, dismiss }} />}
               </li>
             )
           })}
@@ -161,6 +166,7 @@ export function MomentPanel({
           )}
         </div>
       )}
+      {hasKey && <SecondLook id={data.report.id} tells={items} dismiss={dismiss} />}
       {driver?.patterns.map((id) => {
         const p = patterns[id]
         return (

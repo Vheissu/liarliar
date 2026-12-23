@@ -8,6 +8,7 @@ import { analyseBehaviour, focusMask, type Focus, type Reading } from './behavio
 import { ShiftDialog, ShiftMeter } from './Clusters'
 import { combinations, type WindowSeconds } from './combinations'
 import { ShortcutsDialog } from './Dialogs'
+import { useDismissed } from './dismissed'
 import { ExportMenu, type ExportItem } from './ExportMenu'
 import { FocusBar, FocusDialog, useFocus } from './Focus'
 import { Gaze } from './GazeTrail'
@@ -171,7 +172,7 @@ export function Player({
     () => behaviour.clusters.filter((c) => c.reading.count! >= minimum),
     [behaviour, minimum],
   )
-  const tells = useMemo(
+  const found = useMemo(
     () =>
       findTells(
         frames,
@@ -185,6 +186,7 @@ export function Player({
       ),
     [behaviour, frames, report, turns, data, mask],
   )
+  const { tells, count: hidden, dismiss, restore: restoreTells } = useDismissed(report.id, found)
   const [seconds, changeWindow] = useState<WindowSeconds>(data.reelEdits?.windowSeconds ?? 2)
   const combos = useMemo(
     () => combinations(tells, frames, behaviour.runs, seconds),
@@ -250,6 +252,14 @@ export function Player({
     [jump, wide],
   )
   const [details, setDetails] = useState<Tell | null>(null)
+  const drop = useCallback(
+    (tell: Tell) => {
+      dismiss(tell)
+      setTell(null)
+      setDetails(null)
+    },
+    [dismiss],
+  )
 
   const playSpan = useCallback(
     (start: number, end: number, message: string) => {
@@ -727,6 +737,8 @@ export function Player({
           active={openTell ?? activeTell}
           showTell={showTell}
           replay={replayTell}
+          hidden={hidden}
+          restore={restoreTells}
           clusters={clusters}
           minimum={minimum}
           setMinimum={setMinimum}
@@ -743,7 +755,7 @@ export function Player({
         <aside className="side">
           <div className={docked ? 'side-stick docked' : 'side-stick'}>
             <MomentPanel
-              {...{ data, risk, current, time, tells, combos, jump, replay, makeClip }}
+              {...{ data, risk, current, time, tells, combos, jump, replay, makeClip, hasKey }}
               runs={behaviour.runs}
               shifts={reading?.count ?? 0}
               open={openTell}
@@ -754,6 +766,7 @@ export function Player({
                 scrollTo({ top: 0, behavior: 'smooth' })
               }}
               inspect={(tell) => (tell ? pick(tell) : setTell(null))}
+              dismiss={drop}
             />
             <Gaze {...{ data, current, tells, jump }} runs={behaviour.runs} />
           </div>
@@ -805,6 +818,7 @@ export function Player({
           jump={jump}
           close={() => setDetails(null)}
           replay={replayTell}
+          dismiss={drop}
         />
       )}
       {shiftDetail !== undefined && (

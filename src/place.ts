@@ -53,6 +53,7 @@ export function forget(id: string) {
     localStorage.removeItem(key(id))
     localStorage.removeItem('liarliar.focus.' + id)
     localStorage.removeItem('liarliar.baseline.' + id)
+    localStorage.removeItem('liarliar.dismissed.' + id)
   } catch {
     /* Storage may be unavailable. */
   }

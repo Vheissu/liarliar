@@ -58,6 +58,11 @@ const topics: { title: string; icon: LucideIcon; body: ReactNode }[] = [
           <strong>In sync</strong> marks the opposite. <strong>Words</strong> finds oaths, honesty claims,
           stalling and hedges in the transcript.
         </p>
+        <p>
+          If a tell looks wrong, open it and dismiss it. The score updates without it.{' '}
+          <strong>Get a second look</strong> asks Astra whether the movement is really there and what
+          everyday reason might explain it.
+        </p>
       </>
     ),
   },
@@ -176,7 +181,7 @@ const topics: { title: string; icon: LucideIcon; body: ReactNode }[] = [
       <p>
         Video and measurements stay on this computer. With a key, the app sends the sound to OpenAI for a
         transcript with speaker labels. GPT-6.3 Astra gets a few frames and their measurements to write the
-        notes, and the transcript when you scan it. OpenAI charges for these requests.
+        notes or a second look, and the transcript when you scan it. OpenAI charges for these requests.
       </p>
     ),
   },

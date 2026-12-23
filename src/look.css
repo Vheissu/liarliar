@@ -1,0 +1,63 @@
+.look {
+  padding: 13px 16px 14px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  border-bottom: 1px solid var(--line);
+}
+.look small {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.look-ask {
+  color: var(--accent);
+  font-size: 14px;
+}
+.look h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.look h3 svg {
+  color: var(--accent);
+}
+.look > div {
+  margin-top: 10px;
+}
+.look p {
+  color: var(--soft);
+}
+.look p:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text);
+}
+.look strong {
+  font-weight: 600;
+}
+.look p + p + p {
+  color: var(--muted);
+}
+.look .clear {
+  color: var(--accent);
+}
+.look .partly {
+  color: var(--warm);
+}
+.look .missing {
+  color: var(--hot);
+}
+.look div button {
+  margin-top: 5px;
+  color: var(--accent);
+  font-size: 13px;
+}
+.look p[role='alert'] {
+  margin-top: 8px;
+  color: var(--warm);
+}

@@ -25,6 +25,7 @@ from . import contradictions, discovery
 from .media import MAX_BYTES, poster, youtube_id
 from .reel import Reel, render
 from .reel_edits import ReelUpdate, read_edits, update_edits
+from .second_look import FlaggedList, second_look
 from .settings import JOBS, MODEL, ROOT, MediaError, save
 
 running: dict[str, subprocess.Popen] = {}
@@ -43,6 +44,7 @@ class Asked(BaseModel):
 AskedList = TypeAdapter(Annotated[list[Asked], Field(max_length=30)])
 rendering = asyncio.Lock()
 scanning: set[str] = set()
+looking: set[str] = set()
 
 
 def stop(job: str):
@@ -409,6 +411,28 @@ async def add_transcript(job: str):
     finally:
         scanning.discard(job)
     return {"lines": len(report["transcript"]), "warnings": report["warnings"]}
+
+
+@app.post("/api/analyses/{job}/look")
+async def look(job: str, tells: FlaggedList):
+    from .worker import model_error
+
+    folder = location(job)
+    if not (folder / "report.json").is_file():
+        raise HTTPException(409, "Wait for the analysis to finish.")
+    if not os.getenv("OPENAI_API_KEY"):
+        raise HTTPException(409, "Add an OpenAI key to get a second look.")
+    if job in looking:
+        raise HTTPException(409, "Astra is still looking at another moment.")
+    looking.add(job)
+    try:
+        return {"looks": await asyncio.to_thread(second_look, folder, tells)}
+    except MediaError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(502, "No second look. " + model_error(exc)) from exc
+    finally:
+        looking.discard(job)
 
 
 def edit_paths(job: str):

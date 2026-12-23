@@ -5,6 +5,7 @@ import {
   ChevronRight,
   CircleCheck,
   Eye,
+  EyeOff,
   Hand,
   MessageSquareDiff,
   Play,
@@ -77,6 +78,8 @@ export function TellOverlay({ tell, inspect }: { tell: Tell; inspect: (tell: Tel
 
 export const TellList = memo(function TellList({
   items,
+  hidden,
+  restore,
   report,
   active,
   pick,
@@ -84,6 +87,9 @@ export const TellList = memo(function TellList({
   replay,
 }: {
   items: Tell[]
+  // How many the person dismissed.
+  hidden: number
+  restore: () => void
   report: Report
   active: Tell | undefined
   pick: (t: Tell) => void
@@ -101,7 +107,19 @@ export const TellList = memo(function TellList({
     )
       list.scrollTop = Math.max(0, row.offsetTop - list.clientHeight / 3)
   }, [active, items])
-  if (!items.length) return <p className="quiet">No tells match this selection.</p>
+  const dismissed = hidden > 0 && (
+    <p className="dismissed">
+      You dismissed {hidden === 1 ? 'one tell' : hidden + ' tells'}.
+      <button onClick={restore}>{hidden === 1 ? 'Bring it back' : 'Bring them back'}</button>
+    </p>
+  )
+  if (!items.length)
+    return (
+      <>
+        <p className="quiet">No tells match this selection.</p>
+        {dismissed}
+      </>
+    )
   return (
     <div ref={listRef} className="tell-list">
       {items.map((tell) => {
@@ -142,6 +160,7 @@ export const TellList = memo(function TellList({
           </div>
         )
       })}
+      {dismissed}
     </div>
   )
 })
@@ -152,11 +171,13 @@ export function TellBody({
   data,
   runs,
   jump,
+  dismiss,
 }: {
   tell: Tell
   data: Analysis
   runs: Int32Array
   jump: (time: number) => void
+  dismiss: (tell: Tell) => void
 }) {
   const quote = words(tell, data.report)
   const { note, source } = fieldNotes[tell.kind]
@@ -182,6 +203,14 @@ export function TellBody({
       <a className="reading-link" href={source[1]} rel="noreferrer" target="_blank">
         {source[0]} <ArrowUpRight size={14} />
       </a>
+      <button
+        className="tell-dismiss"
+        title="Leave it out of the lists, charts and score"
+        onClick={() => dismiss(tell)}
+      >
+        <EyeOff size={15} />
+        Not a tell? Dismiss it
+      </button>
     </div>
   )
 }
@@ -193,6 +222,7 @@ export function TellDetails({
   jump,
   close,
   replay,
+  dismiss,
 }: {
   tell: Tell
   data: Analysis
@@ -200,6 +230,7 @@ export function TellDetails({
   jump: (time: number) => void
   close: () => void
   replay: (t: Tell) => void
+  dismiss: (t: Tell) => void
 }) {
   const spec = groups[tell.group]
   return (
@@ -210,7 +241,7 @@ export function TellDetails({
         <span className="number">{timecode(tell.at, true)}</span>
       </div>
       <TellBody
-        {...{ tell, data, runs }}
+        {...{ tell, data, runs, dismiss }}
         jump={(time) => {
           close()
           jump(time)
