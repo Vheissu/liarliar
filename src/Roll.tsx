@@ -16,7 +16,7 @@ import { groupCounts } from './chartData'
 import { timecode, type Analysis, type Frame } from './model'
 import { isCluster, type Reaction } from './questions'
 import type { Moment, Risk } from './risk'
-import { clampZoom, maxZoom, peaks, roomyFlags, ticks, tickStep, zoomAround } from './rollScale'
+import { clampZoom, loudness, maxZoom, peaks, roomyFlags, ticks, tickStep, zoomAround } from './rollScale'
 import { groups } from './TellReview'
 import { filterTells, parentGroup, type Tell, type TellGroup } from './tells'
 import './roll.css'
@@ -132,6 +132,9 @@ function useInk(
   view: { width: number; zoom: number; scroll: number },
 ) {
   const { width, zoom, scroll } = view
+  const bars = Math.max(1, Math.floor(width / 3))
+  const step = wave.length / zoom / bars
+  const [quiet, loud] = useMemo(() => loudness(wave, step), [wave, step])
   useLayoutEffect(() => {
     const el = canvas.current
     const ctx = el?.getContext('2d')
@@ -146,9 +149,7 @@ function useInk(
     const start = (scroll / full) * duration
     const length = duration / zoom
 
-    const bars = Math.floor(width / 3)
     const from = (scroll / full) * wave.length
-    const step = wave.length / zoom / bars
     ctx.fillStyle = '#dbe5ea'
     for (let i = 0; i < bars; i++) {
       const at = from + i * step
@@ -163,7 +164,8 @@ function useInk(
         for (let j = a; j < b; j++) level += wave[j] ?? 0
         level /= b - a
       }
-      const size = Math.max(1.5, (level * (waveHeight - 6)) / 100)
+      const share = Math.max(0, Math.min(1, (level - quiet) / (loud - quiet)))
+      const size = Math.max(1.5, share * (waveHeight - 6))
       ctx.fillRect(i * 3, (waveHeight - size) / 2, 1.8, size)
     }
 
@@ -202,7 +204,7 @@ function useInk(
     ctx.lineWidth = 1.5
     ctx.lineJoin = 'round'
     ctx.stroke()
-  }, [canvas, wave, frames, risk, duration, width, zoom, scroll])
+  }, [canvas, wave, frames, risk, duration, width, zoom, scroll, bars, step, quiet, loud])
 }
 
 // Pins sit at their own score. A close neighbour moves to a free height and

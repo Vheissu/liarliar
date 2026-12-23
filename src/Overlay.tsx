@@ -30,12 +30,16 @@ export function Overlay({ data, current }: { data: Analysis; current: number }) 
     const value = frame[spec.col]
     if (value == null) return null
     const [x, y] = position[id]
-    const tx = dir < 0 ? left - 80 : right + 80
+    const width = metric === 'eyes' ? 132 : 135
+    // A small player draws labels up to 1.4 times larger. Keep that much clear
+    // of the edge, and shorten the line before giving up on the label.
+    const margin = width * 0.2 + 6
+    const tx = dir < 0 ? Math.max(left - 80, margin + width) : Math.min(right + 80, w - margin - width)
+    if (dir < 0 ? tx > left - 34 : tx < right + 34) return null
     // Leave the upper right of the video clear for the score.
     const topLimit = dir > 0 && tx + 135 > 745 ? Math.max(175, h * 0.33) : 64
     const ty = Math.min(h - 105, Math.max(topLimit, y + dy))
-    const width = metric === 'eyes' ? 132 : 135
-    if (tx + dir * width < 10 || tx + dir * width > w - 10 || h > 850 || (tx < 260 && ty < 115)) return null
+    if (h > 850 || (tx < 260 && ty < 115)) return null
     const bx = dir < 0 ? tx - width : tx
     return (
       <g className="face-label" fill={spec.colour}>

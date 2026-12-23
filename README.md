@@ -78,6 +78,10 @@ Open **Questions** to see how each reply starts. Former CIA interviewers teach t
 
 Select a question to play its last few words and the reaction. The numbered flags on the chart roll mark the same questions. A flag turns red when a reply reaches two signs. The list needs a transcript, and speaker labels make it more reliable. Set a **Focus** to leave out the interviewer’s own reactions.
 
+## Transcript
+
+Open **Transcript** to read along. The icons beside a line are the tells that landed while someone said it. Select one to inspect it. A bar beside the time marks lines where the lie risk reached 35, and the highlighted words set off a word tell. **With tells** hides every other line.
+
 ## Chart roll
 
 Everything below the video shares one time axis, so a spike lines up with the words, movements and questions around it.

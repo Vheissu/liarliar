@@ -1,0 +1,100 @@
+.lines-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.lines-head .search {
+  flex: 1;
+  max-width: 420px;
+}
+.lines-head .search input {
+  flex: 1;
+}
+.lines-head .search .number {
+  color: var(--muted);
+  font-size: 12px;
+}
+.lines-head .segments {
+  margin-left: auto;
+}
+.lines-head .segments .number {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-right: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.line:hover {
+  background: #121a1d;
+}
+.line[aria-current='true'] {
+  background: #13221f;
+  box-shadow: inset 2.5px 0 var(--accent);
+}
+.line > button {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 58px 3px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  color: #c4d0d5;
+  font-size: 15px;
+  font-weight: 440;
+  line-height: 1.5;
+  text-align: left;
+  white-space: normal;
+}
+.line[aria-current='true'] > button {
+  color: var(--text);
+}
+/* Lines spoken while the lie risk ran high. */
+.line i {
+  align-self: stretch;
+  border-radius: 2px;
+}
+.line mark {
+  color: #d9d0ff;
+  background: #9d86f03d;
+  border-radius: 3px;
+}
+.line-tells {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 132px;
+}
+.line-tells button {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+}
+.line-tells button:hover {
+  background: #2b363d;
+}
+@container review (max-width: 700px) {
+  .lines-head {
+    flex-wrap: wrap;
+  }
+  .lines-head .search {
+    flex: 0 0 100%;
+    max-width: none;
+  }
+  .lines-head .segments {
+    margin: 0;
+  }
+  .line > button {
+    grid-template-columns: 46px 3px minmax(0, 1fr);
+    gap: 9px;
+    padding-inline: 4px;
+  }
+}

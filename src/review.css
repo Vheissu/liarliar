@@ -110,6 +110,8 @@
   overscroll-behavior: contain;
 }
 .jump {
+  display: inline-flex;
+  align-items: center;
   justify-content: flex-start;
   gap: 8px;
   color: #cfdbdf;
@@ -136,15 +138,12 @@
   padding-left: 10px;
 }
 .tell-row:hover,
-.cluster-row:hover,
-.moment:hover:not(:disabled),
-.transcript button:hover:not(:disabled) {
+.cluster-row:hover {
   background: #121a1d;
 }
 .tell-row[aria-current='true'],
 .cluster-row[aria-current='true'],
-.key-moment[aria-current='true'],
-.transcript button[aria-current='true'] {
+.key-moment[aria-current='true'] {
   background: #13221f;
   box-shadow: inset 2.5px 0 var(--accent);
 }
@@ -179,8 +178,7 @@
   color: #b9c7ce;
   font-size: 13px;
 }
-.key-moment,
-.transcript button {
+.key-moment {
   display: grid;
   grid-template-columns: 72px 158px 168px minmax(0, 1fr);
   justify-content: initial;
@@ -207,18 +205,6 @@
 .delta {
   font-size: 13px;
   gap: 6px;
-}
-.transcript button {
-  grid-template-columns: 62px minmax(0, 1fr);
-  min-height: 0;
-  padding: 11px 10px;
-  color: #c3ced4;
-  font-size: 15px;
-  font-weight: 440;
-  line-height: 1.5;
-}
-.transcript button[aria-current='true'] {
-  color: var(--text);
 }
 .cluster-row {
   display: flex;
@@ -446,9 +432,5 @@
   .cluster-jump .changed,
   .cluster-jump .note {
     grid-column: 1/-1;
-  }
-  .transcript button {
-    grid-template-columns: 50px minmax(0, 1fr);
-    padding-inline: 4px;
   }
 }

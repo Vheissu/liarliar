@@ -58,6 +58,25 @@ export function peaks(
   return result
 }
 
+// Averaged over several seconds, speech looks like one flat band. Measure the
+// quietest and loudest stretches at this zoom, so the bars can use the space
+// between them. An even recording keeps its even look.
+export function loudness(wave: number[], step: number): [number, number] {
+  if (step <= 1 || wave.length < step * 4) return [0, 100]
+  const levels: number[] = []
+  for (let at = 0; at + step <= wave.length; at += step) {
+    const a = Math.floor(at),
+      b = Math.floor(at + step)
+    let sum = 0
+    for (let i = a; i < b; i++) sum += wave[i]
+    levels.push(sum / (b - a))
+  }
+  levels.sort((x, y) => x - y)
+  const high = levels[Math.floor(levels.length * 0.98)]
+  const low = levels[Math.floor(levels.length * 0.04)]
+  return [Math.max(0, Math.min(low, high * 0.6)), Math.max(high, 1)]
+}
+
 // Number a flag only when its neighbours leave space for the digits.
 export function roomyFlags(times: number[], pixelsPerSecond: number, room = 22) {
   const roomy = new Set<number>()

@@ -32,6 +32,12 @@
   background: #a2ffd8;
   color: #09251a;
 }
+/* One per result. Filled buttons all the way down would drown out the rest. */
+article .make-short {
+  color: var(--accent);
+  font-weight: 650;
+  background: #17302a;
+}
 .contradictions article {
   display: grid;
   grid-template-columns: minmax(240px, 0.85fr) minmax(0, 2fr);

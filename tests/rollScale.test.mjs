@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { clampZoom, peaks, roomyFlags, ticks, tickStep, zoomAround } from '../src/rollScale.ts'
+import { clampZoom, loudness, peaks, roomyFlags, ticks, tickStep, zoomAround } from '../src/rollScale.ts'
 
 test('labels fall on round times and stay on the paper', () => {
   // Fifty-six minutes across 1,180 pixels.
@@ -41,4 +41,20 @@ test('a spike shorter than a pixel still shows, and gaps stay blank', () => {
 test('question flags drop their numbers before they collide', () => {
   assert.deepEqual([...roomyFlags([0, 1, 30, 31, 60], 2)], [0, 2, 4])
   assert.equal(roomyFlags([0, 1, 30, 31, 60], 40).size, 5)
+})
+
+test('quiet and loud stretches stay apart after averaging', () => {
+  // Speech and pauses alternate too fast to see. Halfway through it gets louder.
+  const wave = Array.from({ length: 4000 }, (_, i) => (i % 2 ? 0 : i < 2000 ? 40 : 80))
+  const [quiet, loud] = loudness(wave, 40)
+  assert.equal(quiet, 20)
+  assert.equal(loud, 40)
+  // An even recording isn’t stretched into drama.
+  const [low, high] = loudness(Array(4000).fill(50), 40)
+  assert.equal(high, 50)
+  assert.equal(low, 30)
+  // Zoomed in, the bars show the samples themselves.
+  assert.deepEqual(loudness(wave, 0.5), [0, 100])
+  assert.deepEqual(loudness([], 4), [0, 100])
+  assert.deepEqual(loudness(Array(400).fill(0), 10), [0, 1])
 })

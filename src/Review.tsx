@@ -1,6 +1,6 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowRight, Search, X, Play } from 'lucide-react'
-import { timecode, tracks, formatValue, type Segment, type Report } from './model'
+import { memo, useState } from 'react'
+import { ArrowRight, Play } from 'lucide-react'
+import { timecode, tracks, formatValue, type Frame, type Segment, type Report } from './model'
 import type { Cluster, Reading } from './behaviour'
 import { DiscoveryReview } from './DiscoveryReview'
 import { Contradictions } from './ComparisonReview'
@@ -8,8 +8,10 @@ import type { CustomClip } from './reel'
 import { ClusterList } from './Clusters'
 import { QuestionList } from './QuestionList'
 import type { Reaction } from './questions'
+import type { Risk } from './risk'
 import { TellList, groups } from './TellReview'
 import { tellFilters, filterTells, type Tell } from './tells'
+import { Transcript } from './Transcript'
 import './review.css'
 
 const tabs = [
@@ -22,11 +24,16 @@ const tabs = [
   'Key moments',
 ] as const
 export type ReviewTab = (typeof tabs)[number]
+// These bring their own controls.
+const plain = new Set<ReviewTab>(['Questions', 'Transcript', 'Shorts', 'Contradictions'])
+
 export const Review = memo(function Review({
   report,
   makeShort,
   savedClips,
   playPassage,
+  frames,
+  risk,
   time,
   seek,
   tab,
@@ -68,40 +75,21 @@ export const Review = memo(function Review({
   makeShort: (items: CustomClip[]) => void
   savedClips?: CustomClip[]
   playPassage: (segment: Segment) => void
+  frames: Frame[]
+  risk: Risk
   time: number
   seek: (t: number) => void
   tab: ReviewTab
   setTab: (n: ReviewTab) => void
 }) {
   const { moments, transcript } = report
-  const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
-  const section = useRef<HTMLDivElement>(null)
-  const active = transcript.findIndex((s) => s.start <= time && time < s.end)
   const counts: Partial<Record<ReviewTab, number>> = {
     Tells: selected.length,
     Questions: questions.length,
     'Signal shifts': clusters.length,
     'Key moments': moments.length,
   }
-  const visible = useMemo(
-    () =>
-      transcript
-        .map((item, i) => ({ ...item, i }))
-        .filter((item) => item.text.toLowerCase().includes(query.toLowerCase())),
-    [query, transcript],
-  )
-  useEffect(() => {
-    if (tab !== 'Transcript' || !section.current || query || active < 0) return
-    const list = section.current
-    const el = list.querySelector<HTMLElement>('[aria-current=true]')
-    if (
-      el &&
-      (el.offsetTop < list.scrollTop || el.offsetTop + el.offsetHeight > list.scrollTop + list.clientHeight)
-    ) {
-      list.scrollTop = Math.max(0, el.offsetTop - list.clientHeight / 3)
-    }
-  }, [active, tab, query])
   return (
     <section className="review">
       <div className="review-head">
@@ -121,7 +109,7 @@ export const Review = memo(function Review({
             </button>
           ))}
         </div>
-        {tab === 'Contradictions' || tab === 'Shorts' || tab === 'Questions' ? null : tab === 'Tells' ? (
+        {plain.has(tab) ? null : tab === 'Tells' ? (
           <select
             aria-label="Filter tells"
             value={tellFilter}
@@ -153,21 +141,6 @@ export const Review = memo(function Review({
             <option value="3">3+ shifts</option>
             <option value="4">All four shifts</option>
           </select>
-        ) : tab === 'Transcript' ? (
-          <div className="search">
-            <Search size={16} />
-            <input
-              placeholder="Find in transcript"
-              aria-label="Find in transcript"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-            {query && (
-              <button onClick={() => setQuery('')} aria-label="Clear search">
-                <X size={15} />
-              </button>
-            )}
-          </div>
         ) : (
           <select value={filter} aria-label="Filter results" onChange={(e) => setFilter(e.target.value)}>
             <option value="all">All signals</option>
@@ -255,17 +228,7 @@ export const Review = memo(function Review({
         </div>
       )}
       {tab === 'Transcript' && (
-        <div ref={section} className="transcript">
-          {!visible.length && (
-            <p className="quiet">{query ? 'No matches.' : 'There’s no transcript for this video.'}</p>
-          )}
-          {visible.map((s) => (
-            <button key={s.i} onClick={() => seek(s.start)} aria-current={s.i === active}>
-              <span className="jump">{timecode(s.start)}</span>
-              <span>{s.text}</span>
-            </button>
-          ))}
-        </div>
+        <Transcript {...{ transcript, tells, frames, risk, time, seek }} inspect={showTell} />
       )}
     </section>
   )

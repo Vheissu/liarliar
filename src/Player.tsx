@@ -733,7 +733,18 @@ export function Player({
           makeShort={(clips) => openReel({ clips })}
           savedClips={saved.edits?.custom}
           playPassage={(s) => playSpan(s.start, s.end, 'Couldn’t play this quote.')}
-          {...{ tells, selected, activeTell, tellFilter, setTellFilter, pick, questions, ask }}
+          {...{
+            tells,
+            selected,
+            activeTell,
+            tellFilter,
+            setTellFilter,
+            pick,
+            questions,
+            ask,
+            frames,
+            risk,
+          }}
           active={openTell ?? activeTell}
           showTell={showTell}
           replay={replayTell}
