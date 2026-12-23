@@ -10,7 +10,7 @@ import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from threading import Event
+from threading import Event, Thread
 from typing import Annotated
 from uuid import uuid4
 
@@ -45,6 +45,8 @@ AskedList = TypeAdapter(Annotated[list[Asked], Field(max_length=30)])
 rendering = asyncio.Lock()
 scanning: set[str] = set()
 looking: set[str] = set()
+# How far each added transcript has got, or why it stopped.
+adding: dict[str, dict] = {}
 
 
 def stop(job: str):
@@ -388,10 +390,28 @@ async def discover(job: str):
     return await run_scan(job, discovery)
 
 
-@app.post("/api/analyses/{job}/transcript")
-async def add_transcript(job: str):
+def add_words(folder: Path, state: dict):
     from .worker import complete, model_error
 
+    try:
+        complete(folder, lambda part: state.update(progress=part))
+    except MediaError as exc:
+        state["error"] = str(exc)
+    except Exception as exc:  # noqa: BLE001 - the page asks for the reason later
+        state["error"] = "No transcript yet. " + model_error(exc)
+    finally:
+        scanning.discard(folder.name)
+        state["busy"] = False
+
+
+@app.get("/api/analyses/{job}/transcript")
+async def transcript_progress(job: str):
+    location(job)
+    return adding.get(job) or {"busy": False, "progress": 0, "error": ""}
+
+
+@app.post("/api/analyses/{job}/transcript", status_code=202)
+async def add_transcript(job: str):
     folder = location(job)
     if folder == SAMPLE:
         raise HTTPException(400, "The example already has its transcript.")
@@ -402,15 +422,10 @@ async def add_transcript(job: str):
     if job in scanning:
         raise HTTPException(409, "This video is already being transcribed or scanned.")
     scanning.add(job)
-    try:
-        report = await asyncio.to_thread(complete, folder)
-    except MediaError as exc:
-        raise HTTPException(400, str(exc)) from exc
-    except Exception as exc:
-        raise HTTPException(502, "No transcript yet. " + model_error(exc)) from exc
-    finally:
-        scanning.discard(job)
-    return {"lines": len(report["transcript"]), "warnings": report["warnings"]}
+    adding[job] = {"busy": True, "progress": 0, "error": ""}
+    # An hour of talking takes longer than a browser waits for one reply.
+    Thread(target=add_words, args=(folder, adding[job]), daemon=True).start()
+    return adding[job]
 
 
 @app.post("/api/analyses/{job}/look")

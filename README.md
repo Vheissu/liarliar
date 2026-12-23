@@ -84,6 +84,8 @@ Select a question to play its last few words and the reaction. The numbered flag
 
 Open **Transcript** to read along. The icons beside a line are the tells that landed while someone said it. Select one to inspect it. A bar beside the time marks lines where the lie risk reached 35, and the highlighted words set off a word tell. **With tells** hides every other line.
 
+An analysis made without an API key offers **Add transcript** once the server has one. It keeps the tracking, and you can leave the page while it works.
+
 ## Chart roll
 
 Everything below the video shares one time axis, so a spike lines up with the words, movements and questions around it.

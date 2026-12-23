@@ -46,7 +46,7 @@ def optional(warnings, label, task, default):
         return default
 
 
-def complete(folder: Path):
+def complete(folder: Path, progress=lambda part: None):
     """Add the remote steps to an analysis made without a key, or after a failure.
 
     Tracking takes most of the time and never leaves the machine, so keep it.
@@ -63,10 +63,13 @@ def complete(folder: Path):
         sound = Path(temp) / "audio.wav"
         extract_audio(folder / "video.mp4", sound, duration)
         # A failure here leaves the saved analysis untouched.
-        text = transcribe(Path(temp))
+        text = transcribe(Path(temp), lambda part: progress(part * 0.8))
+        if not text:
+            raise MediaError("No speech was found in this video.")
         answers = optional(
             warnings, "Answer timing", lambda: align_answers(sound, text), []
         )
+        progress(0.9)
     moments = report["moments"]
     if any(not m["note"] for m in moments):
         moments = optional(
