@@ -196,3 +196,101 @@ test('switching to a higher voice cannot manufacture a pitch rise', () => {
   ]
   assert.ok(!findTells(frames, runs, [], [], turns).some((t) => t.kind === 'pitch'))
 })
+
+// Each of these fooled an earlier rule in a real interview.
+const kinds = (edit, word) => scan(edit, word).map((e) => e.kind)
+
+test('looking at someone else and back is not a head shake, or a nod on the way', () => {
+  // Out by 40 degrees, a short hold, then back.
+  const aside = (t) => -40 * Math.max(0, Math.min(1, (0.45 - Math.abs(t - 4)) / 0.2))
+  const talking = (r, t) => {
+    if (Math.abs(t - 4) < 0.3) r[14] = 0.15 * (1 - Math.abs(t - 4) / 0.3)
+  }
+  assert.ok(
+    !kinds((r, t) => {
+      talking(r, t)
+      r[3] = aside(t)
+    }, 'yes').includes('shake'),
+  )
+  assert.ok(
+    !kinds((r, t) => {
+      gesture(r, t, 11)
+      r[3] = t < 3.8 ? -40 : Math.min(10, -40 + (t - 3.8) * 90)
+    }, 'no').includes('nod'),
+  )
+  // A small swing inside a bigger turn finishes a long way from where it began.
+  assert.ok(
+    !kinds((r, t) => {
+      talking(r, t)
+      r[3] = t < 3.6 ? -36 : t < 4 ? -36 + (t - 3.6) * 125 : Math.max(3, 14 - (t - 4) * 40)
+    }, 'yeah').includes('shake'),
+  )
+})
+
+test('lids that drop with the head are reading notes, not a long blink', () => {
+  const shut = (r, t) => {
+    if (t >= 3 && t < 3.9) {
+      r[12] = 0.75
+      r[2] = null
+    }
+  }
+  assert.ok(kinds(shut).includes('closure'))
+  assert.ok(
+    !kinds((r, t) => {
+      shut(r, t)
+      r[11] = t < 3 ? 10 : 25
+    }).includes('closure'),
+  )
+})
+
+test('a moment of closed lips is a consonant, and a hand hides the mouth', () => {
+  const press = (length) => (r, t) => {
+    if (t >= 3 && t < 3 + length) r[13] = 0.55
+  }
+  assert.ok(kinds(press(0.7)).includes('lips'))
+  assert.ok(!kinds(press(0.3)).includes('lips'))
+  assert.ok(
+    !kinds((r, t) => {
+      press(0.7)(r, t)
+      r[10] = 25
+    }).includes('lips'),
+  )
+})
+
+test('a hand sweeping past the face does not count as a touch', () => {
+  assert.ok(!kinds((r, t) => (r[10] = t >= 3 && t < 3.4 ? 20 : 90)).includes('touch'))
+})
+
+test('a raised or waving arm is not a shrug', () => {
+  const lift = (r, t) => {
+    if (t >= 3 && t < 3.6) r[8] = -40
+  }
+  assert.ok(kinds(lift).includes('shrug'))
+  for (const arm of [
+    (r, t) => (r[6] = t >= 2.8 && t < 3.1 ? 180 : 5),
+    (r, t) => (r[10] = t >= 2.9 && t < 3.6 ? 30 : null),
+    (r, t) => (r[10] = t < 2.9 ? 120 : 75),
+  ])
+    assert.ok(
+      !kinds((r, t) => {
+        lift(r, t)
+        arm(r, t)
+      }).includes('shrug'),
+    )
+  // Hands resting in a lap don’t rule one out.
+  assert.ok(
+    kinds((r, t) => {
+      lift(r, t)
+      r[10] = 230 + Math.sin(t * 9) * 40
+    }).includes('shrug'),
+  )
+})
+
+test('hands need four even beats, and a lively voice needs an unusual high', () => {
+  const moves = (times) => (r, t) => (r[6] = times.some((at) => t >= at && t < at + 0.14) ? 120 : 5)
+  assert.ok(kinds(moves([2, 2.6, 3.2, 3.8])).includes('rhythm'))
+  assert.ok(!kinds(moves([2, 3.1, 4.2])).includes('rhythm'))
+  assert.ok(!kinds(moves([2, 2.4, 3.3, 3.7])).includes('rhythm'))
+  // Up to 170 Hz every couple of seconds, so a phrase at 160 is nothing new.
+  assert.ok(!kinds((r, t) => (r[1] = t > 7 ? 160 : t % 2 < 0.4 ? 170 : 110)).includes('pitch'))
+})

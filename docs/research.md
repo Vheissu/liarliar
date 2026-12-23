@@ -8,7 +8,7 @@ Pitch changes and movements can help you find a moment in an interview. They can
 
 The detector checks short affirmative and negative words against a second transcription with word timings. It requires the word to appear near the same point in both transcripts. It skips mixed replies such as “yeah, no” and combinations such as “no creativity”.
 
-A shake needs at least six degrees of yaw in each direction. A nod needs at least four degrees of vertical rotation each way. The turn must reverse near the word, last at least 180 ms and overlap visible jaw movement. A turn without a return, a cut through the movement or similarly strong motion on both axes rules out a match. A speaker change is flagged separately. Replay the exchange to check who was talking.
+A shake needs at least seven degrees of yaw in each direction. A nod needs at least six degrees of vertical rotation each way. The turn must reverse near the word, last at least 180 ms and overlap visible jaw movement. A turn without a return, a cut through the movement or similarly strong motion on both axes rules out a match. So does a swing of more than 30 degrees, or one that finishes well away from where it began, since that’s usually someone turning to face another person. A speaker change is flagged separately. Replay the exchange to check who was talking.
 
 ## Word choice
 
@@ -42,7 +42,7 @@ The player measures each iris against a line between the corners of its eye. Thi
 
 Both eyelids must close and reopen within 55–480 ms. The app marks three blinks in two seconds, or a gap of four seconds followed by two blinks within 1.6 seconds.
 
-[Hömke, Holler and Levinson (2018)](https://doi.org/10.1371/journal.pone.0208030) varied the length of a virtual listener’s blinks. Speakers gave shorter answers when the listener blinked slowly. The app marks longer closures separately. Both lids must drop and reopen over 0.55–2.5 seconds, with strong closure readings and loss of the open-eye signal for most of the interval.
+[Hömke, Holler and Levinson (2018)](https://doi.org/10.1371/journal.pone.0208030) varied the length of a virtual listener’s blinks. Speakers gave shorter answers when the listener blinked slowly. The app marks longer closures separately. Both lids must drop and reopen over 0.55–2.5 seconds, with strong closure readings and loss of the open-eye signal for most of the interval. Looking down at notes lowers the lids too, so a closure doesn’t count while the head is bowed.
 
 ## Brows and head tilt
 
@@ -66,19 +66,19 @@ The player uses the line between the outer eye corners as a ruler. It compares r
 
 [Paul Ekman](https://www.paulekman.com/blog/emblematic-slips/) describes fragments of shrugs that can conflict with a confident answer. [Jehoul and colleagues](https://doi.org/10.1515/lingvan-2016-0082) also observed people shrugging to convey that something seemed obvious. Watch for raised eyebrows, open palms or a head tilt at the same time.
 
-**Both shoulders rise** requires each shoulder to lift by at least 4.5% of shoulder width relative to the nose. The player checks for shoulder motion, limits head movement and requires both shoulders to settle within 1.65 seconds. A one-sided shrug has its own rule.
+**Both shoulders rise** requires each shoulder to lift by at least 4.5% of shoulder width relative to the nose. The player checks for shoulder motion, limits head movement and requires both shoulders to settle within 1.65 seconds. A one-sided shrug has its own rule. Raising an arm lifts its shoulder, so neither counts while a wrist moves quickly or a hand comes up to the chest or face.
 
 ## Face and hands
 
-[Joe Navarro on lips](https://www.psychologytoday.com/us/blog/spycatcher/200911/the-lips-dont-lie) and [self-touch](https://www.psychologytoday.com/us/blog/spycatcher/200911/body-language-secrets-of-the-neck) describes ways people may react to tension. Liar Liar tracks a rise in the lip press reading while the jaw stays closed. It also marks a hand approaching the face. A two-dimensional image cannot establish physical contact.
+[Joe Navarro on lips](https://www.psychologytoday.com/us/blog/spycatcher/200911/the-lips-dont-lie) and [self-touch](https://www.psychologytoday.com/us/blog/spycatcher/200911/body-language-secrets-of-the-neck) describes ways people may react to tension. Liar Liar tracks a rise in the lip press reading that lasts about half a second while the jaw stays closed. Saying “m”, “b” or “p” closes the lips for less time. It also marks a hand that approaches the face and stays there. A two-dimensional image cannot establish physical contact.
 
-[Hillman, Vrij and Mann](https://doi.org/10.1111/j.2044-8333.2011.02014.x) found that truth tellers made more rhythmic hand gestures than participants giving fabricated accounts in a 40-person experiment. The app looks for three similarly spaced wrist movements during voiced audio. Watch for a gesture landing on a stressed word.
+[Hillman, Vrij and Mann](https://doi.org/10.1111/j.2044-8333.2011.02014.x) found that truth tellers made more rhythmic hand gestures than participants giving fabricated accounts in a 40-person experiment. The app looks for four evenly spaced wrist movements during voiced audio. Watch for a gesture landing on a stressed word.
 
 [Sporer and Schwandt (2007)](https://doi.org/10.1037/1076-8971.13.1.1) found fewer nods and some reductions in hand and leg movements across studies. Liar Liar marks a sustained slowdown in a visible wrist, and separately, a drop in shoulder speed as the head settles. Loss of wrist tracking never counts as stillness. A one-sided shrug requires one shoulder to rise and settle while the other stays near its previous height.
 
 ## Voice
 
-[Sporer and Schwandt (2006)](https://doi.org/10.1002/acp.1190) found a small average association between pitch and deception across studies. Results varied with the situation, including how much time speakers had to prepare. The app compares median pitch over 1.4 seconds with the previous 2.5 seconds, excluding known changes of speaker. It also marks a 1.5–6 second transcript gap after a question. A complex question can take longer to answer.
+[Sporer and Schwandt (2006)](https://doi.org/10.1002/acp.1190) found a small average association between pitch and deception across studies. Results varied with the situation, including how much time speakers had to prepare. The app compares median pitch over 1.4 seconds with the previous 2.5 seconds, excluding known changes of speaker. A lively voice rises all the time, so the new level also has to be one it rarely reached in the previous 20 seconds. It also marks a 1.5–6 second transcript gap after a question. A complex question can take longer to answer.
 
 [Zhang, McGettigan and Belyk (2022)](https://doi.org/10.1371/journal.pone.0263852) recorded a social deduction game. Players who chose to lie paused longer and more often. **Mid-speech pause** looks for a gap of 0.8–2.5 seconds between two stretches with the same speaker label. The app checks for little voiced sound in the gap and for pitch and jaw movement on both sides. Overlapping speaker labels rule out a match.
 
