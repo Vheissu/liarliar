@@ -55,7 +55,8 @@ const topics: { title: string; icon: LucideIcon; body: ReactNode }[] = [
         </p>
         <p>
           <strong>Mismatch</strong> marks a yes with a head shake or a no with a nod.{' '}
-          <strong>In sync</strong> marks the opposite. <strong>Words</strong> finds oaths, honesty claims,
+          <strong>In sync</strong> marks the opposite, along with hands that keep a steady beat while
+          someone talks. Those never add to the score. <strong>Words</strong> finds oaths, honesty claims,
           stalling and hedges in the transcript.
         </p>
         <p>

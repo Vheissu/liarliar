@@ -196,7 +196,7 @@ export function TellBody({
         <p className="voice-change">The speaker label changes here. Check whose voice you hear.</p>
       )}
       <p className="tell-note">
-        {tell.group === 'In sync'
+        {tell.word && tell.group === 'In sync'
           ? 'The word and head movement point the same way. Listen for the word landing on the gesture, or a listener nodding along.'
           : note}
       </p>

@@ -72,7 +72,7 @@ The player uses the line between the outer eye corners as a ruler. It compares r
 
 [Joe Navarro on lips](https://www.psychologytoday.com/us/blog/spycatcher/200911/the-lips-dont-lie) and [self-touch](https://www.psychologytoday.com/us/blog/spycatcher/200911/body-language-secrets-of-the-neck) describes ways people may react to tension. Liar Liar tracks a rise in the lip press reading that lasts about half a second while the jaw stays closed. Saying “m”, “b” or “p” closes the lips for less time. It also marks a hand that approaches the face and stays there. A two-dimensional image cannot establish physical contact.
 
-[Hillman, Vrij and Mann](https://doi.org/10.1111/j.2044-8333.2011.02014.x) found that truth tellers made more rhythmic hand gestures than participants giving fabricated accounts in a 40-person experiment. The app looks for four evenly spaced wrist movements during voiced audio. Watch for a gesture landing on a stressed word.
+[Hillman, Vrij and Mann](https://doi.org/10.1111/j.2044-8333.2011.02014.x) found that truth tellers made more rhythmic hand gestures than participants giving fabricated accounts in a 40-person experiment. The app looks for four evenly spaced wrist movements during voiced audio. It lists them under **In sync**, so they never add to the score. Watch for a gesture landing on a stressed word.
 
 [Sporer and Schwandt (2007)](https://doi.org/10.1037/1076-8971.13.1.1) found fewer nods and some reductions in hand and leg movements across studies. Liar Liar marks a sustained slowdown in a visible wrist, and separately, a drop in shoulder speed as the head settles. Loss of wrist tracking never counts as stillness. A one-sided shrug requires one shoulder to rise and settle while the other stays near its previous height.
 

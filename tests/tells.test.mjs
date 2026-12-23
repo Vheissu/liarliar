@@ -155,11 +155,10 @@ test('voice and posture movements use their own prior levels', () => {
       }
     }).some((e) => e.kind === 'freeze'),
   )
-  assert.ok(
-    scan((r, t) => {
-      r[6] = t % 0.6 < 0.12 ? 100 : 5
-    }).some((e) => e.kind === 'rhythm'),
-  )
+  const beat = scan((r, t) => {
+    r[6] = t % 0.6 < 0.12 ? 100 : 5
+  }).find((e) => e.kind === 'rhythm')
+  assert.equal(beat.group, 'In sync')
   const text = [
     { start: 0, end: 2, text: 'Ready?' },
     { start: 4, end: 6, text: 'Yes.' },

@@ -58,7 +58,7 @@ One camera angle works best. From another angle the same person’s head and eye
 
 ## Tells
 
-Pick a group from the menu above the list, or a lane on the chart roll. Choose **Mismatch** to find a head shake near an affirmative response, or a nod near a negative one. **In sync** finds the opposite pairings. The word matcher recognises short English responses and requires word timing and visible jaw movement. A voice change near the gesture is marked in **Details**.
+Pick a group from the menu above the list, or a lane on the chart roll. Choose **Mismatch** to find a head shake near an affirmative response, or a nod near a negative one. **In sync** finds the opposite pairings and hands that keep a steady beat while someone talks. Those never add to the lie risk. The word matcher recognises short English responses and requires word timing and visible jaw movement. A voice change near the gesture is marked in **Details**.
 
 Choose **Words** to search the transcript for phrases that interviewers learn to listen for. It finds oaths and honesty claims, stalling, memory hedges, formal denials and stretches packed with “you know” and “kind of”. The rules run locally on any analysis with a transcript.
 

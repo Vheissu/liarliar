@@ -358,6 +358,7 @@ function beats(rows: Frame[], col: number) {
   return lists
 }
 
+// Truth tellers made more of these in one study, so they never add to the score.
 function rhythm(rows: Frame[], add: Add) {
   for (const col of [LEFT, RIGHT])
     for (const list of beats(rows, col))
@@ -373,7 +374,7 @@ function rhythm(rows: Frame[], add: Add) {
         if (values(during, 1).length < during.length * 0.3) continue
         add({
           kind: 'rhythm',
-          group: 'Body',
+          group: 'In sync',
           title: 'Rhythmic hand gestures',
           start: four[0].t,
           at: four[1].t,
