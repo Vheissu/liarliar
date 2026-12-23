@@ -117,9 +117,12 @@ Both formats render locally with FFmpeg, OpenCV and Pillow and use H.264 at 30 f
 
 | Control | Action |
 | --- | --- |
-| Space | Play or pause |
-| Left or right arrow | Skip five seconds |
+| Space or K | Play or pause |
+| Left or right arrow | Skip five seconds, or one with Shift |
 | Comma or full stop | Step one frame back or forward |
+| P or N | Previous or next tell in the current filter |
+| M, C, O, F | Mute, captions, overlays, full screen |
+| ? | Show the shortcuts |
 | Coloured diamond | Jump to a tell, cluster or change |
 | Overlays | Show or hide face tracking and signals |
 | Export | Download a highlight reel, report, frame data or transcript |

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, useMemo } from 'react'
+import { useCallback, useEffect, useEffectEvent, useRef, useState, useMemo } from 'react'
 import {
   ArrowUpRight,
   Captions,
@@ -39,6 +39,8 @@ import { Charts } from './Charts'
 import { Monitor } from './Graph'
 import { Overlay } from './Overlay'
 import { Timeline } from './Timeline'
+import { holderOf, keyAction } from './keys'
+import { ShortcutsDialog } from './Dialogs'
 import { filterTells, findTells, type Tell } from './tells'
 import { TellOverlay, TellDetails } from './TellReview'
 import { Review, type ReviewTab } from './Review'
@@ -177,6 +179,7 @@ export function Player({
     [frames, behaviour, tells, seconds],
   )
   const [scoreFrame, viewScore] = useState<number | null>(null)
+  const [help, showHelp] = useState(false)
   const explain = () => {
     stop.current = null
     video.current?.pause()
@@ -274,36 +277,62 @@ export function Player({
     [frames, report.duration, seek],
   )
 
-  useEffect(() => {
-    const v = video.current!
-    const change = () => setFull(Boolean(document.fullscreenElement))
-    const key = (e: KeyboardEvent) => {
-      if (
-        e.altKey ||
-        e.metaKey ||
-        e.ctrlKey ||
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLSelectElement ||
-        document.querySelector('dialog[open]')
-      )
-        return
-      if (e.key === ' ' && !(e.target instanceof HTMLButtonElement)) {
-        e.preventDefault()
-        toggle()
-      }
-      if (e.key === ',' || e.key === '.') step(e.key === ',' ? -1 : 1)
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-        e.preventDefault()
-        seek(v.currentTime + (e.key === 'ArrowLeft' ? -5 : 5))
-      }
+  function mute() {
+    video.current!.muted = !muted
+    setMuted(!muted)
+  }
+
+  function nextTell(by: number) {
+    // Leave a little slack so P steps back from the tell on screen.
+    const later = visibleTells.find((t) => t.at > time + 0.05)
+    const earlier = visibleTells.findLast((t) => t.at < time - (playing ? 0.9 : 0.05))
+    const target = by > 0 ? later : earlier
+    if (target) jump(target.at + 0.0001)
+  }
+
+  const clicked = useRef(false)
+  const press = useEffectEvent((e: KeyboardEvent) => {
+    if (e.key === 'Tab') clicked.current = false
+    if (e.altKey || e.metaKey || e.ctrlKey || document.querySelector('dialog[open]')) return
+    const action = keyAction(e.key, e.shiftKey, holderOf(e.target, clicked.current))
+    if (!action) return
+    e.preventDefault()
+    // A clicked button would otherwise fire again when Space comes back up.
+    if (e.key === ' ' && e.target instanceof HTMLElement) e.target.blur()
+    switch (action.do) {
+      case 'toggle':
+        return toggle()
+      case 'skip':
+        return seek(video.current!.currentTime + action.by)
+      case 'frame':
+        return step(action.by)
+      case 'tell':
+        return nextTell(action.by)
+      case 'mute':
+        return mute()
+      case 'captions':
+        return showCaptions(!captions && !!report.transcript.length)
+      case 'overlays':
+        return toggleOverlay(!overlay)
+      case 'fullscreen':
+        return fullscreen()
+      case 'help':
+        return showHelp(true)
     }
+  })
+  useEffect(() => {
+    const change = () => setFull(Boolean(document.fullscreenElement))
+    const pointer = () => (clicked.current = true)
+    const key = (e: KeyboardEvent) => press(e)
     window.addEventListener('keydown', key)
+    window.addEventListener('pointerdown', pointer, true)
     document.addEventListener('fullscreenchange', change)
     return () => {
       window.removeEventListener('keydown', key)
+      window.removeEventListener('pointerdown', pointer, true)
       document.removeEventListener('fullscreenchange', change)
     }
-  }, [seek, toggle, step])
+  }, [])
 
   useEffect(() => {
     const v = video.current!
@@ -542,7 +571,7 @@ export function Player({
               className="play"
               onClick={toggle}
               aria-label={playing ? 'Pause' : 'Play'}
-              title={playing ? 'Pause' : 'Play'}
+              title={playing ? 'Pause (Space)' : 'Play (Space)'}
             >
               {playing ? <Pause size={19} fill="currentColor" /> : <Play size={19} fill="currentColor" />}
             </button>
@@ -560,12 +589,9 @@ export function Player({
             </span>
             <span className="grow" />
             <button
-              title={muted ? 'Unmute' : 'Mute'}
+              title={muted ? 'Unmute (M)' : 'Mute (M)'}
               aria-label={muted ? 'Unmute' : 'Mute'}
-              onClick={() => {
-                video.current!.muted = !muted
-                setMuted(!muted)
-              }}
+              onClick={mute}
             >
               {muted ? <VolumeX /> : <Volume2 />}
             </button>
@@ -589,7 +615,7 @@ export function Player({
             </label>
             {report.transcript.length > 0 && (
               <button
-                title="Captions"
+                title="Captions (C)"
                 aria-label="Captions"
                 aria-pressed={captions}
                 onClick={() => showCaptions(!captions)}
@@ -597,7 +623,7 @@ export function Player({
                 <Captions />
               </button>
             )}
-            <button title="Full screen" aria-label="Full screen" onClick={fullscreen}>
+            <button title="Full screen (F)" aria-label="Full screen" onClick={fullscreen}>
               {full ? <Minimize /> : <Maximize />}
             </button>
           </div>
@@ -628,6 +654,7 @@ export function Player({
           change={changeWindow}
         />
       )}
+      {help && <ShortcutsDialog close={() => showHelp(false)} />}
       {reel && (
         <ReelDialog
           initial={reel.initial}

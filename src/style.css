@@ -2232,3 +2232,35 @@ dialog ul {
     font-size: 10px;
   }
 }
+
+.shortcuts {
+  margin: 0;
+  font-size: 14px;
+}
+.shortcuts > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  min-height: 40px;
+  border-bottom: 1px solid var(--line);
+}
+.shortcuts > div:last-child {
+  border: 0;
+}
+.shortcuts dd {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+}
+kbd {
+  font: 500 12px var(--numeric);
+  min-width: 26px;
+  padding: 4px 7px;
+  text-align: center;
+  color: var(--text);
+  background: #1d262b;
+  border: 1px solid #3a464d;
+  border-bottom-width: 2px;
+  border-radius: 5px;
+}

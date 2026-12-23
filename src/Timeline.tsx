@@ -161,12 +161,6 @@ export function Timeline({ data, time, seek, clusters, focus, moments, tells }: 
             step="any"
             aria-valuetext={timecode(time, true)}
             onChange={(e) => seek(Number(e.target.value))}
-            onKeyDown={(e) => {
-              if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-                e.preventDefault()
-                seek(time + (e.key === 'ArrowRight' ? 1 : -1))
-              }
-            }}
           />
           {over != null && (
             <span className="peek" style={{ left: Math.max(4, Math.min(96, over * 100)) + '%' }}>

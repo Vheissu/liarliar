@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, Trash2, X } from 'lucide-react'
+import { shortcuts } from './keys'
 import { timecode, type Job } from './model'
 
 export function Dialog({
@@ -94,6 +95,31 @@ export function History({
       </div>
       <p>Deleting an analysis removes its local video, transcript, measurements and highlight edits.</p>
     </div>
+  )
+}
+
+function ShortcutList() {
+  return (
+    <dl className="shortcuts">
+      {shortcuts.map(({ label, keys }) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>
+            {keys.map((key) => (
+              <kbd key={key}>{key}</kbd>
+            ))}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+export function ShortcutsDialog({ close }: { close: () => void }) {
+  return (
+    <Dialog title="Keyboard shortcuts" close={close}>
+      <ShortcutList />
+    </Dialog>
   )
 }
 
@@ -195,10 +221,7 @@ export function Guide() {
         the order of the checked clips.
       </p>
       <h3>Playback</h3>
-      <p>
-        Use the space bar to play or pause. The arrow keys skip five seconds. Comma and full stop step one
-        frame at a time.
-      </p>
+      <ShortcutList />
       <h3>Data</h3>
       <p>
         Video and measurements are stored locally. With a key, the app sends audio to OpenAI for
