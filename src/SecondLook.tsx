@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ScanEye } from 'lucide-react'
 import { tellKey } from './dismissed'
-import { lookAt, sentence, verdicts } from './looks'
+import { lookAt, onFace, sentence, verdicts } from './looks'
 import { fetchData, urlFor, type Look } from './model'
 import type { Tell } from './tells'
 import './look.css'
@@ -37,7 +37,10 @@ export function SecondLook({
         method: 'POST',
         headers: { 'X-Liar-Liar': '1', 'Content-Type': 'application/json' },
         body: JSON.stringify(
-          pending.map(({ title, detail, start, at, end }) => ({ title, detail, start, at, end })),
+          pending.map((t) => {
+            const { title, detail, start, at, end } = t
+            return { title, detail, start, at, end, face: onFace(t) }
+          }),
         ),
       })
       add(found.looks)

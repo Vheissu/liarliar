@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from server import app as api
 from server import second_look
-from server.second_look import Flagged, Look, Looks, moments_to_show
+from server.second_look import Flagged, Look, Looks, frames_to_show
 from server.settings import ROOT
 
 LOCAL = {"X-Liar-Liar": "1"}
@@ -47,22 +47,52 @@ def astra(monkeypatch, tmp_path):
     return calls
 
 
+def track(lids=lambda t: 0.05):
+    """Twenty seconds at 25 frames a second, with only the eyelids moving."""
+    return [[i / 25] + [0] * 11 + [lids(i / 25), 0, 0] for i in range(500)]
+
+
+def shown(tells, rows):
+    flagged = [Flagged(**t) for t in tells]
+    return [(round(rows[i][0], 2), close) for i, close in frames_to_show(flagged, rows)]
+
+
 def test_frames_surround_each_movement():
-    times = [i / 25 for i in range(500)]
-    flagged = [Flagged(**tell(at=10)), Flagged(**tell(at=10.4))]
-    shown = [times[i] for i in moments_to_show(flagged, times)]
-    assert shown == sorted(shown) and len(shown) == 6
-    assert {9.36, 9.76, 10.0, 10.4, 10.6, 11.0} == {round(t, 2) for t in shown}
-    many = [Flagged(**tell(at=5 + i)) for i in range(8)]
-    assert len(moments_to_show(many, times)) == second_look.MAX_FRAMES
+    rows = track()
+    one = shown([tell("Hand gestures slow", 10)], rows)
+    assert one == [(t, False) for t in (9.36, 9.72, 10.0, 10.24, 10.6)]
+    # Two movements share the limit. Near duplicates only go in once.
+    both = shown([tell("Hand gestures slow", 10), tell("Head tilt", 10.4)], rows)
+    assert both == sorted(set(both)) and len(both) == 8
+    many = shown([tell("Head tilt", 5 + i) for i in range(8)], rows)
+    assert len(many) == second_look.MAX_FRAMES
+    # Every movement gets its own frame before any gets a second one.
+    assert {5.0 + i for i in range(8)} <= {t for t, _ in many}
+    # A close-up doesn’t stand in for the wider view of the same instant.
+    pair = shown([tell("Head tilt", 10), tell("Eyebrow flash", 10, face=True)], rows)
+    assert {(10.0, False), (10.0, True)} <= set(pair)
+
+
+def test_a_blink_burst_shows_every_blink():
+    shut = {9.6: 0.7, 10.0: 0.9, 10.44: 0.6}
+    rows = track(lambda t: max(v * (1 - abs(t - at) / 0.12) for at, v in shut.items()))
+    burst = tell("Blink burst", 10.4, start=9.6, end=10.5, face=True)
+    times = [t for t, close in shown([burst], rows) if close]
+    assert set(shut) <= set(times)
+    # The eyes are open in the frames between them.
+    for a, b in [(9.6, 10.0), (10.0, 10.44)]:
+        assert any(a < t < b and rows[round(t * 25)][12] < 0.1 for t in times)
+    # Without eyelid readings it falls back to the frames around the movement.
+    assert (10.4, True) in shown([burst], [row[:6] for row in rows])
 
 
 def test_astra_sees_labelled_frames_and_measurements_only(astra):
-    looks = second_look.second_look(ROOT / "sample", [Flagged(**tell())])
+    flagged = tell(face=True)
+    looks = second_look.second_look(ROOT / "sample", [Flagged(**flagged)])
     # Answers for a tell nobody asked about, or a second one for the same tell, go.
     assert looks == [
         {
-            **tell(),
+            **flagged,
             "visible": "Clear",
             "seen": "Both eyes close.",
             "ordinary": "A pause.",
@@ -76,11 +106,16 @@ def test_astra_sees_labelled_frames_and_measurements_only(astra):
             "index": 0,
             "title": "Blink burst",
             "measurement": "Three blinks in 1.3 s.",
-            "time": 0,
+            "start": -0.5,
+            "end": 0.5,
         }
     ]
-    assert [c["type"] for c in rest] == ["input_text", "input_image"] * 3
-    assert [c["text"] for c in rest[::2]][1] in ("-0.00s", "+0.00s", "-0.01s", "-0.03s")
+    frames = len(rest) // 2
+    assert 3 <= frames <= second_look.MAX_FRAMES
+    assert [c["type"] for c in rest] == ["input_text", "input_image"] * frames
+    labels = [c["text"] for c in rest[::2]]
+    assert all(label.endswith("s close-up") for label in labels)
+    assert labels[0].startswith("-") and labels[-1].startswith("+")
 
 
 def test_each_movement_is_only_paid_for_once(astra, monkeypatch, tmp_path):
@@ -99,9 +134,6 @@ def test_each_movement_is_only_paid_for_once(astra, monkeypatch, tmp_path):
         # They come back with the analysis, even without a key.
         monkeypatch.delenv("OPENAI_API_KEY")
         assert client.get(url).json() == both
-        # A different model or question makes the old answers stale.
-        monkeypatch.setattr(second_look, "VERSION", "next")
-        assert client.get(url).json() == {"looks": []}
         (tmp_path / "sample-looks.json").write_text("[broken")
         assert client.get(url).json() == {"looks": []}
     assert not (ROOT / "sample" / "looks.json").exists()

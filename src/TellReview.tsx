@@ -16,6 +16,7 @@ import {
 import { FeatureFrames } from './FeatureFrames'
 import { Dialog } from './Dialogs'
 import { excerpt } from './behaviour'
+import { onFace } from './looks'
 import { timecode, type Analysis, type Report } from './model'
 import { fieldNotes } from './notes'
 import { palette } from './palette'
@@ -183,9 +184,7 @@ export function TellBody({
   const { note, source } = fieldNotes[tell.kind]
   return (
     <div className="tell-body">
-      {(tell.group === 'Eyes' || ['brow', 'furrow', 'smile', 'lips'].includes(tell.kind)) && (
-        <FeatureFrames {...{ tell, data, runs, jump }} />
-      )}
+      {onFace(tell) && <FeatureFrames {...{ tell, data, runs, jump }} />}
       {quote && (
         <blockquote>
           <Quoted tell={tell} text={quote} />

@@ -70,7 +70,7 @@ Click a timestamp to replay a short clip, or click the row to pause on the relev
 
 Detectors get things wrong. Open a tell and choose **Dismiss it** to leave it out of the lists, charts, score and exports. The end of the list offers to bring dismissed tells back.
 
-With an API key, **Get a second look** in the moment panel sends up to 12 frames around the flagged movements to Astra, cropped to the head, shoulders and hands. The answer sits under each tell: whether the movement is really there, what the frames show and an everyday reason for it. When nothing is there, dismiss the tell on the spot. Tells that rest on sound or words are left out, since a still can’t show them. Each movement is paid for once, and the answers are saved with the analysis.
+With an API key, **Get a second look** in the moment panel sends up to 12 frames around the flagged movements to Astra, cropped to the head, shoulders and hands, with close-ups of the face for eyes, brows and lips. The answer sits under each tell: whether the movement is really there, what the frames show and an everyday reason for it. When nothing is there, dismiss the tell on the spot. Tells that rest on sound or words are left out, since a still can’t show them. Each movement is paid for once, and the answers are saved with the analysis.
 
 The browser calculates both gaze axes from saved landmarks. Older recordings that lack wrist, shoulder, eyelid, lip, jaw or head pitch readings need a fresh analysis for those measurements.
 
