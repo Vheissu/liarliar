@@ -51,12 +51,15 @@ For every index, compare the frames around its time and answer:
 visible: Clear if the frames show the described movement, Partly if something close to it
 happens or it's obscured, Not visible if the frames show no such movement.
 seen: what the frames show at that moment, in fewer than 16 words. Name the body part.
-ordinary: the most ordinary reason a person might do this here, in fewer than 14 words, such
-as finishing a sentence, adjusting glasses or shifting in a chair. If a cut, blur, glasses,
-lighting, a second person or a camera move could have fooled the detector, say that instead.
+ordinary: the most ordinary cause, in fewer than 14 words. Name what brings it on, such as dry
+eyes, reaching the end of a sentence, an itch, adjusting glasses, shifting in a chair or a wide
+gesture passing the face. Never just repeat the movement. For Not visible, name what fooled the
+detector instead, such as a cut, blur, glasses, lighting, an arm in the way, a second person or
+a camera move.
 A blink may fall between two frames. Say Partly rather than Not visible if the lids are lowering.
 Do not identify anyone, guess at feelings, honesty or intent, or describe sound. Use plain
 Australian English with no dashes."""
+VERSION = sha256(f"{MODEL}\n{INSTRUCTIONS}".encode()).hexdigest()
 
 
 def moments_to_show(tells, times):
@@ -173,31 +176,33 @@ def check(folder: Path, tells: list[Flagged]):
     answers = {}
     for look in response.output_parsed.looks:
         if 0 <= look.index < len(tells) and look.seen.strip():
-            answers.setdefault(look.index, look.model_dump())
+            answers.setdefault(look.index, look.model_dump(exclude={"index"}))
     if not answers:
         raise ValueError("Empty second look")
-    return [answers[i] for i in sorted(answers)]
+    return [{**tells[i].model_dump(), **answers[i]} for i in sorted(answers)]
 
 
-def cached(folder: Path):
+def saved_looks(folder: Path):
+    """Answers from earlier. The example keeps its own outside the repository."""
     sample = folder.name == "sample"
     path = JOBS.parent / "sample-looks.json" if sample else folder / "looks.json"
     try:
         saved = json.loads(path.read_text())
-        return path, saved if isinstance(saved, dict) else {}
-    except (OSError, ValueError):
-        return path, {}
+        if saved["version"] == VERSION:
+            return path, saved["looks"]
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return path, []
 
 
 def second_look(folder: Path, tells: list[Flagged]):
-    """Pay for each moment once."""
-    request = [MODEL, INSTRUCTIONS, [t.model_dump() for t in tells]]
-    key = sha256(json.dumps(request, ensure_ascii=False).encode()).hexdigest()
-    path, saved = cached(folder)
-    if key not in saved:
-        looks = check(folder, tells)
-        # Read again. Another moment may have finished in the meantime.
-        path, saved = cached(folder)
-        saved[key] = looks
-        save(path, dict(list(saved.items())[-200:]))
-    return saved[key]
+    """Pay for each movement once."""
+    path, saved = saved_looks(folder)
+
+    def answered(tell):
+        return [s for s in saved if tell.model_dump().items() <= s.items()]
+
+    if fresh := [t for t in tells if not answered(t)]:
+        saved += check(folder, fresh)
+        save(path, {"version": VERSION, "looks": saved})
+    return [look for t in tells for look in answered(t)]

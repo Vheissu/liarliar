@@ -1,7 +1,8 @@
 import { measures, type Change, type Range } from './baseline.ts'
 import { finish, onset, patterns } from './combinations.ts'
 import { timecode } from './frames.ts'
-import type { Frame, Report } from './model'
+import { lookAt, sentence, verdicts } from './looks.ts'
+import type { Frame, Look, Report } from './model'
 import { fieldNotes } from './notes.ts'
 import { palette } from './palette.ts'
 import { isCluster, rankReactions, type Reaction } from './questions.ts'
@@ -31,6 +32,7 @@ export type CaseInput = {
   baseline: Range | null
   focused: boolean
   clashes: Clash[]
+  looks: Look[]
   guess?: Guess
   // Data URLs by frame index, and the app’s own fonts.
   stills: Map<number, string>
@@ -171,8 +173,14 @@ function quoted(report: Report, start: number, end: number, tells: Tell[]) {
 }
 
 export function caseFile(input: CaseInput) {
-  const { report, frames, risk, questions, clashes, stills, guess, baseline } = input
+  const { report, frames, risk, questions, clashes, looks, stills, guess, baseline } = input
   const picks = exhibits(risk)
+  const second = (tell: Tell) => {
+    const look = lookAt(looks, tell)
+    return look
+      ? `<p>Second look: ${verdicts[look.visible].toLowerCase()}. ${esc(sentence(look.seen))}</p>`
+      : ''
+  }
   const link = (t: number, label = timecode(t)) =>
     report.videoId
       ? `<a class="number" href="https://youtu.be/${encodeURIComponent(report.videoId)}?t=${Math.max(0, Math.floor(t - 1))}">${label}</a>`
@@ -220,7 +228,7 @@ ${still ? `<img src="${still}" alt="Frame at ${timecode(time, true)}">` : ''}
           t,
         ) => `<li style="--ink:${palette[t.group].paper}"><div><b>${esc(t.title)}</b><span class="number">+${(t.at - tells[0].at).toFixed(1)}s</span></div>
 <span class="window" aria-hidden="true"><i style="left:${place(onset(t))}%;right:${(100 - +place(Math.max(finish(t), t.at))).toFixed(1)}%"></i></span>
-<p>${esc(t.detail)}</p></li>`,
+<p>${esc(t.detail)}</p>${second(t)}</li>`,
       )
       .join('')}</ul>
 </div>
@@ -282,6 +290,9 @@ ${r.reply ? `<p>${esc(clip(r.reply.text, 220))}</p>` : ''}
     ...(input.focused ? ['One person was followed and everyone else left out.'] : []),
     ...(baseline
       ? [`Their baseline runs from ${timecode(baseline.start)} to ${timecode(baseline.end)}.`]
+      : []),
+    ...(picks.some((i) => risk.drivers[i]!.tells.some((t) => lookAt(looks, t)))
+      ? ['GPT-6.3 Astra checked the frames for each second look.']
       : []),
   ]
   const section = (title: string, body: string, note = '') =>

@@ -3,7 +3,7 @@ import numericFont from '@fontsource/spline-sans-mono/files/spline-sans-mono-lat
 import { compareProfiles, profile, type Profile, type Range } from './baseline'
 import { caseFile, exhibits } from './caseFile'
 import { passage, type Comparison } from './contradictions'
-import { fetchData, urlFor, type Analysis } from './model'
+import { fetchData, savedLooks, urlFor, type Analysis } from './model'
 import type { Reaction } from './questions'
 import type { Risk } from './risk'
 import { savedGuesses } from './seat'
@@ -40,11 +40,12 @@ export async function saveCase(
   const scanned = fetchData<{ pairs: Comparison[] | null }>(urlFor(report.id, 'contradictions')).catch(
     () => ({ pairs: null }),
   )
-  const [images, text, numeric, { pairs }] = await Promise.all([
+  const [images, text, numeric, looks, { pairs }] = await Promise.all([
     // The words and charts still make a report without the pictures.
     stills(data, exhibits(risk)).catch(() => new Map<number, string>()),
     inline(textFont),
     inline(numericFont),
+    savedLooks(report.id),
     scanned,
   ])
   const page = caseFile({
@@ -60,6 +61,7 @@ export async function saveCase(
       earlier: passage(report.transcript, pair.earlier),
       later: passage(report.transcript, pair.later),
     })),
+    looks,
     guess: savedGuesses().find((g) => g.id === report.id),
     stills: images,
     fonts: { text, numeric },

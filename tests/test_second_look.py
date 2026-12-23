@@ -59,9 +59,10 @@ def test_frames_surround_each_movement():
 
 def test_astra_sees_labelled_frames_and_measurements_only(astra):
     looks = second_look.second_look(ROOT / "sample", [Flagged(**tell())])
+    # Answers for a tell nobody asked about, or a second one for the same tell, go.
     assert looks == [
         {
-            "index": 0,
+            **tell(),
             "visible": "Clear",
             "seen": "Both eyes close.",
             "ordinary": "A pause.",
@@ -82,15 +83,27 @@ def test_astra_sees_labelled_frames_and_measurements_only(astra):
     assert [c["text"] for c in rest[::2]][1] in ("-0.00s", "+0.00s", "-0.01s", "-0.03s")
 
 
-def test_a_moment_is_only_paid_for_once(astra):
+def test_each_movement_is_only_paid_for_once(astra, monkeypatch, tmp_path):
     with TestClient(api.app) as client:
         url = "/api/analyses/sample/look"
+        assert client.get(url).json() == {"looks": []}
         first = client.post(url, headers=LOCAL, json=[tell()])
         assert first.status_code == 200
         assert client.post(url, headers=LOCAL, json=[tell()]).json() == first.json()
         assert len(astra) == 1
-        client.post(url, headers=LOCAL, json=[tell(at=12)])
+        # A wider moment sends the new movement and returns both.
+        both = client.post(url, headers=LOCAL, json=[tell(), tell(at=12)]).json()
         assert len(astra) == 2
+        assert len(json.loads(astra[1]["input"][0]["content"][0]["text"])) == 1
+        assert [look["at"] for look in both["looks"]] == [10, 12]
+        # They come back with the analysis, even without a key.
+        monkeypatch.delenv("OPENAI_API_KEY")
+        assert client.get(url).json() == both
+        # A different model or question makes the old answers stale.
+        monkeypatch.setattr(second_look, "VERSION", "next")
+        assert client.get(url).json() == {"looks": []}
+        (tmp_path / "sample-looks.json").write_text("[broken")
+        assert client.get(url).json() == {"looks": []}
     assert not (ROOT / "sample" / "looks.json").exists()
 
 

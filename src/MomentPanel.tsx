@@ -12,10 +12,11 @@ import {
 import { compareProfiles, profile, type Profile } from './baseline'
 import { Differences } from './BaselineBar'
 import { finish, onset, patterns, type Combination } from './combinations'
+import { lookAt } from './looks'
 import { timecode, type Analysis } from './model'
 import { breakdown, type Moment, type Risk } from './risk'
 import { momentAround, riskColour } from './Roll'
-import { SecondLook } from './SecondLook'
+import { LookNote, SecondLook } from './SecondLook'
 import { groups, TellBody } from './TellReview'
 import type { Tell } from './tells'
 import './moment.css'
@@ -63,6 +64,7 @@ export function MomentPanel({
   hasKey: boolean
 }) {
   const [mode, setMode] = useState('all')
+  const [looks, setLooks] = useState(data.looks)
   const { frames } = data.signals
   const score = risk.scores[current]
   const driver = score > 0 ? risk.drivers[current] : undefined
@@ -125,6 +127,7 @@ export function MomentPanel({
           {items.map((t) => {
             const { icon: Icon, colour, ink } = groups[t.group]
             const shown = t === open
+            const look = lookAt(looks, t)
             return (
               <li key={t.kind + t.at}>
                 <button aria-expanded={shown} onClick={() => inspect(shown ? null : t)}>
@@ -144,6 +147,7 @@ export function MomentPanel({
                     {time >= from && time <= to && <em style={{ left: x(time) }} />}
                   </span>
                 </button>
+                {look && <LookNote look={look} dismiss={() => dismiss(t)} />}
                 {shown && <TellBody tell={t} {...{ data, runs, jump, dismiss }} />}
               </li>
             )
@@ -166,7 +170,14 @@ export function MomentPanel({
           )}
         </div>
       )}
-      {hasKey && <SecondLook id={data.report.id} tells={items} dismiss={dismiss} />}
+      {hasKey && (
+        <SecondLook
+          id={data.report.id}
+          tells={items}
+          looks={looks}
+          add={(more) => setLooks((all) => [...all, ...more])}
+        />
+      )}
       {driver?.patterns.map((id) => {
         const p = patterns[id]
         return (

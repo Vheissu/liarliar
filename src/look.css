@@ -4,60 +4,67 @@
   line-height: 1.45;
   border-bottom: 1px solid var(--line);
 }
+.look button {
+  color: var(--accent);
+  font-size: 14px;
+}
 .look small {
   display: block;
   margin-top: 5px;
   color: var(--muted);
   font-size: 12.5px;
 }
-.look-ask {
-  color: var(--accent);
-  font-size: 14px;
+.look progress {
+  margin-top: 8px;
 }
-.look h3 {
+.look p {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0 0 4px;
-  font-size: 13px;
-  font-weight: 600;
-}
-.look h3 svg {
-  color: var(--accent);
-}
-.look > div {
-  margin-top: 10px;
-}
-.look p {
-  color: var(--soft);
-}
-.look p:first-child {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  color: var(--text);
-}
-.look strong {
-  font-weight: 600;
-}
-.look p + p + p {
-  color: var(--muted);
-}
-.look .clear {
-  color: var(--accent);
-}
-.look .partly {
-  color: var(--warm);
-}
-.look .missing {
-  color: var(--hot);
-}
-.look div button {
-  margin-top: 5px;
-  color: var(--accent);
-  font-size: 13px;
+  font-size: 14px;
 }
 .look p[role='alert'] {
   margin-top: 8px;
   color: var(--warm);
+  font-size: 13.5px;
+}
+.look-note {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 3px 10px;
+  padding: 1px 16px 13px;
+  color: var(--soft);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.look-note > * {
+  grid-column: 2;
+}
+.look-note > svg {
+  grid-column: 1;
+  grid-row: 1;
+  margin-top: 2px;
+  color: var(--tone);
+}
+.look-note strong {
+  color: var(--tone);
+  font-weight: 600;
+}
+.look-note p + p {
+  color: var(--muted);
+}
+.look-note button {
+  justify-self: start;
+  margin-top: 3px;
+  color: var(--accent);
+  font-size: 13.5px;
+}
+.look-note.clear {
+  --tone: var(--accent);
+}
+.look-note.partly {
+  --tone: var(--warm);
+}
+.look-note.missing {
+  --tone: var(--hot);
 }

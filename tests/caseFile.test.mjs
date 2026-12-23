@@ -52,6 +52,7 @@ function made(peaks, extra = {}) {
     baseline: null,
     focused: false,
     clashes: [],
+    looks: [],
     stills: new Map(),
     fonts: { text: 'data:font/woff2;base64,AA', numeric: 'data:font/woff2;base64,BB' },
     made: new Date('2026-12-23T02:00:00Z'),
@@ -147,4 +148,24 @@ test('a hot seat leads with the pick and what turned out to be true', () => {
     /true, and the lies were questions 1 and 3\./,
   )
   assert.match(made([], { ...seat, guess: { lies: [] } }), /Every answer was true\./)
+})
+
+test('a second look sits with the tell it checked', () => {
+  const look = {
+    title: 'One-sided shrug',
+    at: 10.8,
+    visible: 'Not visible',
+    seen: 'Both <b>shoulders</b> stay level',
+    ordinary: 'An arm',
+  }
+  const page = made([[250, 80, ...tells.slice(0, 2)]], {
+    looks: [look, { ...look, at: 12, seen: 'Another moment' }],
+  })
+  assert.match(
+    page,
+    /One-sided shrug detail<\/p><p>Second look: not visible\. Both &lt;b&gt;shoulders&lt;\/b&gt; stay level\.<\/p>/,
+  )
+  assert.equal(page.match(/Second look:/g).length, 1)
+  assert.match(page, /Astra checked the frames for each second look/)
+  assert.doesNotMatch(made([[250, 80, ...tells.slice(0, 2)]]), /second look/i)
 })

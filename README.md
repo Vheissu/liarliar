@@ -70,7 +70,7 @@ Click a timestamp to replay a short clip, or click the row to pause on the relev
 
 Detectors get things wrong. Open a tell and choose **Dismiss it** to leave it out of the lists, charts, score and exports. The end of the list offers to bring dismissed tells back.
 
-With an API key, **Get a second look** in the moment panel sends up to 12 frames around the flagged movements to Astra, cropped to the head, shoulders and hands. It answers whether each movement is really there and suggests an everyday reason for it. Tells that rest on sound or words are left out, since a still can’t show them. Each moment is paid for once and the answer is saved with the analysis.
+With an API key, **Get a second look** in the moment panel sends up to 12 frames around the flagged movements to Astra, cropped to the head, shoulders and hands. The answer sits under each tell: whether the movement is really there, what the frames show and an everyday reason for it. When nothing is there, dismiss the tell on the spot. Tells that rest on sound or words are left out, since a still can’t show them. Each movement is paid for once, and the answers are saved with the analysis.
 
 The browser calculates both gaze axes from saved landmarks. Older recordings that lack wrist, shoulder, eyelid, lip, jaw or head pitch readings need a fresh analysis for those measurements.
 
@@ -155,7 +155,7 @@ Both formats render locally with FFmpeg, OpenCV and Pillow and use H.264 at 30 f
 
 ## Case file
 
-Choose **Export → Case file** for a report you can read, send or print. It’s one HTML file with the charts, stills, fonts and links inside, so it opens in any browser without Liar Liar. It holds up to five of the strongest moments with the frame, the tells and the words spoken, replies that reach two signs, contradictions from a scan you’ve already run, and other explanations for every tell it mentions.
+Choose **Export → Case file** for a report you can read, send or print. It’s one HTML file with the charts, stills, fonts and links inside, so it opens in any browser without Liar Liar. It holds up to five of the strongest moments with the frame, the tells, any second looks and the words spoken, replies that reach two signs, contradictions from a scan you’ve already run, and other explanations for every tell it mentions.
 
 The file follows the current focus, baseline and **Group tells** setting. A hot seat file leads with the questions and the pick. Building one happens in the browser and sends nothing.
 

@@ -51,6 +51,7 @@ em.lie{color:#fff;background:#c8402c;border-color:#c8402c}
 .moment li b{font-weight:650}
 .moment li .number{color:#4c5f58;font-size:12.5px}
 .moment li p{color:#4c5f58;font-size:13px;line-height:1.4}
+.moment li p+p{margin-top:3px;color:#33443e}
 .window{position:relative;display:block;height:6px;margin:3px 0 5px;background:#e8f0ec}
 .window i{position:absolute;inset-block:0;min-width:3px;background:var(--ink)}
 blockquote{max-width:66ch;margin:18px 0 0;font-size:18px;line-height:1.45;letter-spacing:-.005em}

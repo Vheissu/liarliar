@@ -72,8 +72,17 @@ export interface Report extends Job {
 }
 // Someone the tracker followed, with one clear frame to show them by.
 export type Person = { at: number; seconds: number; ranges: [number, number][] }
+// What Astra saw when it compared a flagged movement with the frames.
+export type Look = {
+  title: string
+  at: number
+  visible: 'Clear' | 'Partly' | 'Not visible'
+  seen: string
+  ordinary: string
+}
 export interface Analysis {
   reelEdits: ReelEdits | null
+  looks: Look[]
   // Null when nobody has looked yet.
   people: Person[] | null
   report: Report
@@ -107,12 +116,20 @@ export async function fetchData<T>(url: string, options?: RequestInit): Promise<
   return res.json()
 }
 
+// Answers Astra already gave. This never sends anything.
+export const savedLooks = (id: string, signal?: AbortSignal) =>
+  fetchData<{ looks: Look[] }>(urlFor(id, 'look'), { signal }).then(
+    ({ looks }) => looks,
+    () => [],
+  )
+
 export async function loadAnalysis(id: string, signal: AbortSignal): Promise<Analysis> {
-  const [report, signals, reelEdits, { people }, buffer] = await Promise.all([
+  const [report, signals, reelEdits, { people }, looks, buffer] = await Promise.all([
     fetchData<Report>(urlFor(id, 'report.json'), { signal }),
     fetchData<Signals>(urlFor(id, 'signals.json'), { signal }),
     fetchData<ReelEdits>(urlFor(id, 'reel-edits'), { signal }).catch(() => null),
     fetchData<{ people: Person[] | null }>(urlFor(id, 'people'), { signal }).catch(() => ({ people: [] })),
+    savedLooks(id, signal),
     fetch(urlFor(id, 'landmarks.bin'), { signal }).then((r) => {
       if (!r.ok) throw new Error('Couldn’t load face tracking data.')
       return r.arrayBuffer()
@@ -123,7 +140,7 @@ export async function loadAnalysis(id: string, signal: AbortSignal): Promise<Ana
     throw new Error('The tracking data is incomplete. Run the analysis again.')
   }
   const data = { report, signals, landmarks }
-  return { ...data, reelEdits, people, eyes: trackEyes(data) }
+  return { ...data, reelEdits, people, looks, eyes: trackEyes(data) }
 }
 
 export function exportData(

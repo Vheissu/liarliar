@@ -25,7 +25,7 @@ from . import contradictions, discovery
 from .media import MAX_BYTES, poster, youtube_id
 from .reel import Reel, render
 from .reel_edits import ReelUpdate, read_edits, update_edits
-from .second_look import FlaggedList, second_look
+from .second_look import FlaggedList, saved_looks, second_look
 from .settings import JOBS, MODEL, ROOT, MediaError, save
 
 running: dict[str, subprocess.Popen] = {}
@@ -426,6 +426,11 @@ async def add_transcript(job: str):
     # An hour of talking takes longer than a browser waits for one reply.
     Thread(target=add_words, args=(folder, adding[job]), daemon=True).start()
     return adding[job]
+
+
+@app.get("/api/analyses/{job}/look")
+async def looks(job: str):
+    return {"looks": saved_looks(location(job))[1]}
 
 
 @app.post("/api/analyses/{job}/look")
