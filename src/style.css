@@ -1266,6 +1266,10 @@ kbd {
   .baseline td:last-child {
     min-width: 47px;
   }
+  /* A long press already offers Paste. Leave room for the placeholder. */
+  .input-line .paste {
+    display: none;
+  }
   /* Stops iOS zooming the page when a field takes focus. */
   .input-line input:not([hidden]),
   .reference-input input {

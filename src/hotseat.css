@@ -1,0 +1,325 @@
+dialog.seat {
+  width: min(95vw, 1000px);
+  max-height: 94dvh;
+}
+.seat-stage {
+  display: grid;
+  gap: 22px;
+}
+.seat-stage.setup {
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: start;
+}
+.seat-camera {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16/9;
+  overflow: hidden;
+  background: #05090a;
+  border-radius: 10px;
+}
+.setup .seat-side {
+  position: sticky;
+  top: 0;
+}
+dialog .seat-side > p {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.seat-camera svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #ffffffa8;
+  stroke-width: 0.6;
+  stroke-dasharray: 2.4 1.8;
+}
+.seat-camera .seat-level svg {
+  position: static;
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-dasharray: none;
+}
+.seat-camera video {
+  object-fit: cover;
+  cursor: default;
+  /* People expect a mirror. The saved recording isn’t flipped. */
+  transform: scaleX(-1);
+}
+.seat-camera p {
+  max-width: 34ch;
+  padding: 0 20px;
+  text-align: center;
+}
+.seat-camera p button {
+  display: block;
+  margin: 10px auto 0;
+  color: var(--accent);
+}
+.seat-level {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: #0a1014d9;
+  border-radius: 7px;
+}
+.seat-level span {
+  width: 84px;
+  height: 5px;
+  overflow: hidden;
+  background: #39454d;
+  border-radius: 3px;
+}
+.seat-level i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.seat-count {
+  position: absolute;
+  font-size: 110px;
+  font-weight: 760;
+  letter-spacing: -4px;
+  text-shadow: 0 4px 30px #000c;
+}
+.seat-clock {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  font-size: 14px;
+  background: #0a1014d9;
+  border-radius: 7px;
+}
+.seat-clock i {
+  width: 9px;
+  height: 9px;
+  background: #ff5d4d;
+  border-radius: 50%;
+}
+/* Put the question above the picture, close to the lens. */
+.seat-stage.recording .seat-question {
+  order: -1;
+}
+.seat-stage:not(.setup) .seat-camera {
+  width: min(100%, 100dvh);
+  margin-inline: auto;
+}
+.seat-question {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 20px;
+}
+.seat-question span {
+  color: var(--muted);
+  font-size: 14px;
+}
+dialog .seat-question h3 {
+  margin: 0;
+  font-size: clamp(22px, 3.2vw, 32px);
+  font-weight: 680;
+  line-height: 1.2;
+  letter-spacing: -0.8px;
+  text-wrap: balance;
+}
+.seat-question .analyse {
+  grid-row: 1/3;
+  grid-column: 2;
+  height: 48px;
+}
+.seat-marks {
+  display: flex;
+  grid-column: 1/-1;
+  gap: 4px;
+  margin-top: 12px;
+}
+.seat-marks i {
+  flex: 1;
+  height: 5px;
+  background: #39454d;
+  border-radius: 1px;
+}
+.seat-marks .done {
+  background: var(--text);
+}
+.seat-marks .done.warm {
+  background: var(--accent);
+}
+.seat-deck > p {
+  margin-bottom: 14px;
+}
+.seat-decks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.seat-decks button {
+  height: 34px;
+  padding: 0 12px;
+  color: var(--soft);
+  font-size: 13.5px;
+  background: var(--raised);
+  border-radius: 8px;
+}
+.seat-decks [aria-pressed='true'] {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.seat-deck fieldset {
+  margin: 18px 0 0;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+}
+.seat-deck legend {
+  padding: 0;
+  font-weight: 650;
+}
+dialog .seat-deck fieldset p {
+  margin: 1px 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.seat-prompt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.seat-prompt .number {
+  width: 1.4ch;
+  color: var(--muted);
+  font-size: 12px;
+}
+.seat-prompt input,
+.seat-review label input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 11px;
+  font-size: 14px;
+  background: var(--base);
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+}
+.seat-prompt button {
+  width: 32px;
+  height: 32px;
+  color: var(--muted);
+  border-radius: 6px;
+}
+.seat-prompt button:hover:not(:disabled) {
+  background: var(--raised);
+}
+.seat-add {
+  min-height: 32px;
+  color: var(--accent);
+  font-size: 13.5px;
+}
+.seat-record {
+  position: sticky;
+  bottom: 12px;
+  width: 100%;
+  height: 46px;
+  margin-top: 18px;
+  box-shadow: 0 0 0 12px var(--panel);
+}
+.seat-review {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 24px;
+}
+.seat-review video {
+  position: static;
+  height: auto;
+  aspect-ratio: 16/9;
+  background: #05090a;
+  border-radius: 10px;
+}
+dialog .seat-review h3 {
+  margin: 0 0 10px;
+}
+.seat-review ol {
+  max-height: 210px;
+  margin: 0 0 16px;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.seat-review li {
+  display: flex;
+  gap: 12px;
+  padding: 6px 0;
+  line-height: 1.4;
+}
+.seat-review li .number {
+  color: var(--muted);
+  font-size: 13px;
+}
+.seat-review label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+dialog .seat-discard {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+  padding: 10px 14px;
+  color: var(--text);
+  background: var(--raised);
+  border-radius: 8px;
+}
+.seat-discard button {
+  color: var(--accent);
+}
+.seat-discard button:first-of-type {
+  margin-left: auto;
+}
+.seat-discard button:last-of-type {
+  color: var(--hot);
+}
+.seat-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 18px;
+}
+@media (max-width: 760px) {
+  .seat-stage.setup,
+  .seat-review {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .setup .seat-side {
+    position: static;
+  }
+  .seat-question {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .seat-question .analyse {
+    grid-row: auto;
+    grid-column: 1;
+    margin-top: 10px;
+  }
+  .seat-prompt input,
+  .seat-review label input {
+    font-size: 16px;
+  }
+}

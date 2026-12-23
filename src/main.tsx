@@ -9,10 +9,12 @@ import {
   Gamepad2,
   History as HistoryIcon,
   Upload,
+  Video,
   X,
 } from 'lucide-react'
-import { fetchData, loadAnalysis, type Analysis, type HistoryData, type Job } from './model'
+import { fetchData, loadAnalysis, type Analysis, type Asked, type HistoryData, type Job } from './model'
 import { Dialog, Guide, History } from './Dialogs'
+import { HotSeat } from './HotSeat'
 import { Player } from './Player'
 import { parseTimes } from './behaviour'
 import { addressFor, forget, requestedJob } from './place'
@@ -44,6 +46,7 @@ function App() {
   const [error, setError] = useState('')
   const [game, setGame] = useState(false)
   const [sheet, setSheet] = useState<Sheet | null>(null)
+  const [seat, setSeat] = useState(false)
   const [busy, setBusy] = useState(false)
   const [tracking, setTracking] = useState('')
   const input = useRef<HTMLInputElement>(null)
@@ -136,10 +139,19 @@ function App() {
     const body = new FormData()
     if (file) body.set('video', file)
     else body.set('url', url.trim())
+    try {
+      if (examples.trim()) for (const t of parseTimes(examples)) body.append('timestamps', String(t))
+    } catch (e) {
+      setError((e as Error).message)
+      return
+    }
+    await start(body)
+  }
+
+  async function start(body: FormData) {
     setError('')
     setBusy(true)
     try {
-      if (examples.trim()) for (const t of parseTimes(examples)) body.append('timestamps', String(t))
       const created = await fetchData<Job>('/api/analyses', { method: 'POST', headers, body })
       setTracking(created.id)
     } catch (e) {
@@ -147,6 +159,15 @@ function App() {
     } finally {
       setBusy(false)
     }
+  }
+
+  function testSubject(video: File, title: string, questions: Asked[]) {
+    const body = new FormData()
+    body.set('video', video)
+    body.set('title', title)
+    body.set('questions', JSON.stringify(questions))
+    setSeat(false)
+    void start(body)
   }
 
   async function remove(key: string) {
@@ -198,7 +219,7 @@ function App() {
                 }}
                 aria-label="YouTube link"
                 spellCheck={false}
-                placeholder="Paste a YouTube link"
+                placeholder="YouTube link"
                 disabled={running}
               />
               {ready ? (
@@ -220,6 +241,7 @@ function App() {
                 <>
                   <button
                     type="button"
+                    className="paste"
                     aria-label="Paste link"
                     title="Paste a link"
                     disabled={running}
@@ -237,6 +259,17 @@ function App() {
                   >
                     <Upload size={16} />
                     <span>Upload</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="upload"
+                    aria-label="Hot seat"
+                    title="Record someone answering questions"
+                    disabled={running}
+                    onClick={() => setSeat(true)}
+                  >
+                    <Video size={17} />
+                    <span>Hot seat</span>
                   </button>
                 </>
               )}
@@ -342,6 +375,7 @@ function App() {
           )
         )}
       </div>
+      {seat && <HotSeat hasKey={!!history?.hasKey} close={() => setSeat(false)} analyse={testSubject} />}
       {sheet && (
         <Dialog title={sheet} close={() => setSheet(null)}>
           {sheet === 'History' ? (

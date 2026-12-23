@@ -10,12 +10,30 @@ export const minBaseline = 5
 export const maxBaseline = 180
 
 export const measures = {
-  pitch: { title: 'Voice pitch', unit: 'Hz', group: 'Voice' },
-  blinks: { title: 'Blinks', unit: 'a minute', group: 'Eyes' },
-  gaze: { title: 'Eye movement', unit: '%/s', group: 'Eyes' },
-  head: { title: 'Head movement', unit: '°/s', group: 'Face' },
-  body: { title: 'Body movement', unit: '%/s', group: 'Body' },
-  hands: { title: 'Hand movement', unit: '%/s', group: 'Body' },
+  pitch: { title: 'Voice pitch', unit: 'Hz', group: 'Voice', more: 'Higher voice', less: 'Lower voice' },
+  blinks: {
+    title: 'Blinks',
+    unit: 'a minute',
+    group: 'Eyes',
+    more: 'More blinking',
+    less: 'Less blinking',
+  },
+  gaze: {
+    title: 'Eye movement',
+    unit: '%/s',
+    group: 'Eyes',
+    more: 'Busier eyes',
+    less: 'Stiller eyes',
+  },
+  head: { title: 'Head movement', unit: '°/s', group: 'Face', more: 'Busier head', less: 'Stiller head' },
+  body: { title: 'Body movement', unit: '%/s', group: 'Body', more: 'Busier body', less: 'Stiller body' },
+  hands: {
+    title: 'Hand movement',
+    unit: '%/s',
+    group: 'Body',
+    more: 'Busier hands',
+    less: 'Stiller hands',
+  },
 } as const
 export type Measure = keyof typeof measures
 export type Profile = Record<Measure, number | null>

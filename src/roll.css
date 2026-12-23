@@ -265,6 +265,9 @@
   color: #ff9a88;
   opacity: 0.8;
 }
+.roll-flag.warm-up {
+  background: #76f4bf;
+}
 .roll-flag.slim {
   min-width: 3px;
   width: 3px;

@@ -18,6 +18,14 @@ Open [Liar Liar](http://127.0.0.1:8765). A new installation starts with a 32-sec
 
 If YouTube requires sign-in, upload a copy you have permission to use. The importer doesn’t read browser cookies.
 
+## Hot seat
+
+Pick **Hot seat** in the header to test someone in front of your webcam. Choose a deck, such as **Two truths and a lie**, or write your own questions. The first few are a warm-up with easy, honest answers. Press **Space** or **Next question** as they finish each answer, then check the recording and select **Analyse**.
+
+The warm-up becomes their baseline. Liar Liar compares every real answer with it and picks the one that strayed furthest, using the signs from the first five seconds, the lie risk, and how their voice, blinks, eyes, head and body changed. Mark which answers were lies to see whether it got one. It keeps score across recordings next to what picking at random would have averaged.
+
+The app saves the question times with the analysis, so the **Questions** tab works without a transcript. Your deck and the running score stay in this browser. Ask before you record someone.
+
 ## Spot the tell
 
 Pick **Spot the tell** in the header. Watch a silent clip and guess which movement Liar Liar flagged. Click an answer or press **1**, **2** or **3**. The clip plays again at half speed and freezes on the tell. Switch between **Close-up** and **Full shot** on face replays.

@@ -33,12 +33,14 @@ import { Review, type ReviewTab } from './Review'
 import { scoreRisk, type Moment } from './risk'
 import { RiskDialog, RiskMeter } from './RiskMeter'
 import { Roll } from './Roll'
+import { askedQuestions } from './seat'
 import { SpotTheTell } from './SpotTheTell'
 import { TellDetails, TellOverlay } from './TellReview'
 import { filterTells, findTells, type Tell } from './tells'
 import { Transport } from './Transport'
 import { useDock, useWide } from './useDock'
 import { useReelEdits } from './useReelEdits'
+import { Verdict } from './Verdict'
 
 const noTranscript = /^(Transcript unavailable|Add OPENAI_API_KEY)/
 
@@ -79,7 +81,7 @@ export function Player({
     create: boolean
   } | null>(null)
   const [error, setError] = useState('')
-  const [tab, setTab] = useState<ReviewTab>('Tells')
+  const [tab, setTab] = useState<ReviewTab>(report.questions?.length ? 'Questions' : 'Tells')
   const [shiftDetail, inspectShifts] = useState<Reading | null | undefined>(undefined)
   const [tellFilter, setTellFilter] = useState('All tells')
   const [selectedTell, setTell] = useState<Tell | null>(null)
@@ -188,10 +190,16 @@ export function Player({
     () => scoreRisk(frames, behaviour, tells, seconds),
     [frames, behaviour, tells, seconds],
   )
-  const asked = useMemo(() => findQuestions(report.transcript, turns), [report, turns])
+  const asked = useMemo(
+    () =>
+      report.questions?.length
+        ? askedQuestions(report.questions, report.transcript, report.duration)
+        : findQuestions(report.transcript, turns),
+    [report, turns],
+  )
   const questions = useMemo(
-    () => reactions(asked, tells, frames, risk, behaviour.readings),
-    [asked, tells, frames, risk, behaviour],
+    () => reactions(asked, tells, frames, risk, behaviour.readings, usual),
+    [asked, tells, frames, risk, behaviour, usual],
   )
   const [scoreFrame, viewScore] = useState<number | null>(null)
   const [help, showHelp] = useState(false)
@@ -565,7 +573,8 @@ export function Player({
       {report.warnings.map((w) =>
         !spoken && noTranscript.test(w) ? (
           <AddTranscript key={w} id={report.id} hasKey={hasKey} done={reload}>
-            This analysis has no transcript, so it can’t find word tells, questions or Shorts.
+            {'This analysis has no transcript, so it can’t find word tells' +
+              (report.questions?.length ? ' or Shorts.' : ', questions or Shorts.')}
           </AddTranscript>
         ) : (
           <p className="warning" key={w}>
@@ -590,6 +599,9 @@ export function Player({
         />
       </div>
       {control.open && <FocusDialog control={control} time={time} />}
+      {!!report.questions?.length && (
+        <Verdict id={report.id} items={questions} play={ask} inspect={showTell} />
+      )}
       <div className="hero">
         <Monitor frames={displayFrames} current={current} seek={seek} reading={reading} />
         <div ref={stage} className="stage">

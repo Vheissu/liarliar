@@ -98,7 +98,11 @@ const Flags = memo(function Flags({
         <button
           key={q.end}
           tabIndex={-1}
-          className={(isCluster(q) ? 'roll-flag hot' : 'roll-flag') + (roomy.has(i) ? '' : ' slim')}
+          className={
+            'roll-flag' +
+            (q.control ? ' warm-up' : isCluster(q) ? ' hot' : '') +
+            (roomy.has(i) ? '' : ' slim')
+          }
           style={{ left: percent(q.end, duration) }}
           onClick={() => ask(q)}
           onPointerDown={(e) => e.stopPropagation()}
@@ -106,9 +110,9 @@ const Flags = memo(function Flags({
             show({
               at: q.end,
               time: q.end,
-              title: 'Question ' + q.number,
+              title: (q.control ? 'Warm-up ' : 'Question ') + q.number,
               note: q.text,
-              colour: isCluster(q) ? '#ff9a88' : '#d5dee3',
+              colour: q.control ? '#76f4bf' : isCluster(q) ? '#ff9a88' : '#d5dee3',
             })
           }
           onPointerLeave={() => show(null)}

@@ -126,7 +126,9 @@ def probe(path: Path):
         data = json.loads(result)
         video = next(s for s in data["streams"] if s["codec_type"] == "video")
         audio = next((s for s in data["streams"] if s["codec_type"] == "audio"), None)
-        duration = float(video.get("duration") or data["format"]["duration"])
+        duration = float(
+            video.get("duration") or data["format"].get("duration") or last_packet(path)
+        )
     except (subprocess.SubprocessError, ValueError, KeyError, StopIteration) as exc:
         raise MediaError(
             "Couldn’t read this video. Try an MP4, WebM or MOV file."
@@ -134,6 +136,34 @@ def probe(path: Path):
     if not 0 < duration <= MAX_DURATION:
         raise MediaError("Choose a video up to two hours long.")
     return duration, video, audio
+
+
+def last_packet(path: Path):
+    """Browsers record without writing a length. Find where the video ends."""
+    result = subprocess.check_output(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-protocol_whitelist",
+            "file",
+            "-format_whitelist",
+            "matroska,webm,mov",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "packet=pts_time",
+            "-of",
+            "csv=p=0",
+            str(path),
+        ],
+        timeout=120,
+        text=True,
+    )
+    times = [
+        float(line.strip(",")) for line in result.split() if line.strip(",") != "N/A"
+    ]
+    return max(times, default=0)
 
 
 def ffmpeg(*args):

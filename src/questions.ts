@@ -1,3 +1,4 @@
+import { compareProfiles, profile, type Change, type Profile } from './baseline.ts'
 import type { SpeakerTurn } from './behaviour'
 import { atTime } from './frames.ts'
 import type { Frame, Segment } from './model'
@@ -16,6 +17,8 @@ export type Question = {
   // The last word of the question. The reaction window opens here.
   end: number
   text: string
+  // A hot seat question knows when the next one appeared.
+  next?: number
   control?: boolean
   reply?: { start: number; end: number; text: string }
 }
@@ -28,6 +31,8 @@ export type Reaction = Question & {
   peak: number
   // The most signals outside their usual range at once.
   shifts: number | null
+  // The answer against the chosen baseline.
+  changes: Change[]
   visible: boolean
 }
 
@@ -86,16 +91,38 @@ export function findQuestions(transcript: Segment[], turns: SpeakerTurn[] = tran
   return found
 }
 
+// Without a transcript, listen for the first quarter second of steady voice.
+function firstVoice(frames: Frame[], from: number, to: number) {
+  let began: number | null = null
+  for (let i = atTime(frames, from); i < frames.length && frames[i][0] < to; i++) {
+    const [t, pitch] = frames[i]
+    if (t < from) continue
+    if (pitch == null) began = null
+    else {
+      began ??= t
+      if (t - began >= 0.24) return began - from
+    }
+  }
+  return undefined
+}
+
 export function reactions(
   questions: Question[],
   tells: Tell[],
   frames: Frame[],
   risk: Pick<Risk, 'runs' | 'scores'>,
   readings: ({ count: number | null } | null)[] = [],
+  usual: Profile | null = null,
 ): Reaction[] {
   const last = frames.at(-1)?.[0] ?? 0
-  return questions.map((q, i) => {
-    const until = Math.min(last, q.end + reactionSeconds)
+  // Warm-up questions keep their own count, so the real ones start at 1.
+  let warm = 0,
+    real = 0
+  return questions.map((q) => {
+    const until = Math.min(last, q.end + reactionSeconds, q.next ?? Infinity)
+    // Rates need more than five seconds. Give them the opening of the answer,
+    // or all of it when a recording says where it stops.
+    const answer = { start: q.end, end: Math.min(last, q.next ?? q.end + 15) }
     const kinds = new Map<string, Tell>()
     for (const t of tells) {
       if (t.at < q.end - 0.25 || t.at > until || t.group === 'In sync') continue
@@ -115,12 +142,13 @@ export function reactions(
     }
     return {
       ...q,
-      number: i + 1,
+      number: q.control ? ++warm : ++real,
       until,
       tells: [...kinds.values()].sort((x, y) => x.at - y.at),
-      delay: q.reply && Math.max(0, q.reply.start - q.end),
+      delay: q.next ? firstVoice(frames, q.end, q.next) : q.reply && Math.max(0, q.reply.start - q.end),
       peak,
       shifts,
+      changes: usual ? compareProfiles(profile(frames, risk.runs, answer), usual) : [],
       visible: seen > 0.4 * (b - a + 1),
     }
   })

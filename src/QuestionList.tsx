@@ -1,10 +1,10 @@
 import { memo, useMemo, useState } from 'react'
-import { ArrowUpRight, EyeOff, Play } from 'lucide-react'
+import { ArrowUpRight, Play } from 'lucide-react'
 import { timecode } from './model'
 import { isCluster, rankReactions, reactionSeconds, type Reaction } from './questions'
 import { riskColour } from './Roll'
-import { groups } from './TellReview'
 import type { Tell } from './tells'
+import { Signs } from './Verdict'
 import './questions.css'
 
 const Row = memo(function Row({
@@ -19,7 +19,10 @@ const Row = memo(function Row({
   inspect: (t: Tell) => void
 }) {
   return (
-    <article className={isCluster(item) ? 'question hot' : 'question'} aria-current={active}>
+    <article
+      className={'question' + (item.control ? ' warm-up' : isCluster(item) ? ' hot' : '')}
+      aria-current={active}
+    >
       <span className="question-no number">{item.number}</span>
       <div>
         <button className="question-ask" onClick={() => play(item)}>
@@ -28,29 +31,7 @@ const Row = memo(function Row({
           <strong>{item.text}</strong>
         </button>
         {item.reply && <p>{item.reply.text}</p>}
-        <div className="question-signs">
-          {item.tells.map((t) => {
-            const { icon: Icon, ink } = groups[t.group]
-            return (
-              <button key={t.kind} onClick={() => inspect(t)}>
-                <Icon size={14} color={ink} />
-                {t.title}
-                <span className="number">+{Math.max(0, t.at - item.end).toFixed(1)}s</span>
-              </button>
-            )
-          })}
-          {!item.tells.length && (
-            <span>
-              {item.visible ? (
-                'No signs in the first five seconds'
-              ) : (
-                <>
-                  <EyeOff size={14} /> The face is off camera
-                </>
-              )}
-            </span>
-          )}
-        </div>
+        <Signs item={item} inspect={inspect} />
       </div>
       <dl>
         <div>
@@ -73,19 +54,22 @@ const Row = memo(function Row({
 })
 
 export function QuestionList({
+  seat,
   items,
   time,
   play,
   inspect,
   hasTranscript,
 }: {
+  // The questions came from a hot seat recording, in an order someone chose.
+  seat: boolean
   items: Reaction[]
   time: number
   play: (r: Reaction) => void
   inspect: (t: Tell) => void
   hasTranscript: boolean
 }) {
-  const [order, setOrder] = useState<'time' | 'signs'>('signs')
+  const [order, setOrder] = useState<'time' | 'signs'>(seat ? 'time' : 'signs')
   const list = useMemo(() => (order === 'time' ? items : rankReactions(items)), [items, order])
   if (!items.length)
     return (
@@ -95,7 +79,8 @@ export function QuestionList({
           : 'Questions come from the transcript, and this analysis doesn’t have one.'}
       </p>
     )
-  const clusters = items.filter(isCluster).length
+  const real = items.filter((r) => !r.control)
+  const clusters = real.filter(isCluster).length
   return (
     <div className="questions">
       <div className="questions-head">
@@ -109,7 +94,7 @@ export function QuestionList({
             two or more different signs
             <ArrowUpRight size={12} />
           </a>
-          . {clusters ? clusters + ' of ' + items.length : 'None of the ' + items.length}
+          . {clusters ? clusters + ' of ' + real.length : 'None of the ' + real.length}
           {clusters === 1 ? ' reaches' : ' reach'} that here.
         </p>
         <div className="segments" role="group" aria-label="Sort questions">

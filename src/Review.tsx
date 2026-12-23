@@ -193,6 +193,7 @@ export const Review = memo(function Review({
       )}
       {tab === 'Questions' && (
         <QuestionList
+          seat={!!report.questions?.length}
           items={questions}
           time={time}
           play={ask}

@@ -43,6 +43,9 @@
 .question.hot .question-no {
   background: var(--hot);
 }
+.question.warm-up .question-no {
+  background: var(--accent);
+}
 .question-ask {
   display: inline;
   color: var(--text);
@@ -95,6 +98,13 @@
   color: #dbe4e8;
   font-size: 13px;
   background: var(--raised);
+  border-radius: 7px;
+}
+.question-signs .question-change {
+  height: 28px;
+  padding: 0 10px;
+  color: #dbe4e8;
+  border: 1px solid var(--edge);
   border-radius: 7px;
 }
 .question-signs button:hover {

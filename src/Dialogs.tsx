@@ -6,11 +6,14 @@ import { timecode, type Job } from './model'
 export function Dialog({
   title,
   close,
+  closed,
   children,
   className,
 }: {
   title: string
   close: () => void
+  // Browsers shut a dialog for good on a second Escape.
+  closed?: () => void
   className?: string
   children: ReactNode
 }) {
@@ -25,7 +28,12 @@ export function Dialog({
       className={className}
       ref={dialog}
       aria-labelledby="dialog-title"
-      onCancel={close}
+      onCancel={(e) => {
+        // The owner decides. It may want to ask before throwing work away.
+        e.preventDefault()
+        close()
+      }}
+      onClose={closed ?? close}
       onClick={(e) => {
         if (e.target === e.currentTarget) close()
       }}

@@ -17,7 +17,7 @@ from uuid import uuid4
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import FiniteFloat
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, TypeAdapter
 from starlette.background import BackgroundTask
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -29,6 +29,18 @@ from .settings import JOBS, MODEL, ROOT, MediaError, save
 
 running: dict[str, subprocess.Popen] = {}
 SAMPLE = ROOT / "sample"
+
+
+class Asked(BaseModel):
+    """A question shown on screen while someone recorded their answer."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    start: Annotated[FiniteFloat, Field(ge=0)]
+    text: str = Field(min_length=1, max_length=200)
+    control: bool = False
+
+
+AskedList = TypeAdapter(Annotated[list[Asked], Field(max_length=30)])
 rendering = asyncio.Lock()
 scanning: set[str] = set()
 
@@ -153,11 +165,17 @@ async def start(
     url: Annotated[str, Form()] = "",
     video: Annotated[UploadFile | None, File()] = None,
     timestamps: Annotated[list[FiniteFloat] | None, Form()] = None,
+    title: Annotated[str, Form(max_length=180)] = "",
+    questions: Annotated[str, Form(max_length=20000)] = "",
 ):
     if bool(url.strip()) == bool(video):
         raise HTTPException(400, "Paste a YouTube link or select a video file.")
     if timestamps and min(timestamps) < 0:
         raise HTTPException(400, "Timestamps must be positive or zero.")
+    try:
+        asked = AskedList.validate_json(questions) if questions else []
+    except ValueError as exc:
+        raise HTTPException(400, "Couldn’t read the hot seat questions.") from exc
     key = ""
     if url.strip():
         try:
@@ -177,10 +195,13 @@ async def start(
     folder.mkdir(parents=True, mode=0o700)
     meta = {
         "id": job,
-        "title": Path(video.filename or "Local file").stem[:180]
-        if video
-        else "YouTube video",
-        "channel": "Local file" if video else "YouTube",
+        "title": title.strip()
+        or (
+            Path(video.filename or "Local file").stem[:180]
+            if video
+            else "YouTube video"
+        ),
+        "channel": "Hot seat" if asked else "Local file" if video else "YouTube",
         "videoId": key,
         "date": "",
         "created": int(time.time()),
@@ -189,6 +210,14 @@ async def start(
         "stage": "Starting analysis",
         "progress": 1,
     }
+    if asked:
+        ordered = sorted(asked, key=lambda q: q.start)
+        meta["questions"] = [q.model_dump() for q in ordered]
+        # The warm-up answers show how this person normally behaves.
+        warm = [q.start for q in ordered if q.control]
+        rest = [q.start for q in ordered if not q.control]
+        if warm and rest and min(rest) - warm[0] >= 5:
+            meta["baseline"] = [warm[0], min(rest)]
     try:
         if video:
             with (folder / "input.upload").open("wb") as out:

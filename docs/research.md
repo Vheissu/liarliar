@@ -149,6 +149,21 @@ A chosen baseline replaces the rolling one described under [Calculation](#calcul
 
 **Find a calm stretch** looks for 20 seconds in one shot with a moving jaw and voiced sound. It prefers stretches with no tells, few signal shifts and an earlier start. A short recording can give a stretch of 12 or 8 seconds.
 
+## Hot seat
+
+The cards borrow the shape of a comparison question test. The warm-up supplies the honest answers and every other answer is held against them. The points decide which answer to pick and nothing else.
+
+| Observation | Points |
+| --- | ---: |
+| Each different sign in the first five seconds | 25 |
+| Highest lie risk in the first five seconds | 0–100 |
+| Each measure outside its warm-up range across the whole answer | 12 |
+| Most signal shifts at once in the first five seconds | 4 each |
+
+The five seconds start once someone has had time to read the card. Reading takes 0.6 seconds plus a quarter of a second for each word, up to four seconds. Without a transcript, **Reply after** listens for the first 240 ms of steady pitch. A tie gives no pick.
+
+The running score needs something to compare it with. **Picking at random** adds up the share of answers that were lies in each round. People don’t beat that by much. Across 206 papers, [judges averaged 54%](https://doi.org/10.1207/s15327957pspr1003_2) where a coin toss would give 50%.
+
 ## Clusters
 
 A [book review in the CIA’s Studies in Intelligence](https://www.cia.gov/resources/csi/static/Intel-Officers-Bookshelf-57.1.pdf#page=3) describes how former examiners considered the timing of several verbal and nonverbal cues together. The review gives no accuracy test for a video classifier. [Hartwig and Bond (2014)](https://doi.org/10.1002/acp.3052) estimated that combining cues could distinguish true and false messages above chance. Their studies included speech content. That result doesn’t establish an accuracy rate for a frame of video.

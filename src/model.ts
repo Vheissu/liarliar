@@ -32,6 +32,8 @@ export interface Moment {
   after: number
   note: string
 }
+// A question shown on screen during a hot seat recording.
+export type Asked = { start: number; text: string; control: boolean }
 export type Answer = { word: string; start: number; end: number; segment: number }
 export interface Segment {
   speaker?: string
@@ -56,6 +58,7 @@ export interface Report extends Job {
   examples?: number[]
   // The warm-up from a hot seat recording, in seconds.
   baseline?: [number, number]
+  questions?: Asked[]
   answers?: Answer[]
   duration: number
   width: number
@@ -172,17 +175,20 @@ export function exportData(
             definition:
               'Different tells that start within five seconds of a question. Two or more make a cluster. Times are in seconds.',
             source: 'Houston, Floyd and Carnicero, Spy the Lie (2012)',
-            items: questions.map(({ number, start, end, text, reply, delay, peak, visible, tells }) => ({
-              number,
-              start,
-              end,
-              text,
-              reply: reply?.text ?? null,
-              replyAfter: delay ?? null,
-              faceInView: visible,
-              peakLieRisk: peak < 0 ? null : peak,
-              signs: tells.map((t) => ({ title: t.title, time: t.at })),
-            })),
+            items: questions.map(
+              ({ number, start, end, text, control, reply, delay, peak, visible, tells }) => ({
+                number,
+                start,
+                end,
+                text,
+                ...(control ? { warmUp: true } : {}),
+                reply: reply?.text ?? null,
+                replyAfter: delay ?? null,
+                faceInView: visible,
+                peakLieRisk: peak < 0 ? null : peak,
+                signs: tells.map((t) => ({ title: t.title, time: t.at })),
+              }),
+            ),
           },
           combinations: {
             ...combinations,
