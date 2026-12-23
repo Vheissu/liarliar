@@ -20,7 +20,7 @@ const Row = memo(function Row({
 }) {
   return (
     <article
-      className={'question' + (item.control ? ' warm-up' : isCluster(item) ? ' hot' : '')}
+      className={'question-row' + (item.control ? ' warm-up' : isCluster(item) ? ' hot' : '')}
       aria-current={active}
     >
       <span className="question-no number">{item.number}</span>
