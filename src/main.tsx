@@ -40,6 +40,7 @@ function App() {
   const [history, setHistory] = useState<HistoryData | null>(null)
   const [id, setId] = useState('')
   const [analysis, setAnalysis] = useState<Analysis | null>(null)
+  const [version, reload] = useState(0)
   const [error, setError] = useState('')
   const [game, setGame] = useState(false)
   const [sheet, setSheet] = useState<Sheet | null>(null)
@@ -85,7 +86,7 @@ function App() {
         if (!controller.signal.aborted) setError(e.message)
       })
     return () => controller.abort()
-  }, [id])
+  }, [id, version])
 
   useEffect(() => {
     if (analysis) document.title = analysis.report.title + ' · Liar Liar'
@@ -330,7 +331,14 @@ function App() {
           </div>
         )}
         {analysis ? (
-          <Player key={analysis.report.id} data={analysis} game={game} closeGame={() => setGame(false)} />
+          <Player
+            key={analysis.report.id}
+            data={analysis}
+            game={game}
+            closeGame={() => setGame(false)}
+            hasKey={!!history?.hasKey}
+            reload={() => reload((n) => n + 1)}
+          />
         ) : (
           !error && (
             <div role="status" className="loading">

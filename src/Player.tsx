@@ -18,6 +18,7 @@ import {
   UserRoundSearch,
 } from 'lucide-react'
 import { atTime, exportData, sampleURL, timecode, urlFor, type Analysis } from './model'
+import { AddTranscript } from './AddTranscript'
 import { SpotTheTell } from './SpotTheTell'
 import { Combinations } from './CombinationChart'
 import { combinations, type WindowSeconds } from './combinations'
@@ -53,10 +54,14 @@ export function Player({
   data,
   game,
   closeGame,
+  hasKey,
+  reload,
 }: {
   data: Analysis
   game: boolean
   closeGame: () => void
+  hasKey: boolean
+  reload: () => void
 }) {
   const { report, signals } = data
   const { frames } = signals
@@ -549,12 +554,18 @@ export function Player({
           </div>
         </div>
       </div>
-      {report.warnings.map((w) => (
-        <p className="warning" key={w}>
-          <AlertCircle size={16} />
-          {w}
-        </p>
-      ))}
+      {report.warnings.map((w) =>
+        !report.transcript.length && /^(Transcript unavailable|Add OPENAI_API_KEY)/.test(w) ? (
+          <AddTranscript key={w} id={report.id} hasKey={hasKey} done={reload}>
+            This analysis has no transcript, so it can’t find word tells, questions or Shorts.
+          </AddTranscript>
+        ) : (
+          <p className="warning" key={w}>
+            <AlertCircle size={16} />
+            {w}
+          </p>
+        ),
+      )}
       <FocusBar control={control} data={data} current={current} jump={jump} />
       {control.open && <FocusDialog control={control} time={time} />}
       <div className="console">

@@ -312,6 +312,31 @@ async def discover(job: str):
     return await run_scan(job, discovery)
 
 
+@app.post("/api/analyses/{job}/transcript")
+async def add_transcript(job: str):
+    from .worker import complete, model_error
+
+    folder = location(job)
+    if folder == SAMPLE:
+        raise HTTPException(400, "The example already has its transcript.")
+    if not (folder / "report.json").is_file():
+        raise HTTPException(409, "Wait for the analysis to finish.")
+    if not os.getenv("OPENAI_API_KEY"):
+        raise HTTPException(409, "Add an OpenAI key to transcribe this video.")
+    if job in scanning:
+        raise HTTPException(409, "This video is already being transcribed or scanned.")
+    scanning.add(job)
+    try:
+        report = await asyncio.to_thread(complete, folder)
+    except MediaError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(502, "No transcript yet. " + model_error(exc)) from exc
+    finally:
+        scanning.discard(job)
+    return {"lines": len(report["transcript"]), "warnings": report["warnings"]}
+
+
 def edit_paths(job: str):
     folder = location(job)
     report = folder / "report.json"

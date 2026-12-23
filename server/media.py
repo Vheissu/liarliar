@@ -190,25 +190,30 @@ def prepare(folder, source):
     )
     duration, video, _ = probe(target)
     if audio:
-        ffmpeg(
-            "-i",
-            target,
-            "-vn",
-            "-t",
-            duration,
-            "-af",
-            "aresample=async=1:first_pts=0",
-            "-ac",
-            "1",
-            "-ar",
-            "16000",
-            folder / "audio.wav",
-        )
+        extract_audio(target, folder / "audio.wav", duration)
     return {
         "duration": round(duration, 4),
         "width": video["width"],
         "height": video["height"],
     }
+
+
+def extract_audio(video: Path, target: Path, duration: float):
+    """Mono 16 kHz speech audio, padded so its clock matches the video."""
+    ffmpeg(
+        "-i",
+        video,
+        "-vn",
+        "-t",
+        duration,
+        "-af",
+        "aresample=async=1:first_pts=0",
+        "-ac",
+        "1",
+        "-ar",
+        "16000",
+        target,
+    )
 
 
 def poster(folder: Path, start: float) -> bool:

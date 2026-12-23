@@ -4,12 +4,13 @@ import sys
 import traceback
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from threading import Lock
 
 from openai import APIStatusError, OpenAIError
 
 from .answers import align_answers
-from .media import download, poster, prepare
+from .media import download, extract_audio, poster, prepare, probe
 from .review import changes, describe
 from .settings import JOBS, MODEL, MediaError, save
 from .signals import measure
@@ -27,6 +28,63 @@ def model_error(error):
     if isinstance(error, OpenAIError):
         return "The OpenAI request failed."
     return "The response couldn’t be processed."
+
+
+# Each remote step can fail alone. Its warning starts with this label.
+REMOTE = ("Transcript", "Answer timing", "Visual notes")
+NO_KEY = "Add OPENAI_API_KEY on the server to enable transcription and Astra review."
+
+
+def optional(warnings, label, task, default):
+    try:
+        return task()
+    except Exception as error:  # noqa: BLE001 - report failures at the job boundary
+        # Keep measurements available even if just one remote step fails.
+        print(f"{label}: {type(error).__name__}", file=sys.stderr)
+        warnings.append(f"{label} unavailable. {model_error(error)}")
+        return default
+
+
+def complete(folder: Path):
+    """Add the remote steps to an analysis made without a key, or after a failure.
+
+    Tracking takes most of the time and never leaves the machine, so keep it.
+    """
+    report = json.loads((folder / "report.json").read_text())
+    frames = json.loads((folder / "signals.json").read_text())["frames"]
+    warnings = [
+        w for w in report["warnings"] if w != NO_KEY and not w.startswith(REMOTE)
+    ]
+    duration, _, audio = probe(folder / "video.mp4")
+    if audio is None:
+        raise MediaError("This video has no sound to transcribe.")
+    with TemporaryDirectory(prefix="liarliar-") as temp:
+        sound = Path(temp) / "audio.wav"
+        extract_audio(folder / "video.mp4", sound, duration)
+        # A failure here leaves the saved analysis untouched.
+        text = transcribe(Path(temp))
+        answers = optional(
+            warnings, "Answer timing", lambda: align_answers(sound, text), []
+        )
+    moments = report["moments"]
+    if any(not m["note"] for m in moments):
+        moments = optional(
+            warnings,
+            "Visual notes",
+            lambda: describe(folder, moments, frames),
+            moments,
+        )
+    report.update(
+        transcript=text,
+        answers=answers,
+        moments=moments,
+        warnings=warnings,
+        model=MODEL,
+    )
+    save(folder / "report.json", report)
+    meta = json.loads((folder / "meta.json").read_text())
+    save(folder / "meta.json", {**meta, "model": MODEL})
+    return report
 
 
 def analyse(folder: Path, meta: dict):
@@ -48,15 +106,6 @@ def analyse(folder: Path, meta: dict):
             )
             status(message, 9 + 66 * scores["tracking"] + 17 * scores["speech"])
 
-    def optional(label, task, default):
-        try:
-            return task()
-        except Exception as error:  # noqa: BLE001 - report failures at the job boundary
-            # Keep measurements available even if just one remote step fails.
-            print(f"{label}: {type(error).__name__}", file=sys.stderr)
-            warnings.append(f"{label} unavailable. {model_error(error)}")
-            return default
-
     if meta["videoId"]:
         status("Fetching video from YouTube", 2)
         source, details = download(folder, meta["videoId"])
@@ -69,20 +118,20 @@ def analyse(folder: Path, meta: dict):
     status("Loading tracking models", 9)
     key = bool(os.environ.get("OPENAI_API_KEY"))
     if not key:
-        warnings.append(
-            "Add OPENAI_API_KEY on the server to enable transcription and Astra review."
-        )
+        warnings.append(NO_KEY)
 
     def speech():
         text, answers = [], []
         if key and (folder / "audio.wav").is_file():
             text = optional(
+                warnings,
                 "Transcript",
                 lambda: transcribe(folder, lambda x: advance("speech", x * 0.8)),
                 [],
             )
             if text:
                 answers = optional(
+                    warnings,
                     "Answer timing",
                     lambda: align_answers(folder / "audio.wav", text),
                     [],
@@ -102,7 +151,10 @@ def analyse(folder: Path, meta: dict):
     moments = changes(data["frames"])
     if key and moments:
         moments = optional(
-            "Visual notes", lambda: describe(folder, moments, data["frames"]), moments
+            warnings,
+            "Visual notes",
+            lambda: describe(folder, moments, data["frames"]),
+            moments,
         )
     visible = next((f[0] for f in data["frames"] if None not in f[1:5] and not f[5]), 0)
     meta.update(

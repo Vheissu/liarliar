@@ -28,7 +28,7 @@
 .comparison-tools p {
   flex: 1 1 300px;
 }
-.contradictions .make-short,
+.make-short,
 .reel .preview-reel {
   padding: 0 14px;
   height: 40px;
@@ -37,7 +37,7 @@
   border-radius: 8px;
   font-weight: 700;
 }
-.contradictions .make-short:hover:not(:disabled) {
+.make-short:hover:not(:disabled) {
   background: #a2ffd8;
   color: #09251a;
 }
