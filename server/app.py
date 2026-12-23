@@ -44,10 +44,31 @@ def stop(job: str):
             process.wait()
 
 
+def read_meta(folder: Path):
+    """One damaged job must not hide the others, or stop the server from starting."""
+    try:
+        data = json.loads((folder / "meta.json").read_text())
+        if data["state"] in ("working", "ready", "error") and data["created"] >= 0:
+            return data
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return {
+        "id": folder.name,
+        "title": "Damaged analysis",
+        "channel": "Local file",
+        "videoId": "",
+        "date": "",
+        "created": int(folder.stat().st_mtime),
+        "state": "error",
+        "stage": "Couldn’t read this analysis. Delete it and analyse the video again.",
+        "progress": 0,
+    }
+
+
 def job_status(folder: Path):
     job = folder.name
     done = job in running and running[job].poll() is not None
-    data = json.loads((folder / "meta.json").read_text())
+    data = read_meta(folder)
     if done:
         running.pop(job)
         if data["state"] == "working":
@@ -62,7 +83,7 @@ def job_status(folder: Path):
 async def lifespan(_):
     JOBS.mkdir(exist_ok=True, parents=True)
     for path in JOBS.glob("*/meta.json"):
-        meta = json.loads(path.read_text())
+        meta = read_meta(path.parent)
         if meta["state"] == "working":
             meta.update(
                 state="error", stage="The server restarted during analysis. Try again."

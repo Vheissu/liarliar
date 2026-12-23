@@ -116,3 +116,18 @@ def test_old_reports_omit_web_results(browser):
     assert report == {"warnings": ["No audio."], "moments": []}
     assert "old" in path.read_text()
     assert "checks" not in browser.get("/api/analyses/sample/report.json").json()
+
+
+@pytest.mark.parametrize("content", ["", '{"id": "cut off', "[]", '{"state": "ready"}'])
+def test_damaged_job_stays_deletable(monkeypatch, tmp_path, content):
+    monkeypatch.setattr(api, "JOBS", tmp_path)
+    monkeypatch.setattr(api, "running", {})
+    folder = tmp_path / ("a" * 32)
+    folder.mkdir()
+    (folder / "meta.json").write_text(content)
+    # The server starts, lists the job as an error and can still remove it.
+    with TestClient(api.app) as client:
+        (job,) = client.get("/api/history").json()["jobs"]
+        assert job["id"] == folder.name and job["state"] == "error"
+        assert client.delete("/api/analyses/" + job["id"], headers=LOCAL).is_success
+        assert client.get("/api/history").json()["jobs"] == []
