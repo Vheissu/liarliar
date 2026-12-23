@@ -205,7 +205,9 @@ export function HotSeat({
       ...(type ? { mimeType: type } : {}),
       videoBitsPerSecond: 6_000_000,
       audioBitsPerSecond: 128_000,
-    })
+      // Jumping between tells needs a key frame close by.
+      videoKeyFrameIntervalDuration: 1000,
+    } as MediaRecorderOptions)
     recorder.current = take
     take.onstart = () => {
       began.current = performance.now()

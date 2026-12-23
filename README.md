@@ -1,6 +1,8 @@
 # Liar Liar
 
-Paste a YouTube link or upload a video to review speech and movement frame by frame. Open **Tells** to replay a gesture alongside the words spoken at that moment.
+Paste a YouTube link, upload a video or put someone in the hot seat. Liar Liar tracks their face, hands, shoulders and voice, reads the transcript and flags the tells that interviewers and FBI trainers swear by. It then scores how they pile up.
+
+It’s a game. No movement or phrase shows that someone is lying, so every tell comes with the ordinary reasons for it.
 
 ## Run locally
 
@@ -14,7 +16,7 @@ uv sync --locked --python 3.11
 npm start
 ```
 
-Open [Liar Liar](http://127.0.0.1:8765). A new installation starts with a 32-second sample. The first new analysis downloads two MediaPipe models and checks their hashes. The app processes one recording at a time. It accepts recorded videos up to two hours long and file uploads up to 2 GB.
+Open [Liar Liar](http://127.0.0.1:8765). A new installation starts with a 32-second sample. The first new analysis downloads two MediaPipe models and a face matcher, and checks their hashes. The app processes one recording at a time. It accepts recorded videos up to two hours long and file uploads up to 2 GB.
 
 If YouTube requires sign-in, upload a copy you have permission to use. The importer doesn’t read browser cookies.
 
