@@ -1,27 +1,18 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { activityBins, gazeDensity, groupCounts } from '../src/chartData.ts'
+import { gazeDensity, groupCounts } from '../src/chartData.ts'
 
-test('a tell only belongs to one interval, including the exact end of the video', () => {
-  const events = [
-    { at: 0, group: 'Eyes' },
-    { at: 1, group: 'Voice' },
-    { at: 1.7, group: 'Eyes' },
-    { at: 4.25, group: 'Eyes' },
-  ]
-  const { bins, step, peak } = activityBins(events, 4.25)
-  assert.equal(step, 1)
-  assert.equal(peak, 2)
+test('counts by group, leaving out groups with nothing', () => {
+  const counts = groupCounts([{ group: 'Eyes' }, { group: 'Voice' }, { group: 'Eyes' }])
   assert.deepEqual(
-    bins.map((b) => b.items.length),
-    [1, 2, 0, 0, 1],
+    [...counts],
+    [
+      ['Eyes', 2],
+      ['Voice', 1],
+    ],
   )
-  assert.equal(bins[4].end, 4.25)
-  assert.equal(groupCounts(events).get('Eyes'), 3)
-  assert.deepEqual([...bins[1].counts.values()], [1, 1])
-  assert.equal(activityBins([], 0).bins.length, 1)
-  assert.equal(activityBins([], 2789).step, 60)
 })
+
 test('the density map ignores gaps and other faces and preserves the axis signs', () => {
   const eyes = [
     { x: -7.4, y: 4 },

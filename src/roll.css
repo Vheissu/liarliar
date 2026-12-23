@@ -1,0 +1,521 @@
+/* A continuous-feed chart. The holes and the grid belong to the paper, so they
+   travel with it when a zoomed roll plays. */
+.roll {
+  --names: 118px;
+  --flags: 24px;
+  --audio: 40px;
+  --risk: 74px;
+  --lane: 21px;
+  --hole: 13px;
+  margin-top: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--corner);
+  background: var(--panel);
+}
+.roll-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 52px;
+  padding: 6px 14px 6px 18px;
+  font-size: 13px;
+}
+.roll-head h2 {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.1px;
+}
+.roll-top {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
+}
+.roll-top .quiet {
+  padding: 0;
+  font-size: 13px;
+}
+.roll-chip {
+  display: flex;
+  height: 32px;
+  border-radius: 7px;
+  background: #1b2329;
+}
+.roll-chip:hover,
+.roll-chip[aria-current='true'] {
+  background: #252f36;
+}
+.roll-chip button {
+  gap: 8px;
+  padding: 0 4px 0 7px;
+}
+.roll-chip button + button {
+  padding: 0 11px 0 6px;
+  color: var(--accent);
+}
+.roll-chip i {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  font: 500 11px var(--numeric);
+  color: #cad5db;
+  border: 1px solid #56646d;
+  border-radius: 50%;
+}
+.roll-chip strong {
+  font: 500 15px var(--numeric);
+}
+.roll-chip .number {
+  color: #b6c2ca;
+  font-size: 12px;
+}
+.roll-window {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+.roll-window select {
+  height: 32px;
+  padding: 0 6px;
+  color: #dbe4e9;
+  border-radius: 6px;
+  background: #1b2329;
+}
+.roll-zoom {
+  display: flex;
+  height: 32px;
+  color: #dbe4e9;
+  border-radius: 7px;
+  background: #1b2329;
+}
+.roll-zoom button {
+  width: 32px;
+}
+.roll-zoom .number {
+  width: 42px;
+  font-size: 12px;
+}
+.roll-zoom .number:disabled {
+  opacity: 0.75;
+}
+.roll-zoom button:not(.number):hover:not(:disabled) {
+  background: #29343b;
+  border-radius: 7px;
+}
+.roll-body {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--names) minmax(0, 1fr);
+}
+.roll-names {
+  display: flex;
+  flex-direction: column;
+  padding: var(--hole) 0 0 18px;
+  font-size: 12.5px;
+  color: #aab7bf;
+}
+.roll-names > * {
+  display: flex;
+  align-items: center;
+  height: var(--lane);
+  font-weight: 500;
+}
+.roll-names .flags-name {
+  height: var(--flags);
+}
+.roll-names .audio-name {
+  height: var(--audio);
+}
+.roll-names .risk-name {
+  position: relative;
+  height: var(--risk);
+  color: var(--text);
+}
+.risk-name small {
+  position: absolute;
+  right: 9px;
+  top: 2px;
+  color: #84929b;
+  font-size: 10px;
+}
+.risk-name small + small {
+  top: auto;
+  bottom: -4px;
+}
+.roll-names button {
+  justify-content: flex-start;
+  gap: 8px;
+  padding-right: 10px;
+  color: #cbd6dc;
+}
+.roll-names button i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2.5px;
+}
+.roll-names button .number {
+  margin-left: auto;
+  color: #94a2ab;
+  font-size: 11px;
+}
+.roll-names button:disabled {
+  opacity: 0.42;
+}
+.roll-names button[aria-pressed='true'] {
+  color: #fff;
+  font-weight: 700;
+}
+.roll-names button[aria-pressed='true'] i {
+  outline: 1.5px solid #fff;
+  outline-offset: 1.5px;
+}
+.roll-paper {
+  position: relative;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  background: #0e171a;
+  border-left: 1px solid var(--line);
+  border-bottom-right-radius: var(--corner);
+}
+.roll-paper::-webkit-scrollbar {
+  display: none;
+}
+.roll-sheet {
+  position: relative;
+  padding: var(--hole) 0;
+  background:
+    radial-gradient(circle, #04080a 2.7px, #2b393f 3.1px, transparent 3.6px) 0 0 / 22px var(--hole) repeat-x,
+    radial-gradient(circle, #04080a 2.7px, #2b393f 3.1px, transparent 3.6px) 0 100% / 22px var(--hole)
+      repeat-x,
+    linear-gradient(#a4e9cf0b 1px, transparent 1px) 0 var(--hole) / 100% 10.5px;
+}
+.roll-ink {
+  position: sticky;
+  z-index: 1;
+  display: block;
+  left: 0;
+  height: calc(var(--audio) + var(--risk));
+  margin-bottom: calc(-1 * (var(--audio) + var(--risk)));
+  top: 0;
+  transform: translateY(var(--flags));
+  pointer-events: none;
+}
+.roll-surface {
+  position: relative;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.roll-line {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-left: 1px solid #a4e9cf1c;
+  pointer-events: none;
+}
+.roll-band {
+  position: absolute;
+  inset: var(--flags) auto 22px 0;
+  min-width: 3px;
+  background: #ffffff14;
+  pointer-events: none;
+}
+.roll-flags {
+  position: relative;
+  height: var(--flags);
+}
+.roll-flag {
+  position: absolute;
+  top: 3px;
+  height: 17px;
+  min-width: 17px;
+  padding: 0 4px;
+  color: #0d1417;
+  font: 500 10.5px var(--numeric);
+  background: #aebbc3;
+  border-radius: 0 4px 4px 0;
+}
+.roll-flag::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: calc(var(--audio) + var(--risk) + 21px);
+  border-left: 1px solid currentColor;
+  color: #aebbc3;
+  opacity: 0.35;
+}
+/* A number stays readable when a crowded neighbour lands on it. */
+.roll-flag:not(.slim) {
+  z-index: 1;
+}
+.roll-flag.hot {
+  background: #ff9a88;
+}
+.roll-flag.hot::before {
+  color: #ff9a88;
+  opacity: 0.8;
+}
+.roll-flag.slim {
+  min-width: 3px;
+  width: 3px;
+  padding: 0;
+  font-size: 0;
+  border-radius: 1px;
+}
+.roll-flag:hover {
+  background: #fff;
+  z-index: 2;
+}
+.roll-audio {
+  position: relative;
+  height: var(--audio);
+  overflow: hidden;
+}
+.roll-audio i {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.roll-audio .played,
+.roll-audio .ahead {
+  z-index: 2;
+  mix-blend-mode: multiply;
+}
+.roll-audio .played {
+  right: auto;
+  background: #7ff7c6;
+}
+.roll-audio .ahead {
+  background: #7b8b95;
+}
+.roll-audio .focused {
+  top: auto;
+  height: 3px;
+  right: auto;
+  background: var(--accent);
+  z-index: 3;
+}
+.roll-risk {
+  position: relative;
+  height: var(--risk);
+  border-top: 1px solid #a4e9cf12;
+  border-bottom: 1px solid #a4e9cf1f;
+}
+.roll-pin {
+  position: absolute;
+  z-index: 3;
+  width: 20px;
+  height: 20px;
+  transform: translate(-50%, 42%);
+  font: 500 11px var(--numeric);
+  border: 1.5px solid;
+  border-radius: 50%;
+  background: #0d1417;
+}
+.roll-pin:hover {
+  z-index: 4;
+  background: #2a363c;
+}
+.roll-lanes > div {
+  transition: opacity 0.16s;
+}
+.roll-lanes > .dim {
+  opacity: 0.16;
+}
+.roll-lane {
+  position: relative;
+  height: var(--lane);
+}
+.roll-mark {
+  position: absolute;
+  top: 4px;
+  height: 13px;
+  min-width: 4px;
+  background: currentColor;
+  border-radius: 2px;
+  outline: 1px solid #0d1417;
+}
+.roll-mark:hover:not(:disabled) {
+  color: currentColor;
+}
+/* The bar is often four pixels wide. Give the pointer more to land on. */
+.roll-mark::before {
+  content: '';
+  position: absolute;
+  inset: -4px -3px;
+}
+.roll-mark i {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+  opacity: 0;
+}
+.roll-mark:hover,
+.roll-mark.active {
+  z-index: 2;
+  outline: 1.5px solid #fff;
+}
+.roll-mark:hover i,
+.roll-mark.active i {
+  opacity: 0.9;
+}
+.roll-ruler {
+  position: relative;
+  height: 22px;
+  font-size: 11px;
+  color: #93a1aa;
+  pointer-events: none;
+}
+.roll-ruler span {
+  position: absolute;
+  top: 5px;
+  padding-left: 6px;
+}
+.roll-pen,
+.roll-cursor {
+  position: absolute;
+  z-index: 3;
+  inset: 0 auto 0 0;
+  pointer-events: none;
+  border-left: 1.5px solid var(--accent);
+}
+.roll-pen::before {
+  content: '';
+  position: absolute;
+  top: calc(-1 * var(--hole) + 1px);
+  left: -6px;
+  width: 10.5px;
+  height: 12px;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%);
+}
+.roll-cursor {
+  border-left: 1px dashed #dbe5ea9c;
+}
+.roll-tip {
+  position: absolute;
+  z-index: 6;
+  bottom: calc(100% - 4px);
+  left: calc(var(--names) + var(--x));
+  translate: -50% 0;
+  padding: 4px 8px;
+  color: #dce5ea;
+  font-size: 12px;
+  background: #27323a;
+  border-radius: 6px;
+  box-shadow: 0 6px 18px #0008;
+  pointer-events: none;
+}
+.roll-tip.wide {
+  /* Slide along the edge so a long quote never leaves the page. */
+  left: clamp(8px, calc(var(--names) + var(--x) - 140px), calc(100% - 288px));
+  translate: none;
+  width: 280px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 12px;
+  padding: 9px 12px 10px;
+}
+.roll-tip strong {
+  font-size: 13px;
+  font-weight: 620;
+}
+.roll-tip p {
+  grid-column: 1/-1;
+  color: #b9c5cc;
+  line-height: 1.45;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+/* The canvas shows the position. Keep a real slider for the keyboard. */
+.roll-seek {
+  position: absolute;
+  left: var(--names);
+  right: 0;
+  bottom: 0;
+  width: calc(100% - var(--names));
+  height: 2px;
+  opacity: 0;
+  pointer-events: none;
+}
+.roll-body:has(.roll-seek:focus-visible) .roll-paper {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.roll-map {
+  position: relative;
+  height: 20px;
+  margin: 0 0 0 var(--names);
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  cursor: grab;
+  touch-action: none;
+}
+.roll-map i {
+  position: absolute;
+  top: 5px;
+  height: 9px;
+  width: 2px;
+}
+.roll-map b {
+  position: absolute;
+  inset-block: 2px;
+  min-width: 8px;
+  border: 1.5px solid #8b9aa4;
+  border-radius: 4px;
+  background: #ffffff14;
+}
+@media (max-width: 960px) {
+  .roll {
+    order: 2;
+    margin-top: 12px;
+  }
+  .roll-window span {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .roll {
+    --names: 98px;
+    --lane: 23px;
+  }
+  .roll-head {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 9px 10px 8px 12px;
+  }
+  .roll-head h2 {
+    flex: 1;
+  }
+  .roll-top {
+    order: 3;
+    flex: 0 0 100%;
+    gap: 6px;
+  }
+  /* Replay sits in the panel just below, so the chip only has to jump. */
+  .roll-chip {
+    flex: 1;
+  }
+  .roll-chip button {
+    flex: 1;
+    gap: 7px;
+    padding: 0 4px;
+  }
+  .roll-chip button + button {
+    display: none;
+  }
+  .roll-names {
+    padding-left: 12px;
+    font-size: 11.5px;
+  }
+  .roll-names button {
+    gap: 6px;
+    padding-right: 7px;
+  }
+}

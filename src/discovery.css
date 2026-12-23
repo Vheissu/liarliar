@@ -144,19 +144,8 @@
   .viral-row .comparison-actions {
     flex-direction: row;
   }
-  .review .tabs {
-    flex-shrink: 0;
-  }
 }
 @media (max-width: 480px) {
-  .review .tabs {
-    display: grid;
-    grid-template-columns: 1.15fr 1fr 1fr;
-    gap: 0 5px;
-  }
-  .review .tabs button {
-    height: 38px;
-  }
 }
 @media (max-width: 600px) {
   .discovery-bar [role='group'] {

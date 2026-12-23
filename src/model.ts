@@ -3,6 +3,7 @@ import { rules, breakdown, type Risk } from './risk'
 import { patterns, type Combination, type WindowSeconds } from './combinations'
 import { trackEyes, type EyeTrack } from './eyes'
 import { palette } from './palette'
+import type { Reaction } from './questions'
 import type { Tell } from './tells'
 import type { Behaviour, Focus, SpeakerTurn } from './behaviour'
 import { Activity, Eye, PersonStanding, ScanFace } from 'lucide-react'
@@ -137,7 +138,8 @@ export function exportData(
   mask: Uint8Array,
   tells: Tell[],
   risk: Risk,
-  combinations?: { windowSeconds: WindowSeconds; items: Combination[] },
+  questions: Reaction[],
+  combinations: { windowSeconds: WindowSeconds; items: Combination[] },
 ) {
   const { report, signals } = analysis
   const data = {
@@ -164,7 +166,23 @@ export function exportData(
               points: breakdown(risk, index, behaviour.readings[index]?.count ?? 0),
             })),
           },
-          combinations: combinations && {
+          questions: {
+            definition:
+              'Different tells that start within five seconds of a question. Two or more make a cluster. Times are in seconds.',
+            source: 'Houston, Floyd and Carnicero, Spy the Lie (2012)',
+            items: questions.map(({ number, start, end, text, reply, delay, peak, visible, tells }) => ({
+              number,
+              start,
+              end,
+              text,
+              reply: reply?.text ?? null,
+              replyAfter: delay ?? null,
+              faceInView: visible,
+              peakLieRisk: peak < 0 ? null : peak,
+              signs: tells.map((t) => ({ title: t.title, time: t.at })),
+            })),
+          },
+          combinations: {
             ...combinations,
             definition: combinations.windowSeconds
               ? 'Tell markers within the selected window in one continuous shot. Times and shared window length are in seconds.'

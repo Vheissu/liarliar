@@ -38,161 +38,10 @@
   flex: 1;
   height: 5px;
 }
-.risk-chart {
-  display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(325px, 1fr);
-  gap: 2.5%;
-  padding: 19px 0;
-  border-bottom: 1px solid var(--line);
-}
-.risk-heading,
-.rank,
-.peak-jump,
 .risk-detail,
 .risk-points {
   display: flex;
   align-items: center;
-}
-.risk-heading {
-  gap: 11px;
-}
-.risk-heading button,
-.ranked h2 {
-  font-size: 15px;
-  font-weight: 600;
-  gap: 7px;
-}
-.risk-heading svg,
-.risk-heading small {
-  color: var(--muted);
-}
-.risk-heading .number {
-  font-size: 14px;
-}
-.risk-heading small {
-  font-size: 12px;
-}
-.risk-heading select {
-  margin-left: auto;
-  padding: 6px;
-  border: 1px solid #344048;
-  border-radius: 5px;
-  color: #cfdae1;
-  font-size: 12px;
-  background: #13181c;
-}
-.risk-paper {
-  position: relative;
-  height: 82px;
-  margin: 17px 12px 23px 34px;
-  cursor: crosshair;
-  background:
-    linear-gradient(#283238 1px, transparent 1px) 0 0/100% 50%,
-    linear-gradient(90deg, #182126 1px, transparent 1px) 0 0/5% 100%;
-  border-bottom: 1px solid #334049;
-}
-.risk-paper > svg,
-.risk-cursor {
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.risk-x,
-.risk-y {
-  display: flex;
-  justify-content: space-between;
-  position: absolute;
-  font: 11px var(--numeric);
-  color: var(--muted);
-  pointer-events: none;
-}
-.risk-y {
-  right: calc(100% + 9px);
-  top: -6px;
-  bottom: -6px;
-  flex-direction: column;
-  align-items: flex-end;
-}
-.risk-x {
-  top: calc(100% + 8px);
-  width: 100%;
-}
-.risk-cursor {
-  width: 1px;
-  background: white;
-}
-.risk-cursor.hover {
-  background: none;
-  border-left: 1px dashed #ccd3d6;
-}
-.risk-pin {
-  position: absolute;
-  transform: translate(-50%, 50%);
-  width: 21px;
-  height: 21px;
-  font: 12px var(--numeric);
-  border-radius: 50%;
-  border: 1.6px solid;
-  background: #0b1013;
-}
-.risk-pin:hover,
-.risk-pin:focus-visible {
-  background: #253236;
-  z-index: 2;
-  outline: 2px solid white;
-  outline-offset: 2px;
-}
-.ranked {
-  border-left: 1px solid var(--line);
-  padding-left: 6%;
-  min-width: 0;
-}
-.ranked h2 {
-  line-height: 30px;
-  margin-bottom: 4px;
-}
-.rank {
-  height: 38px;
-  gap: 6px;
-  border-top: 1px solid #1b242a;
-}
-.rank:hover,
-.rank[aria-current='true'] {
-  background: #141f23;
-}
-.peak-jump {
-  flex: 1;
-  min-width: 0;
-  gap: 11px;
-  text-align: left;
-  height: 100%;
-  justify-content: flex-start;
-  font-size: 13px;
-}
-.peak-jump > span:first-child,
-.peak-jump .number {
-  font: 11.5px var(--numeric);
-  color: #b1c0ca;
-}
-.peak-jump strong {
-  font: 15px var(--numeric);
-  width: 3ch;
-  text-align: right;
-}
-.peak-name {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.peak-play {
-  width: 29px;
-  height: 100%;
-  color: var(--accent);
-}
-.risk-detail,
-.risk-points {
   justify-content: space-between;
 }
 .risk-detail {
@@ -212,11 +61,35 @@
   font-weight: 500;
 }
 .risk-method {
-  margin: 14px 0;
+  margin: 14px 0 0;
 }
 .risk-points ~ .reading-link {
-  margin-bottom: 0;
-  margin-right: 10px;
+  margin-right: 12px;
+}
+.risk-causes {
+  margin: 13px 0;
+  padding: 4px 12px;
+  background: #0d1215;
+  border-radius: 6px;
+}
+.risk-causes button {
+  width: 100%;
+  min-height: 36px;
+  font-size: 14px;
+  text-align: left;
+  white-space: normal;
+  justify-content: flex-start;
+  gap: 12px;
+}
+.risk-causes button:hover {
+  color: var(--accent);
+}
+.risk-causes .number {
+  font-size: 12px;
+  color: var(--accent);
+}
+.risk-causes svg {
+  margin-left: auto;
 }
 @container (max-width:660px) {
   .risk-meter {
@@ -263,77 +136,4 @@
   .meters .gauge > svg {
     display: none;
   }
-}
-@media (max-width: 840px) {
-  .risk-chart {
-    grid-template-columns: 1fr;
-    gap: 18px;
-  }
-  .ranked {
-    border: 0;
-    padding: 0;
-  }
-  .rank {
-    height: 41px;
-  }
-}
-@media (max-width: 500px) {
-  .risk-heading {
-    gap: 7px;
-  }
-  .risk-heading button {
-    font-size: 14px;
-  }
-  .risk-heading .number {
-    font-size: 12px;
-  }
-  .risk-heading small {
-    font-size: 11px;
-  }
-  .risk-x span:nth-child(even) {
-    display: none;
-  }
-  .peak-jump {
-    gap: 7px;
-  }
-}
-@media (max-width: 360px) {
-  .risk-heading svg {
-    display: none;
-  }
-  .risk-heading select {
-    font-size: 11px;
-    padding: 5px 2px;
-  }
-}
-.risk-pin i {
-  position: absolute;
-  pointer-events: none;
-  width: 1px;
-  background: currentColor;
-}
-.risk-causes {
-  margin: 13px 0;
-  padding: 4px 12px;
-  background: #0d1215;
-  border-radius: 6px;
-}
-.risk-causes button {
-  width: 100%;
-  min-height: 36px;
-  font-size: 14px;
-  text-align: left;
-  white-space: normal;
-  justify-content: flex-start;
-  gap: 12px;
-}
-.risk-causes button:hover {
-  color: var(--accent);
-}
-.risk-causes .number {
-  font-size: 12px;
-  color: var(--accent);
-}
-.risk-causes svg {
-  margin-left: auto;
 }

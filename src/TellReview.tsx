@@ -42,6 +42,25 @@ function words(tell: Tell, report: Report) {
   )
 }
 
+// Mark the words that set off a tell. A phrase can run past the end of the
+// line, so fall back to the part that is there.
+function Quoted({ tell, text }: { tell: Tell; text: string }) {
+  const phrase = tell.phrase ?? tell.word
+  if (!phrase) return <>{text}</>
+  const lower = text.toLowerCase()
+  let length = phrase.length
+  while (length > 3 && !lower.includes(phrase.slice(0, length).toLowerCase())) length--
+  const at = length > 3 || phrase.length <= 3 ? lower.indexOf(phrase.slice(0, length).toLowerCase()) : -1
+  if (at < 0) return <>{text}</>
+  return (
+    <>
+      {text.slice(0, at)}
+      <mark>{text.slice(at, at + length)}</mark>
+      {text.slice(at + length)}
+    </>
+  )
+}
+
 export function TellOverlay({ tell, inspect }: { tell: Tell; inspect: (tell: Tell) => void }) {
   const spec = groups[tell.group]
   return (
@@ -60,14 +79,14 @@ export const TellList = memo(function TellList({
   items,
   report,
   active,
-  seek,
+  pick,
   inspect,
   replay,
 }: {
   items: Tell[]
   report: Report
   active: Tell | undefined
-  seek: (time: number) => void
+  pick: (t: Tell) => void
   inspect: (t: Tell) => void
   replay: (t: Tell) => void
 }) {
@@ -97,19 +116,20 @@ export const TellList = memo(function TellList({
               title="Replay this moment"
             >
               <Play size={12} fill="currentColor" />
-              {label}
+              {timecode(tell.at)}
             </button>
             <button
               className="tell-jump"
               aria-label={'Jump to ' + tell.title + ' at ' + label}
-              onClick={() => seek(tell.at + 0.0001)}
+              onClick={() => pick(tell)}
             >
-              <span className="tell-type" style={{ color: spec.ink }}>
-                <spec.icon size={17} />
-                {tell.group}
+              <span className="tell-name">
+                <spec.icon size={17} color={spec.ink} />
+                {tell.title}
               </span>
-              <span className="tell-name">{tell.title}</span>
-              <span className="note">{words(tell, report) || tell.detail}</span>
+              <span className="note">
+                <Quoted tell={tell} text={words(tell, report) || tell.detail} />
+              </span>
             </button>
             <button
               className="inspect"
@@ -125,6 +145,46 @@ export const TellList = memo(function TellList({
     </div>
   )
 })
+
+// Shared by the side panel and, on a small screen, the dialog.
+export function TellBody({
+  tell,
+  data,
+  runs,
+  jump,
+}: {
+  tell: Tell
+  data: Analysis
+  runs: Int32Array
+  jump: (time: number) => void
+}) {
+  const quote = words(tell, data.report)
+  const { note, source } = fieldNotes[tell.kind]
+  return (
+    <div className="tell-body">
+      {(tell.group === 'Eyes' || ['brow', 'furrow', 'smile', 'lips'].includes(tell.kind)) && (
+        <FeatureFrames {...{ tell, data, runs, jump }} />
+      )}
+      {quote && (
+        <blockquote>
+          <Quoted tell={tell} text={quote} />
+        </blockquote>
+      )}
+      <p>{tell.detail}</p>
+      {tell.voiceChange && (
+        <p className="voice-change">The speaker label changes here. Check whose voice you hear.</p>
+      )}
+      <p className="tell-note">
+        {tell.group === 'In sync'
+          ? 'The word and head movement point the same way. Listen for the word landing on the gesture, or a listener nodding along.'
+          : note}
+      </p>
+      <a className="reading-link" href={source[1]} rel="noreferrer" target="_blank">
+        {source[0]} <ArrowUpRight size={14} />
+      </a>
+    </div>
+  )
+}
 
 export function TellDetails({
   tell,
@@ -142,8 +202,6 @@ export function TellDetails({
   replay: (t: Tell) => void
 }) {
   const spec = groups[tell.group]
-  const quote = words(tell, data.report)
-  const { note, source } = fieldNotes[tell.kind]
   return (
     <Dialog title={tell.title} close={close}>
       <div className="tell-type" style={{ color: spec.ink }}>
@@ -151,29 +209,13 @@ export function TellDetails({
         {tell.group}
         <span className="number">{timecode(tell.at, true)}</span>
       </div>
-      {(tell.group === 'Eyes' || ['brow', 'furrow', 'smile', 'lips'].includes(tell.kind)) && (
-        <FeatureFrames
-          {...{ tell, data, runs }}
-          jump={(time) => {
-            close()
-            jump(time)
-          }}
-        />
-      )}
-      {quote && <blockquote>{quote}</blockquote>}
-      <p>{tell.detail}</p>
-      {tell.voiceChange && (
-        <p className="voice-change">The speaker label changes here. Check whose voice you hear.</p>
-      )}
-      <h3>What to watch</h3>
-      <p>
-        {tell.group === 'In sync'
-          ? 'The word and head movement point the same way. Listen for the word landing on the gesture, or a listener nodding along.'
-          : note}
-      </p>
-      <a className="reading-link" href={source[1]} rel="noreferrer" target="_blank">
-        {source[0]} <ArrowUpRight size={14} />
-      </a>
+      <TellBody
+        {...{ tell, data, runs }}
+        jump={(time) => {
+          close()
+          jump(time)
+        }}
+      />
       <button
         className="analyse replay"
         onClick={() => {

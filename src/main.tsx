@@ -8,7 +8,6 @@ import {
   FileVideo,
   Gamepad2,
   History as HistoryIcon,
-  ScanLine,
   Upload,
   X,
 } from 'lucide-react'
@@ -17,6 +16,7 @@ import { Dialog, Guide, History } from './Dialogs'
 import { Player } from './Player'
 import { parseTimes } from './behaviour'
 import { addressFor, forget, requestedJob } from './place'
+import { Progress } from './Progress'
 import './style.css'
 
 type Sheet = 'History' | 'How it works'
@@ -175,137 +175,143 @@ function App() {
     input.current?.focus()
   }
   const running = !!tracking || busy
+  const ready = !!url.trim() || !!file
   return (
     <>
       <header>
         <div className="wrap bar">
-          <div className="brand">
+          <a className="brand" href="/" aria-label="Liar Liar">
             <img src="/flame.svg" alt="" />
-            Liar Liar
-          </div>
-          <nav>
-            {history && (
-              <span
-                className="model"
-                title={history.hasKey ? 'OpenAI API key configured' : 'Set OPENAI_API_KEY to enable Astra'}
-              >
-                <i className={history.hasKey ? 'online' : ''} />
-                {history.hasKey ? 'GPT-6.3 Astra' : 'Local only'}
-              </span>
+            <span>Liar Liar</span>
+          </a>
+          <form className="ingest" onSubmit={submit}>
+            <div className="input-line">
+              {file ? <FileVideo size={20} /> : <YouTube />}
+              <input
+                ref={input}
+                value={file?.name || url}
+                readOnly={!!file}
+                onChange={(e) => {
+                  if (!e.target.value.trim()) setExamples('')
+                  setURL(e.target.value)
+                  setError('')
+                }}
+                aria-label="YouTube link"
+                spellCheck={false}
+                placeholder="Paste a YouTube link"
+                disabled={running}
+              />
+              {ready ? (
+                <button
+                  type="button"
+                  aria-label="Clear video"
+                  title="Clear"
+                  disabled={running}
+                  onClick={() => {
+                    setFile(null)
+                    setExamples('')
+                    setURL('')
+                    setError('')
+                  }}
+                >
+                  <X size={18} />
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Paste link"
+                    title="Paste a link"
+                    disabled={running}
+                    onClick={paste}
+                  >
+                    <Clipboard size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    className="upload"
+                    aria-label="Upload video"
+                    title="Upload a video"
+                    disabled={running}
+                    onClick={() => picker.current?.click()}
+                  >
+                    <Upload size={16} />
+                    <span>Upload</span>
+                  </button>
+                </>
+              )}
+              <input
+                ref={picker}
+                type="file"
+                accept="video/*,.mkv"
+                hidden
+                onChange={(e) => {
+                  const video = e.target.files?.[0]
+                  if (video) {
+                    setFile(video)
+                    setURL('')
+                    setError('')
+                  }
+                  e.target.value = ''
+                }}
+              />
+            </div>
+            <button className="analyse" type="submit" disabled={running}>
+              {running ? 'Analysing…' : 'Analyse'}
+            </button>
+            {ready && !running && (
+              <label className="reference-input">
+                <span>
+                  Follow one person <small>optional</small>
+                </span>
+                <input
+                  type="text"
+                  placeholder="01:55, 23:05"
+                  value={examples}
+                  onChange={(e) => setExamples(e.target.value)}
+                />
+                <small>Times when their face is clear. You can add these later.</small>
+              </label>
             )}
+          </form>
+          <nav>
             {analysis && (
               <button
                 className="play-quiz"
                 aria-label="Spot the tell"
+                title="Spot the tell"
                 disabled={running}
                 onClick={() => setGame(true)}
               >
                 <Gamepad2 size={19} />
-                Spot the tell
+                <span>Spot the tell</span>
               </button>
             )}
-            <button aria-label="History" onClick={() => setSheet('History')}>
+            <button aria-label="History" title="History" onClick={() => setSheet('History')}>
               <HistoryIcon size={18} />
               <span>History</span>
             </button>
-            <button aria-label="How it works" onClick={() => setSheet('How it works')}>
+            <button aria-label="How it works" title="How it works" onClick={() => setSheet('How it works')}>
               <CircleHelp size={18} />
-              <span>How it works</span>
+              <span>Guide</span>
             </button>
+            {history && (
+              <span
+                className="model"
+                title={
+                  history.hasKey
+                    ? 'GPT-6.3 Astra is ready'
+                    : 'Set OPENAI_API_KEY and restart the server to add transcripts and Astra'
+                }
+              >
+                <i className={history.hasKey ? 'online' : ''} />
+                {history.hasKey ? 'Astra' : 'Local only'}
+              </span>
+            )}
           </nav>
         </div>
       </header>
       <div className="wrap">
-        <form className="ingest" onSubmit={submit}>
-          <div className="input-line">
-            {file ? <FileVideo size={22} /> : <YouTube />}
-            <input
-              ref={input}
-              value={file?.name || url}
-              readOnly={!!file}
-              onChange={(e) => {
-                if (!e.target.value.trim()) setExamples('')
-                setURL(e.target.value)
-                setError('')
-              }}
-              aria-label="YouTube link"
-              spellCheck={false}
-              placeholder="Paste a YouTube link"
-              disabled={running}
-            />
-            {file || url ? (
-              <button
-                type="button"
-                aria-label="Clear video"
-                disabled={running}
-                onClick={() => {
-                  setFile(null)
-                  setExamples('')
-                  setURL('')
-                  setError('')
-                }}
-              >
-                <X size={18} />
-              </button>
-            ) : (
-              <button type="button" aria-label="Paste link" disabled={running} onClick={paste}>
-                <Clipboard size={16} />
-                <span>Paste</span>
-              </button>
-            )}
-            <button
-              className="upload"
-              type="button"
-              disabled={running}
-              onClick={() => picker.current?.click()}
-              aria-label="Upload video"
-              title="Upload a video"
-            >
-              <Upload size={17} />
-              <span>Upload</span>
-            </button>
-            <input
-              ref={picker}
-              type="file"
-              accept="video/*,.mkv"
-              hidden
-              onChange={(e) => {
-                const video = e.target.files?.[0]
-                if (video) {
-                  setFile(video)
-                  setURL('')
-                  setError('')
-                }
-                e.target.value = ''
-              }}
-            />
-          </div>
-          <button className="analyse" type="submit" disabled={running}>
-            <ScanLine size={20} />
-            {running ? (
-              'Analysing…'
-            ) : (
-              <>
-                Analyse<span> video</span>
-              </>
-            )}
-          </button>
-          {(url.trim() || file) && (
-            <label className="reference-input">
-              <span>
-                Focus timestamps <small>(optional)</small>
-              </span>
-              <input
-                type="text"
-                placeholder="01:55, 23:05"
-                value={examples}
-                onChange={(e) => setExamples(e.target.value)}
-                disabled={running}
-              />
-              <small>Choose clear views of the same person.</small>
-            </label>
-          )}
-        </form>
         {error && (
           <div className="warning" role="alert">
             <AlertCircle size={17} />
@@ -316,19 +322,7 @@ function App() {
           </div>
         )}
         {running && (
-          <div className="progress" role="status">
-            <Activity size={19} />
-            <div>
-              <strong>{job?.stage || (file ? 'Uploading video' : 'Starting analysis')}</strong>
-              <progress value={job?.progress} max={100} />
-            </div>
-            {job && (
-              <>
-                <span>{Math.floor(job.progress)}%</span>
-                <button onClick={() => void remove(job.id)}>Cancel</button>
-              </>
-            )}
-          </div>
+          <Progress job={job} uploading={!!file} cancel={job ? () => void remove(job.id) : undefined} />
         )}
         {analysis ? (
           <Player

@@ -1,14 +1,26 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUpRight, ArrowRight, Search, X, Play } from 'lucide-react'
+import { ArrowRight, Search, X, Play } from 'lucide-react'
 import { timecode, tracks, formatValue, type Segment, type Report } from './model'
 import type { Cluster, Reading } from './behaviour'
 import { DiscoveryReview } from './DiscoveryReview'
 import { Contradictions } from './ComparisonReview'
 import type { CustomClip } from './reel'
 import { ClusterList } from './Clusters'
+import { QuestionList } from './QuestionList'
+import type { Reaction } from './questions'
 import { TellList, groups } from './TellReview'
 import { tellFilters, filterTells, type Tell } from './tells'
-const tabs = ['Tells', 'Shorts', 'Clusters', 'Contradictions', 'Key moments', 'Transcript'] as const
+import './review.css'
+
+const tabs = [
+  'Tells',
+  'Questions',
+  'Transcript',
+  'Shorts',
+  'Contradictions',
+  'Signal shifts',
+  'Key moments',
+] as const
 export type ReviewTab = (typeof tabs)[number]
 export const Review = memo(function Review({
   report,
@@ -25,7 +37,10 @@ export const Review = memo(function Review({
   inspect,
   tells,
   selected,
-  activeTell,
+  active: activeTell,
+  pick,
+  questions,
+  ask,
   tellFilter,
   setTellFilter,
   showTell,
@@ -33,7 +48,10 @@ export const Review = memo(function Review({
 }: {
   tells: Tell[]
   selected: Tell[]
-  activeTell: Tell | undefined
+  active: Tell | undefined
+  pick: (tell: Tell) => void
+  questions: Reaction[]
+  ask: (question: Reaction) => void
   tellFilter: string
   setTellFilter: (value: string) => void
   showTell: (tell: Tell) => void
@@ -56,6 +74,12 @@ export const Review = memo(function Review({
   const [filter, setFilter] = useState('all')
   const section = useRef<HTMLDivElement>(null)
   const active = transcript.findIndex((s) => s.start <= time && time < s.end)
+  const counts: Partial<Record<ReviewTab, number>> = {
+    Tells: selected.length,
+    Questions: questions.length,
+    'Signal shifts': clusters.length,
+    'Key moments': moments.length,
+  }
   const visible = useMemo(
     () =>
       transcript
@@ -89,15 +113,11 @@ export const Review = memo(function Review({
               }}
             >
               {i}
-              {i !== 'Transcript' && i !== 'Contradictions' && i !== 'Shorts' && (
-                <small>
-                  {i === 'Tells' ? selected.length : i === 'Clusters' ? clusters.length : moments.length}
-                </small>
-              )}
+              {counts[i] != null && <small>{counts[i]}</small>}
             </button>
           ))}
         </div>
-        {tab === 'Contradictions' || tab === 'Shorts' ? null : tab === 'Tells' ? (
+        {tab === 'Contradictions' || tab === 'Shorts' || tab === 'Questions' ? null : tab === 'Tells' ? (
           <select
             aria-label="Filter tells"
             value={tellFilter}
@@ -119,9 +139,9 @@ export const Review = memo(function Review({
               </optgroup>
             ))}
           </select>
-        ) : tab === 'Clusters' ? (
+        ) : tab === 'Signal shifts' ? (
           <select
-            aria-label="Filter clusters"
+            aria-label="Filter signal shifts"
             value={minimum}
             onChange={(e) => setMinimum(+e.target.value)}
           >
@@ -169,9 +189,18 @@ export const Review = memo(function Review({
         makeShort={makeShort}
       />
       {tab === 'Tells' && (
-        <TellList items={selected} active={activeTell} inspect={showTell} {...{ report, seek, replay }} />
+        <TellList items={selected} active={activeTell} inspect={showTell} {...{ report, pick, replay }} />
       )}
-      {tab === 'Clusters' && (
+      {tab === 'Questions' && (
+        <QuestionList
+          items={questions}
+          time={time}
+          play={ask}
+          inspect={showTell}
+          hasTranscript={transcript.length > 0}
+        />
+      )}
+      {tab === 'Signal shifts' && (
         <ClusterList
           items={clusters}
           report={report}
@@ -194,7 +223,7 @@ export const Review = memo(function Review({
                 <button
                   key={m.start}
                   onClick={() => seek(m.start)}
-                  className="moment"
+                  className="key-moment"
                   aria-current={Math.abs(time - m.start) < 0.4}
                 >
                   <span className="jump">
@@ -210,7 +239,6 @@ export const Review = memo(function Review({
                     {formatValue(m.metric, m.after)} {spec.unit}
                   </span>
                   <span className="note">{m.note}</span>
-                  <ArrowUpRight size={17} />
                 </button>
               )
             })}

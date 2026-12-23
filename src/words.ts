@@ -138,8 +138,10 @@ export function readTranscript(transcript: Segment[], turns: SpeakerTurn[]) {
   let open = 0
   const close = (end: number, speaker?: string) => {
     const part = text.slice(open, end)
+    // Start on the first letter. The space before it belongs to the last line.
+    const from = open + part.search(/\S/)
     if (part.trim())
-      sentences.push({ from: open, to: end, text: part.trim(), asked: /\?\W*$/.test(part), speaker })
+      sentences.push({ from, to: end, text: part.trim(), asked: /\?\W*$/.test(part), speaker })
     open = end
   }
   const sorted = turns === transcript ? turns : [...turns].sort((a, b) => a.start - b.start)

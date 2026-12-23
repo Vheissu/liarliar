@@ -1,0 +1,56 @@
+.gaze-chart {
+  margin-top: 14px;
+  padding: 12px 16px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--corner);
+  background: var(--panel);
+}
+.plot-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.plot-title h2 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.plot-title button {
+  gap: 5px;
+  color: var(--soft);
+  font-size: 12.5px;
+}
+.scope {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 8px;
+}
+.scope svg {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  max-height: 150px;
+}
+.axis-readings {
+  display: grid;
+  gap: 10px;
+  min-width: 56px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.axis-readings strong {
+  display: block;
+  color: #abcff7;
+  font-size: 13px;
+  font-weight: 500;
+}
+@media (max-width: 1080px) {
+  .gaze-chart {
+    margin-top: 0;
+  }
+}
+@media (max-width: 760px) {
+  .gaze-chart {
+    margin-top: 12px;
+  }
+}

@@ -30,50 +30,58 @@ Select a result to review the moment in the full video. For a rematch, choose **
 
 Enter one or more times after pasting a link or choosing a file. For a saved analysis, open **Focus** and enter times such as `01:55, 23:05.552`, or pause and select **Add current frame**. Seconds and hours are also accepted.
 
-Choose examples where the box tracks the same person. The first request downloads [OpenCV SFace](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface) and matches short stretches of footage locally. If two examples disagree, choose a clearer frame. The line below the waveform marks the matches.
+Choose examples where the box tracks the same person. The first request downloads [OpenCV SFace](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface) and matches short stretches of footage locally. If two examples disagree, choose a clearer frame. The green line under the audio marks the matches.
 
-Use the arrows to jump between appearances. **Skip others** plays matching stretches in sequence. Clear focus to restore the full timeline. The graphs, tells, clusters and key moments follow the selection. The transcript covers the whole recording.
+Use the arrows to jump between appearances. **Skip others** plays matching stretches in sequence. Clear focus to restore the full recording. The graphs, tells, questions and key moments follow the selection. The transcript covers the whole recording.
 
 The tracker follows one face at a time. It can miss someone in a group shot or match a similar face. A visible person may be listening to another speaker. The audio comes from the recording’s mix.
 
 ## Tells
 
-Choose **Mismatch** to find a head shake near an affirmative response, or a nod near a negative one. **In sync** finds the opposite pairings. The word matcher recognises short English responses and requires word timing and visible jaw movement. A voice change near the gesture is marked in **Details**.
+Pick a group from the menu above the list, or a lane on the chart roll. Choose **Mismatch** to find a head shake near an affirmative response, or a nod near a negative one. **In sync** finds the opposite pairings. The word matcher recognises short English responses and requires word timing and visible jaw movement. A voice change near the gesture is marked in **Details**.
 
 Choose **Words** to search the transcript for phrases that interviewers learn to listen for. It finds oaths and honesty claims, stalling, memory hedges, formal denials and stretches packed with “you know” and “kind of”. The rules run locally on any analysis with a transcript.
 
 **Gaze shifts** finds glances that return and longer looks away from the previous position. **Steady gaze** finds stretches where the eyes settle after moving around. **Blinks** includes bursts, pauses followed by a pair of blinks and longer closures.
 
-Use **Brows** for a quick eyebrow raise or a furrow, **Mouth** for a lip press or a lift at both corners, and **Head tilt** or **Shoulders** for posture changes. Open **Details** on an eye, brow or mouth event to compare three close-ups. Select one to jump to that frame.
+Use **Brows** for a quick eyebrow raise or a furrow, **Mouth** for a lip press or a lift at both corners, and **Head tilt** or **Shoulders** for posture changes. Select an eye, brow or mouth event to compare three close-ups. Select one to jump to that frame.
 
-Click a timestamp to replay a short clip, click the row to pause on the relevant frame, or open **Details** for the measurement and a link to the research. The [research notes](docs/research.md) explain what each detector looks for.
+Click a timestamp to replay a short clip, or click the row to pause on the relevant frame and see the measurement, close-ups and research beside the list. On a small screen, open **Details**. The [research notes](docs/research.md) explain what each detector looks for.
 
 The browser calculates both gaze axes from saved landmarks. Older recordings that lack wrist, shoulder, eyelid, lip, jaw or head pitch readings need a fresh analysis for those measurements.
+
+## Questions
+
+Open **Questions** to see how each reply starts. Former CIA interviewers teach two rules in [*Spy the Lie*](https://www.supersummary.com/spy-the-lie/chapters-3-5-summary). Only count a reaction that begins within five seconds of the question, and only when two or more different signs land together. The list shows the signs in that window, how long the reply took and the highest lie risk score. **Most signs** puts the busiest replies first.
+
+Select a question to play its last few words and the reaction. The numbered flags on the chart roll mark the same questions. A flag turns red when a reply reaches two signs. The list needs a transcript, and speaker labels make it more reliable. Set a **Focus** to leave out the interviewer’s own reactions.
+
+## Chart roll
+
+Everything below the video shares one time axis, so a spike lines up with the words, movements and questions around it.
+
+- **Top moments** lists up to three peaks. Select one to jump to it or use its play button to watch the clip.
+- Click or drag anywhere on the roll to move through the video. Hover over a mark to read it, and click to jump there.
+- Each lane holds one kind of tell. Select its name to filter the list below. Select it again to show everything.
+- Zoom with the buttons or pinch on a trackpad. Scroll sideways to move along. During playback the paper runs under the pen.
+
+The panel beside the list explains the current moment. It shows the tells behind the score, how they overlap and any research on that pairing. Select a tell for close-ups, the measurement and what else might explain it. The scissors turn the moment into a clip.
+
+Scroll down and the video docks beside the list, so you can keep reading while it plays.
 
 ## Lie risk
 
 The meter in the top right scores each frame from 0 to 100. Tap it to see the points and inspect the tells behind them. The score uses game rules. A reading of 74 doesn’t mean a 74% chance someone lied.
 
-Click a spike on the graph to pause there. **Top moments** lists up to three peaks. Click a row to jump to the frame or use its play button to watch the surrounding clip. The graph leaves gaps when the face isn’t tracked.
+**Focus** recalculates the score for the chosen face. Filtering the tell list keeps the score unchanged so you can explore the same peaks. The roll leaves gaps when the face isn’t tracked.
 
-The timing selector also controls **Combinations**. A wider setting includes shorter sequences and overlaps. **Focus** recalculates the score for the chosen face. Filtering the tell list keeps the score unchanged so you can explore the same peaks.
-
-[Scoring rules](docs/research.md#lie-risk) explain how the points add up. The CSV includes the score for every tracked frame. The JSON report includes the rules, ranked peaks and point breakdowns.
-
-## Charts
-
-- Select a colour on the ring or a name in the legend to filter the activity bars, timeline and tell list. Select the centre of the ring to reset.
-- Each bar counts tells in a time interval. Hover to see the count or click to jump to the first tell.
-- The blue map shows where the irises spent the most frames in the current selection. The white trail follows the last three seconds in the shot. **Next shift** cycles through gaze changes.
-- **Charts** hides or restores the charts below the waveform.
+[Scoring rules](docs/research.md#lie-risk) explain how the points add up. The CSV includes the score for every tracked frame. The JSON report includes the rules, ranked peaks, point breakdowns and questions.
 
 ## Combinations
 
-Look below the gaze chart for stacks of coloured marks. Each stack is a moment with at least two different tells. Select one or use the arrows to step through them. The green timestamp replays the whole sequence. Select a tell in the timing chart to inspect it.
+**Group tells** on the chart roll sets which tells count as one moment. Choose **that overlap** for tells whose detection windows share time. **Within 2 s** and **within 4 s** compare the times of the markers instead, which adds shorter sequences.
 
-Choose **Overlapping** for tells whose detection windows share time. **Within 2s** and **Within 4s** compare the times of the markers instead. The white ticks show the markers. Each offset is relative to the first one. The colours match the ring above.
-
-Use **3+ tells** to find busier moments or **Research notes** to find a pattern with a source. Filtering the ring keeps combinations that include the chosen group and shows the other tells alongside it. **Focus** limits all the measurements to the selected face.
+Use the arrows at the bottom of the moment panel to step through every combination. Its menu can narrow them to three or more tells, or to pairings with research notes.
 
 ## Find Shorts
 
@@ -125,7 +133,6 @@ Both formats render locally with FFmpeg, OpenCV and Pillow and use H.264 at 30 f
 | P or N | Previous or next tell in the current filter |
 | M, C, O, F | Mute, captions, overlays, full screen |
 | ? | Show the shortcuts |
-| Coloured diamond | Jump to a tell, cluster or change |
 | Overlays | Show or hide face tracking and signals |
 | Export | Download a highlight reel, report, frame data or transcript |
 
@@ -144,7 +151,7 @@ The graph scales each trace to its visible range. Gaps indicate missing readings
 
 ## Signal shifts
 
-A dashed line marks each signal’s recent median. Open **Signal shifts** to see the baseline, its range and the observed reading. Each sustained change counts once in the two-second window. Two or more different signals moving outside their ranges make a cluster. **Clusters** lists the strongest point in each stretch.
+A dashed line marks each signal’s recent median. Open **Signal shifts** to see the baseline, its range and the observed reading. Each sustained change counts once in the two-second window. Two or more different signals moving outside their ranges make a cluster. The **Signal shifts** tab lists the strongest point in each stretch.
 
 A change of speaker, a cut or a break in tracking resets the baseline. With too little history, the player shows a dash. Recordings without speaker labels use visual signals alone. The [research notes](docs/research.md) cover the thresholds and limits.
 
