@@ -280,6 +280,7 @@
   color: var(--warm);
 }
 .tell-dismiss {
+  display: flex;
   gap: 8px;
   margin-top: 14px;
   color: var(--muted);
