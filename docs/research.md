@@ -10,6 +10,20 @@ The detector checks short affirmative and negative words against a second transc
 
 A shake needs at least six degrees of yaw in each direction. A nod needs at least four degrees of vertical rotation each way. The turn must reverse near the word, last at least 180 ms and overlap visible jaw movement. A turn without a return, a cut through the movement or similarly strong motion on both axes rules out a match. A speaker change is flagged separately. Replay the exchange to check who was talking.
 
+## Word choice
+
+The transcript carries its own tells. Most of these rules come from interviewers, not laboratories. The app runs them locally.
+
+- **Vouching** covers an oath, an honesty claim such as “frankly” and a character reference such as “I’m not the kind of person who…”. In [*Spy the Lie*](https://www.supersummary.com/spy-the-lie/chapters-3-5-summary), former CIA officers call words like “honestly” perception qualifiers. They also warn about replies that sell the speaker and skip the question. [Police1](https://www.police1.com/police-products/investigation/articles/verbal-clues-to-a-lie-GtxOfHsHv5nhXH6A/) adds swearing on a Bible.
+- **Dodging** covers praising the question, repeating it, answering with another question and pointing to an earlier answer. A repeat needs four matching words in a row, including one that carries meaning. Pronouns can swap, so “What did you do?” matches “What did I do?”.
+- **Gaps and memory** covers “not that I recall”, “that’s about it”, “the next thing I knew” and “I started to…”. The [January 2008 FBI Law Enforcement Bulletin](https://leb.fbi.gov/file-repository/archives/jan08leb.pdf) discusses all four in articles by Wells, Sandoval and Schafer. Schafer points out that truthful people also skip the trivial parts of a story.
+- **Denial and distance** covers formal denials such as “I did not” and references such as “that woman”. Both appear in [Pamela Meyer’s talk on spotting liars](https://www.ted.com/talks/pamela_meyer_how_to_spot_a_liar/transcript).
+- **Hedging** marks 12 seconds with at least five hedges or fillers, and at least two and a half times the usual rate for the recording. Everyone says “you know”.
+
+[Hauch and colleagues (2015)](https://doi.org/10.1177/1088868314556539) combined 44 studies that used software to find verbal cues. People who lied distanced themselves more. They sounded no less certain than people telling the truth, which counts against the hedging rule. The overall effect was small.
+
+The app skips a phrase inside a question, since the interviewer asks most of them. A phrase never runs from one speaker into the next. A word tell doesn’t need a face in view, so the voice could belong to someone off camera.
+
 ## Gaze
 
 [Mann and colleagues (2012)](https://doi.org/10.1007/s10919-012-0132-y) interviewed 338 airport passengers. Passengers who lied spent about as much time looking away as passengers who told the truth. Observers thought passengers who lied made more deliberate eye contact. A single camera can show where the irises move within the eyes. It usually can’t show whether two people made eye contact or why a speaker held a gaze.

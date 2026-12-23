@@ -185,8 +185,9 @@ export function Player({
         report.speakerTurns ?? report.transcript,
         data.eyes,
         data,
+        mask,
       ),
-    [behaviour, frames, report, data],
+    [behaviour, frames, report, data, mask],
   )
   const [seconds, changeWindow] = useState<WindowSeconds>(data.reelEdits?.windowSeconds ?? 2)
   const combos = useMemo(

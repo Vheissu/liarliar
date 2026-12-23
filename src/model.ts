@@ -2,15 +2,23 @@ import type { ReelEdits } from './reel'
 import { rules, breakdown, type Risk } from './risk'
 import { patterns, type Combination, type WindowSeconds } from './combinations'
 import { trackEyes, type EyeTrack } from './eyes'
+import { palette } from './palette'
 import type { Tell } from './tells'
 import type { Behaviour, Focus, SpeakerTurn } from './behaviour'
 import { Activity, Eye, PersonStanding, ScanFace } from 'lucide-react'
 
 export const tracks = {
-  pitch: { title: 'Voice pitch', unit: 'Hz', colour: '#64efbd', icon: Activity, col: 1, floor: 45 },
-  eyes: { title: 'Eye movement', unit: '%', colour: '#74bdff', icon: Eye, col: 2, floor: 6 },
-  head: { title: 'Head rotation', unit: '°', colour: '#ffc076', icon: ScanFace, col: 3, floor: 8 },
-  body: { title: 'Body movement', unit: '%/s', colour: '#ff849c', icon: PersonStanding, col: 4, floor: 10 },
+  pitch: { title: 'Voice pitch', unit: 'Hz', colour: palette.Voice.ink, icon: Activity, col: 1, floor: 45 },
+  eyes: { title: 'Eye movement', unit: '%', colour: palette.Eyes.ink, icon: Eye, col: 2, floor: 6 },
+  head: { title: 'Head rotation', unit: '°', colour: palette.Face.ink, icon: ScanFace, col: 3, floor: 8 },
+  body: {
+    title: 'Body movement',
+    unit: '%/s',
+    colour: palette.Body.ink,
+    icon: PersonStanding,
+    col: 4,
+    floor: 10,
+  },
 } as const
 export type Metric = keyof typeof tracks
 export const metrics = Object.keys(tracks) as Metric[]

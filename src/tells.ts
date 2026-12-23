@@ -1,10 +1,11 @@
 import type { EyeTrack } from './eyes'
 import { gazeTells } from './gaze.ts'
 import { expressionReader, expressionTells } from './expressions.ts'
+import { wordTells } from './words.ts'
 import type { Analysis, Answer, Frame, Segment } from './model'
 import type { SpeakerTurn } from './behaviour'
 
-export type TellGroup = 'Mismatch' | 'In sync' | 'Eyes' | 'Face' | 'Body' | 'Voice'
+export type TellGroup = 'Mismatch' | 'Words' | 'Voice' | 'Eyes' | 'Face' | 'Body' | 'In sync'
 export type Tell = {
   kind: string
   group: TellGroup
@@ -15,6 +16,8 @@ export type Tell = {
   end: number
   word?: string
   segment?: number
+  // The words that set off a tell in the transcript.
+  phrase?: string
   voiceChange?: boolean
   gaze?: { direction: string; x: number; y: number; onset: number; returned: boolean }
 }
@@ -432,6 +435,13 @@ function answerInContext(answer: Answer, text: string) {
 }
 
 export const tellFilters = {
+  Words: {
+    Vouching: ['oath', 'honesty', 'character'],
+    Dodging: ['stall', 'echo', 'counter', 'referral'],
+    'Gaps and memory': ['memory', 'closer', 'bridge', 'started'],
+    'Denial and distance': ['denial', 'distance'],
+    Hedging: ['hedging'],
+  },
   Eyes: {
     'Gaze shifts': ['gaze', 'away'],
     'Steady gaze': ['steady'],
@@ -451,7 +461,8 @@ export function filterTells(tells: Tell[], filter: string) {
   return tells.filter((t) => (kinds ? kinds.includes(t.kind) : t.group === filter))
 }
 
-// Keep every detector inside a continuous, in-focus face track.
+// Keep every movement detector inside a continuous, in-focus face track. Word
+// tells need no face, only a frame that belongs to the chosen person.
 export function findTells(
   frames: Frame[],
   runs: Int32Array,
@@ -460,6 +471,7 @@ export function findTells(
   turns: SpeakerTurn[] = transcript,
   eyes?: EyeTrack,
   geometry?: Analysis,
+  mask?: Uint8Array,
 ) {
   const read = geometry && expressionReader(geometry)
   const byTime = new Map(transcript.map((s) => [s.start, s.text]))
@@ -529,6 +541,10 @@ export function findTells(
       }
     }
     i = j
+  }
+  for (const tell of wordTells(transcript, turns)) {
+    const frame = locate(frames, tell.at + 0.00001) - 1
+    if (!mask || mask[Math.max(0, frame)]) events.push(tell)
   }
   return events.sort((a, b) => a.at - b.at)
 }
