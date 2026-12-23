@@ -139,7 +139,9 @@ def pitch_and_wave(path: Path):
         return np.array([]), np.array([]), []
     pitch = sound.to_pitch(time_step=0.01, pitch_floor=70, pitch_ceiling=450)
     data = sound.values[0]
-    step = max(1, math.ceil(len(data) / 3600))
+    # Twenty bars a second keeps speech readable when zoomed in, up to half an hour.
+    bars = min(36000, max(3600, sound.duration * 20))
+    step = max(1, math.ceil(len(data) / bars))
     rms = np.sqrt(
         np.mean(
             np.square(np.pad(data, (0, -len(data) % step)).reshape(-1, step)), axis=1

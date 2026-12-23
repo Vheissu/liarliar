@@ -22,6 +22,8 @@ from .settings import ROOT, MediaError
 FPS = 30
 MAX_CLIP_FRAMES = 60 * FPS
 MINT = "#76f4bf"
+WARM, HOT = "#ffc56e", "#ff9a88"
+EYES, HEAD = "#7fbaff", "#f4c566"
 INK = (6, 14, 18, 231)
 LIGHT = "#d1dfe6"
 FACE = json.loads((ROOT / "src" / "face.json").read_text())
@@ -156,15 +158,7 @@ def stamp(t):
 
 
 def colour(value):
-    return (
-        LIGHT
-        if value < 0
-        else "#ff8574"
-        if value >= 70
-        else "#ffc06b"
-        if value >= 35
-        else MINT
-    )
+    return LIGHT if value < 0 else HOT if value >= 70 else WARM if value >= 35 else MINT
 
 
 def tracking(draw, pts, row, w, h, vertical=False):
@@ -189,8 +183,8 @@ def tracking(draw, pts, row, w, h, vertical=False):
     if vertical:
         return
     for point, side, col, label, unit, tint in [
-        (468, -1, 2, "Eyes", "%", "#74bdff"),
-        (356, 1, 3, "Head", "°", "#ffc076"),
+        (468, -1, 2, "Eyes", "%", EYES),
+        (356, 1, 3, "Head", "°", HEAD),
     ]:
         if row[col] is None:
             continue
@@ -333,7 +327,7 @@ def portrait_hud(
 ):
     # Leave room above, to the right and below for social video controls.
     draw.rounded_rectangle((78, 214, 906, 354), 20, fill=INK)
-    accent = "#ffc06b" if part in ("Later", "Reply") else MINT
+    accent = WARM if part in ("Later", "Reply") else MINT
     draw.text(
         (108, 255),
         part.upper() if part else "Liar Liar",
@@ -369,8 +363,8 @@ def portrait_hud(
 
     draw.rounded_rectangle((78, 1075, 906, 1153), 16, fill=INK)
     for x, name, value, tint in [
-        (108, "Eyes", f"{row[2]:.1f}%" if row[2] is not None else "–", "#74bdff"),
-        (382, "Head", f"{row[3]:.1f}°" if row[3] is not None else "–", "#ffc076"),
+        (108, "Eyes", f"{row[2]:.1f}%" if row[2] is not None else "–", EYES),
+        (382, "Head", f"{row[3]:.1f}°" if row[3] is not None else "–", HEAD),
         (660, "Shifts", f"{shifts}/4" if shifts >= 0 else "–", MINT),
     ]:
         draw.text((x, 1113), name, font=font(30), anchor="lm", fill=LIGHT)
