@@ -70,6 +70,8 @@ export function Player({
   const [left] = useState(() => savedTime(report.id, report.duration))
   const resume = useRef(left ?? report.startAt)
   const [time, setTime] = useState(resume.current)
+  // The overlay waits for its frame, so it never floats on a blank screen.
+  const [seen, setSeen] = useState(left == null)
   const [playing, setPlaying] = useState(false)
   const [muted, setMuted] = useState(false)
   const [rate, setRate] = useState(1)
@@ -656,10 +658,13 @@ export function Player({
                 const v = e.currentTarget
                 if (!('requestVideoFrameCallback' in v) || v.paused) setTime(v.currentTime)
               }}
-              onSeeked={(e) => setTime(e.currentTarget.currentTime)}
+              onSeeked={(e) => {
+                setSeen(true)
+                setTime(e.currentTarget.currentTime)
+              }}
               onError={() => setError('This browser couldn’t play the video.')}
             />
-            {overlay && (
+            {overlay && seen && (
               <>
                 {!!mask[current] && <Overlay {...{ data, current }} />}
                 <RiskMeter value={risk.scores[current]} explain={explain} />
