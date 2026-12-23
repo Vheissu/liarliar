@@ -94,8 +94,12 @@ export function QuestionList({
             two or more different signs
             <ArrowUpRight size={12} />
           </a>
-          . {clusters ? clusters + ' of ' + real.length : 'None of the ' + real.length}
-          {clusters === 1 ? ' reaches' : ' reach'} that here.
+          .{' '}
+          {real.length === 1
+            ? 'The only question here ' + (clusters ? 'reaches that.' : 'doesn’t reach that.')
+            : (clusters ? clusters + ' of ' + real.length : 'None of the ' + real.length) +
+              (clusters === 1 ? ' reaches' : ' reach') +
+              ' that here.'}
         </p>
         <div className="segments" role="group" aria-label="Sort questions">
           <button aria-pressed={order === 'signs'} onClick={() => setOrder('signs')}>
