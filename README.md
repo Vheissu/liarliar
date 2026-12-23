@@ -26,7 +26,7 @@ Pick **Hot seat** in the header to test someone in front of your webcam. Choose 
 
 The warm-up becomes their baseline. Liar Liar compares every real answer with it and picks the one that strayed furthest, using the signs from the first five seconds, the lie risk, and how their voice, blinks, eyes, head and body changed. Mark which answers were lies to see whether it got one. It keeps score across recordings next to what picking at random would have averaged.
 
-The app saves the question times with the analysis, so the **Questions** tab works without a transcript. Your deck and the running score stay in this browser. Ask before you record someone.
+The app saves the question times with the analysis, so the **Questions** tab works without a transcript. Your deck and the running score stay in this browser. The camera turns off as soon as a take ends. Ask before you record someone.
 
 ## Spot the tell
 

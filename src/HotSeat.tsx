@@ -150,33 +150,39 @@ export function HotSeat({
   const live = step === 'recording'
   const current = asked.length ? deck[asked.length - 1] : undefined
 
+  const open = useRef(true)
   const connect = useCallback(async () => {
     setError('')
     try {
       if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder)
         throw new Error('Unsupported browser')
-      setStream(
-        await navigator.mediaDevices.getUserMedia({
-          video: {
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
-            frameRate: { ideal: 30 },
-            facingMode: 'user',
-          },
-          audio: true,
-        }),
-      )
+      const next = await navigator.mediaDevices.getUserMedia({
+        video: {
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+          frameRate: { ideal: 30 },
+          facingMode: 'user',
+        },
+        audio: true,
+      })
+      // Someone can close the dialog, then allow the camera. Turn it off again.
+      if (open.current) setStream(next)
+      else next.getTracks().forEach((t) => t.stop())
     } catch (e) {
       setError(cameraError(e))
     }
   }, [])
   useEffect(() => {
+    open.current = true
     void connect()
+    return () => {
+      open.current = false
+    }
   }, [connect])
   useEffect(() => {
     if (camera.current && stream) camera.current.srcObject = stream
   }, [stream, step])
-  // Always let go of the camera, including when the dialog closes mid-take.
+  // Always let go of the camera, after a take or when the dialog closes.
   useEffect(() => () => stream?.getTracks().forEach((t) => t.stop()), [stream])
   useEffect(() => {
     return () => {
@@ -227,11 +233,11 @@ export function HotSeat({
         type: take.mimeType,
       })
       setClip({ file, url: URL.createObjectURL(file) })
+      setStream(null)
       setStep('review')
     }
     take.start(1000)
-    // The deck can’t change once the countdown starts.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // The deck and camera can’t change once the countdown starts.
   }, [step, count])
 
   const next = useCallback(() => {
@@ -270,7 +276,7 @@ export function HotSeat({
     setClip(null)
     setAsked([])
     setStep('setup')
-    if (!stream?.active) void connect()
+    void connect()
   }
 
   const [score] = useState(() => record(savedGuesses()))
