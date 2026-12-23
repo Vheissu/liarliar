@@ -642,7 +642,8 @@ export function Player({
           <div ref={screen} className={docked && !full ? 'screen docked' : 'screen'}>
             <video
               ref={video}
-              poster={report.poster ? urlFor(report.id, 'poster.jpg') : undefined}
+              // The still shows the opening frame, which isn’t where a reload picks up.
+              poster={report.poster && left == null ? urlFor(report.id, 'poster.jpg') : undefined}
               src={urlFor(report.id, 'video.mp4')}
               playsInline
               preload="auto"
