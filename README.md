@@ -78,7 +78,7 @@ The browser calculates both gaze axes from saved landmarks. Older recordings tha
 
 Open **Questions** to see how each reply starts. Former CIA interviewers teach two rules in [*Spy the Lie*](https://www.supersummary.com/spy-the-lie/chapters-3-5-summary). Only count a reaction that begins within five seconds of the question, and only when two or more different signs land together. The list shows the signs in that window, how long the reply took and the highest lie risk score. **Most signs** puts the busiest replies first.
 
-Select a question to play its last few words and the reaction. The numbered flags on the chart roll mark the same questions. A flag turns red when a reply reaches two signs. The list needs a transcript, and speaker labels make it more reliable. Set a **Focus** to leave out the interviewer’s own reactions.
+Select a question to play its last few words and the reaction. The numbered flags on the chart roll mark the same questions. A flag turns red when a reply reaches two signs. The list needs a transcript or a hot seat recording, and speaker labels make it more reliable. Set a **Focus** to leave out the interviewer’s own reactions.
 
 ## Transcript
 
@@ -168,7 +168,7 @@ The file follows the current focus, baseline and **Group tells** setting. A hot 
 | M, C, O, F | Mute, captions, overlays, full screen |
 | ? | Show the shortcuts |
 | Overlays | Show or hide face tracking and signals |
-| Export | Download a highlight reel, report, frame data or transcript |
+| Export | Download a highlight reel, case file, report, frame data or transcript |
 
 ## Measurements
 

@@ -1109,6 +1109,13 @@ kbd {
   }
 }
 @media (max-width: 960px) {
+  /* Leave the link field some width. */
+  .input-line .upload {
+    padding: 0;
+  }
+  .upload span {
+    display: none;
+  }
   :root {
     --gutter: 20px;
   }
@@ -1168,12 +1175,6 @@ kbd {
     order: 3;
     flex: 0 0 100%;
     max-width: none;
-  }
-  .input-line .upload {
-    padding: 0;
-  }
-  .upload span {
-    display: none;
   }
   .video-heading {
     min-height: 58px;
