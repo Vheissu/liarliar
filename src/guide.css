@@ -1,0 +1,44 @@
+.guide details {
+  border-top: 1px solid var(--line);
+}
+.guide summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.guide summary::-webkit-details-marker {
+  display: none;
+}
+.guide summary svg {
+  flex: none;
+  color: var(--accent);
+}
+.guide summary svg:last-child {
+  margin-left: auto;
+  color: var(--muted);
+}
+.guide details[open] summary svg:last-child {
+  rotate: 180deg;
+}
+.guide details > :not(summary) {
+  margin-left: 30px;
+}
+.guide details > :last-child {
+  margin-bottom: 18px;
+}
+.guide ul {
+  padding-left: 0;
+  list-style: none;
+}
+.guide li {
+  margin-top: 6px;
+}
+@media (max-width: 540px) {
+  .guide details > :not(summary) {
+    margin-left: 0;
+  }
+}

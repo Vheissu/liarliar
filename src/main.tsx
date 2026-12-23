@@ -13,7 +13,9 @@ import {
   X,
 } from 'lucide-react'
 import { fetchData, loadAnalysis, type Analysis, type Asked, type HistoryData, type Job } from './model'
-import { Dialog, Guide, History } from './Dialogs'
+import { Dialog } from './Dialogs'
+import { Guide } from './Guide'
+import { History } from './History'
 import { HotSeat } from './HotSeat'
 import { Player } from './Player'
 import { parseTimes } from './behaviour'
@@ -177,6 +179,21 @@ function App() {
       if (key === tracking) setTracking('')
       const h = await refresh()
       if (id === key) open(h.jobs.find((item) => item.state === 'ready')?.id || 'sample', true)
+    } catch (e) {
+      setSheet(null)
+      setError((e as Error).message)
+    }
+  }
+
+  async function rename(key: string, title: string) {
+    try {
+      await fetchData('/api/analyses/' + key, {
+        method: 'PATCH',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title }),
+      })
+      await refresh()
+      if (id === key) reload((n) => n + 1)
     } catch (e) {
       setSheet(null)
       setError((e as Error).message)
@@ -377,11 +394,12 @@ function App() {
       </div>
       {seat && <HotSeat hasKey={!!history?.hasKey} close={() => setSeat(false)} analyse={testSubject} />}
       {sheet && (
-        <Dialog title={sheet} close={() => setSheet(null)}>
+        <Dialog title={sheet} className="roomy" close={() => setSheet(null)}>
           {sheet === 'History' ? (
             <History
               jobs={history?.jobs || []}
               active={id}
+              rename={rename}
               remove={remove}
               open={(key) => {
                 open(key)

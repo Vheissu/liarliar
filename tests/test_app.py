@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -131,3 +133,51 @@ def test_damaged_job_stays_deletable(monkeypatch, tmp_path, content):
         assert job["id"] == folder.name and job["state"] == "error"
         assert client.delete("/api/analyses/" + job["id"], headers=LOCAL).is_success
         assert client.get("/api/history").json()["jobs"] == []
+
+
+def test_rename_reaches_history_and_the_player(browser, tmp_path):
+    folder = tmp_path / "jobs" / ("a" * 32)
+    folder.mkdir(parents=True)
+    meta = {
+        "id": folder.name,
+        "title": "IMG_2033",
+        "state": "ready",
+        "created": 5,
+        "progress": 100,
+    }
+    (folder / "meta.json").write_text(json.dumps(meta))
+    url = "/api/analyses/" + folder.name
+    # There’s no report until tracking finishes.
+    assert browser.patch(url, headers=LOCAL, json={"title": "Sam"}).status_code == 409
+    (folder / "report.json").write_text(json.dumps({**meta, "transcript": ["line"]}))
+    assert browser.patch(url, headers=LOCAL, json={"title": "  "}).status_code == 422
+    assert browser.patch(url, json={"title": "Sam"}).status_code == 403
+    reply = browser.patch(url, headers=LOCAL, json={"title": " Sam, take two "})
+    assert reply.json() == {"title": "Sam, take two"}
+    assert browser.get("/api/history").json()["jobs"][0]["title"] == "Sam, take two"
+    report = json.loads((folder / "report.json").read_text())
+    assert report["title"] == "Sam, take two" and report["transcript"] == ["line"]
+    sample = browser.patch(
+        "/api/analyses/sample", headers=LOCAL, json={"title": "Mine now"}
+    )
+    assert sample.status_code == 400
+
+
+def test_older_analyses_get_a_still_when_asked(browser, tmp_path, monkeypatch):
+    folder = tmp_path / "jobs" / ("b" * 32)
+    folder.mkdir(parents=True)
+    meta = {"id": folder.name, "state": "ready", "created": 5, "startAt": 7.5}
+    (folder / "meta.json").write_text(json.dumps(meta))
+    url = f"/api/analyses/{folder.name}/poster.jpg"
+    made = []
+
+    def still(target, start):
+        made.append(start)
+        (target / "poster.jpg").write_bytes(b"jpeg")
+
+    monkeypatch.setattr(api, "poster", still)
+    assert browser.get(url).status_code == 404 and not made
+    (folder / "report.json").write_text(json.dumps(meta))
+    assert browser.get(url).content == b"jpeg"
+    assert browser.get(url).status_code == 200
+    assert made == [7.5]

@@ -73,10 +73,7 @@
   margin-bottom: 18px;
 }
 .reel-clips {
-  padding: 0;
-  margin: 0 0 18px;
-  border: 0;
-  min-width: 0;
+  margin-bottom: 18px;
 }
 .reel-clips label,
 .reel-footer,
@@ -87,7 +84,11 @@
 }
 /* Keep a dragged row from extending the scroll area as it moves past the last clip. */
 .reel-track {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
   overflow: clip;
+  border: 0;
 }
 .reel-row {
   position: relative;
@@ -140,14 +141,6 @@
 }
 .reel-clips label:not(:has(:checked)) {
   color: var(--muted);
-}
-.reel-separate input,
-.reel-clips input {
-  accent-color: var(--accent);
-  width: 17px;
-  height: 17px;
-  margin: 0;
-  flex: none;
 }
 .reel-label {
   font-size: 14px;
@@ -440,8 +433,19 @@
 .reel-add + .reel-selection {
   margin-top: 0;
 }
-.reel-clips {
-  max-height: max(175px, 85dvh - 360px);
+/* The clip list gives up its height first, so the buttons never leave the dialog. */
+.reel .shell:has(> .reel-clips) {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(85dvh - 2px);
+  overflow: auto;
+}
+.reel .shell > * {
+  flex: none;
+}
+.reel .shell > .reel-clips {
+  flex: 0 1 auto;
+  min-height: 150px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -486,8 +490,8 @@
   padding: 0 10px;
 }
 @media (max-width: 520px) {
-  .reel-clips {
-    max-height: max(160px, 94dvh - 340px);
+  .reel .shell:has(> .reel-clips) {
+    max-height: calc(94dvh - 2px);
   }
   .new-highlight .reel-preview {
     max-height: 28dvh;

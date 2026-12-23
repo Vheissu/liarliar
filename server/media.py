@@ -4,6 +4,7 @@ import subprocess
 import sys
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
+from uuid import uuid4
 
 from .settings import MediaError
 
@@ -247,6 +248,8 @@ def extract_audio(video: Path, target: Path, duration: float):
 
 
 def poster(folder: Path, start: float) -> bool:
+    """Save a still for History and the player. Never expose a half-written one."""
+    temp = folder / f"poster-{uuid4().hex}.jpg"
     try:
         ffmpeg(
             "-ss",
@@ -258,8 +261,10 @@ def poster(folder: Path, start: float) -> bool:
             "1",
             "-q:v",
             "3",
-            folder / "poster.jpg",
+            temp,
         )
-    except MediaError:
+        temp.replace(folder / "poster.jpg")
+    except (MediaError, OSError):
+        temp.unlink(missing_ok=True)
         return False
-    return (folder / "poster.jpg").is_file()
+    return True

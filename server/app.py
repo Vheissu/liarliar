@@ -22,7 +22,7 @@ from starlette.background import BackgroundTask
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import contradictions, discovery
-from .media import MAX_BYTES, youtube_id
+from .media import MAX_BYTES, poster, youtube_id
 from .reel import Reel, render
 from .reel_edits import ReelUpdate, read_edits, update_edits
 from .settings import JOBS, MODEL, ROOT, MediaError, save
@@ -233,6 +233,25 @@ async def start(
         shutil.rmtree(folder, ignore_errors=True)
         raise
     return meta
+
+
+class Rename(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    title: str = Field(min_length=1, max_length=180)
+
+
+@app.patch("/api/analyses/{job}")
+async def rename(job: str, update: Rename):
+    folder = location(job)
+    if folder == SAMPLE:
+        raise HTTPException(400, "The example keeps its name.")
+    if not (folder / "report.json").is_file() or job in scanning:
+        raise HTTPException(409, "Wait for this analysis to finish.")
+    # The player reads the report and History reads the rest.
+    for name in ("report.json", "meta.json"):
+        data = json.loads((folder / name).read_text())
+        save(folder / name, {**data, "title": update.title})
+    return {"title": update.title}
 
 
 @app.post("/api/analyses/{job}/focus")
@@ -456,6 +475,14 @@ async def delete(job: str):
 @app.get("/api/analyses/{job}/{asset}")
 async def asset(job: str, asset: str):
     folder = location(job)
+    if (
+        asset == "poster.jpg"
+        and not (folder / asset).is_file()
+        and (folder / "report.json").is_file()
+    ):
+        # Older analyses never saved a still. Make one the first time it’s wanted.
+        start = read_meta(folder).get("startAt") or 0
+        await asyncio.to_thread(poster, folder, start)
     if (
         asset
         not in {

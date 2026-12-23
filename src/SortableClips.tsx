@@ -98,8 +98,8 @@ export function SortableClips({
       }}
     >
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-        <fieldset disabled={busy} className="reel-clips" aria-label="Clips">
-          <div className="reel-track">
+        <div className="reel-clips">
+          <fieldset disabled={busy} className="reel-track" aria-label="Clips">
             {clips.map((clip, i) => (
               <Row
                 key={ids[i]}
@@ -110,8 +110,8 @@ export function SortableClips({
                 {children(clip, i)}
               </Row>
             ))}
-          </div>
-        </fieldset>
+          </fieldset>
+        </div>
       </SortableContext>
     </DndContext>
   )

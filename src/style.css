@@ -255,6 +255,32 @@ nav button {
 .input-line .upload {
   padding: 0 10px;
 }
+input[type='checkbox'] {
+  display: grid;
+  flex: none;
+  place-content: center;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  appearance: none;
+  background: var(--base);
+  border: 1.5px solid #5d6c76;
+  border-radius: 4px;
+  cursor: pointer;
+}
+input[type='checkbox']:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+input[type='checkbox']:checked::before {
+  content: '';
+  width: 9px;
+  height: 5px;
+  border: solid #09251a;
+  border-width: 0 0 2px 2px;
+  translate: 0 -1px;
+  rotate: -45deg;
+}
 input::placeholder {
   color: #87959e;
   opacity: 1;
@@ -957,6 +983,9 @@ dialog {
   color: var(--text);
   max-height: 85dvh;
 }
+dialog.roomy {
+  width: min(94vw, 640px);
+}
 dialog::backdrop {
   background: #010607c4;
 }
@@ -972,15 +1001,13 @@ dialog::backdrop {
 .dialog-head h2 {
   font-size: 21px;
 }
-.dialog-head button,
-.trash {
+.dialog-head button {
   color: var(--muted);
   height: 34px;
   width: 34px;
   border-radius: 7px;
 }
-.dialog-head button:hover,
-.trash:hover {
+.dialog-head button:hover {
   background: var(--raised);
 }
 dialog p,
@@ -999,42 +1026,6 @@ dialog h3 {
 }
 dialog ul {
   padding-left: 18px;
-}
-.history-list p {
-  font-size: 13px;
-  margin-top: 18px;
-}
-.history-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 0;
-  border-block-start: 1px solid var(--line);
-}
-.open-job {
-  flex: 1;
-  display: flex;
-  align-items: flex-start;
-  flex-direction: column;
-  white-space: normal;
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-.open-job strong {
-  font-weight: 600;
-  line-height: 1.4;
-}
-.open-job span {
-  color: var(--muted);
-  font-size: 13px;
-}
-.confirm {
-  display: flex;
-  font-size: 13px;
-  gap: 12px;
-}
-.confirm button + button {
-  color: #ff9991;
 }
 .basis {
   color: var(--text);
