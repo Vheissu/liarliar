@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from server import transcript
-from server.focus import group, resolve_examples, spans
+from server.focus import group, rank_people, resolve_examples, spans
 from server.settings import MediaError
 
 
@@ -33,6 +33,32 @@ def test_tracking_resets():
         (8, 13),
         (13, 20),
     ]
+
+
+def test_people_are_ranked_with_a_clear_frame_each():
+    # Ten frames a second. One person holds most of the minute.
+    frames = np.zeros((600, 15))
+    frames[:, 0] = np.arange(600) / 10
+    frames[:, 3] = 25
+    frames[200, 3] = 0
+    frames[260, 3] = 0
+    frames[260, 12] = 0.9  # A blink spoils an otherwise perfect frame.
+    frames[1, 3] = 0  # So does the opening, where titles tend to run.
+    frames[450, 3] = 2
+    xy = np.tile([[0.4, 0.3], [0.5, 0.3]], (600, 1, 1))
+    runs = [[0, 100, 0], [100, 120, 1], [120, 400, 0], [420, 500, 2], [500, 505, 3]]
+    found = rank_people(frames, xy, [234, 454], runs)
+    # Half a second is a passer-by. Two seconds is under the four needed.
+    assert [round(p["seconds"]) for p in found] == [38, 8]
+    assert found[0]["ranges"] == [[0, 100], [120, 400]]
+    assert found[0]["at"] == pytest.approx(20, abs=0.01)
+    assert found[1]["at"] == pytest.approx(45, abs=0.01)
+    # The chosen time has to resolve to the same person.
+    for person in found:
+        assert (
+            resolve_examples(frames.tolist(), 60, runs, [person["at"]])
+            == person["ranges"]
+        )
 
 
 def test_different_requests_do_not_share_speaker_ids(tmp_path, monkeypatch):

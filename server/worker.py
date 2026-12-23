@@ -10,6 +10,7 @@ from threading import Lock
 from openai import APIStatusError, OpenAIError
 
 from .answers import align_answers
+from .focus import appearance_index
 from .media import download, extract_audio, poster, prepare, probe
 from .review import changes, describe
 from .settings import JOBS, MODEL, MediaError, save
@@ -156,6 +157,11 @@ def analyse(folder: Path, meta: dict):
             lambda: describe(folder, moments, data["frames"]),
             moments,
         )
+    status("Finding people", 97)
+    try:
+        appearance_index(folder)
+    except Exception:  # noqa: BLE001 - the player can look for them later
+        traceback.print_exc()
     visible = next((f[0] for f in data["frames"] if None not in f[1:5] and not f[5]), 0)
     meta.update(
         state="ready",

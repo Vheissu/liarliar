@@ -271,6 +271,32 @@ def focus(job: str, timestamps: list[FiniteFloat]):
         ) from exc
 
 
+def cast(job: str, find: bool):
+    from .focus import people
+
+    folder = location(job)
+    if not (folder / "report.json").is_file():
+        raise HTTPException(409, "Wait for this analysis to finish.")
+    try:
+        return {"people": people(folder, find)}
+    except MediaError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    except (OSError, ValueError) as exc:
+        raise HTTPException(
+            409, "Couldn’t read the face track for this recording."
+        ) from exc
+
+
+@app.get("/api/analyses/{job}/people")
+def known_people(job: str):
+    return cast(job, False)
+
+
+@app.post("/api/analyses/{job}/people")
+def find_people(job: str):
+    return cast(job, True)
+
+
 # Route names are fixed here so the client never supplies a cache path.
 def scan_source(job: str, detector):
     folder = location(job)

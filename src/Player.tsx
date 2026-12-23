@@ -15,6 +15,7 @@ import { Monitor } from './Graph'
 import { holderOf, keyAction } from './keys'
 import { MomentPanel } from './MomentPanel'
 import { Overlay } from './Overlay'
+import { isKnown, PeopleBar, usePeople } from './People'
 import { savedTime, saveTime } from './place'
 import { findQuestions, reactions, type Reaction } from './questions'
 import {
@@ -137,6 +138,7 @@ export function Player({
   )
   const control = useFocus(data, jump, restore)
   const { focus, skip } = control
+  const cast = usePeople(data)
   const mask = useMemo(() => focusMask(frames.length, focus), [focus, frames])
   const turns = report.speakerTurns ?? report.transcript
   const baseline = useBaseline(report)
@@ -599,7 +601,14 @@ export function Player({
         ),
       )}
       <div className="scopes">
-        <FocusBar control={control} data={data} current={current} jump={jump} />
+        <PeopleBar data={data} cast={cast} control={control} current={current} />
+        <FocusBar
+          control={control}
+          data={data}
+          current={current}
+          known={!!focus && isKnown(cast.people, atTime(frames, focus.examples[0]))}
+          jump={jump}
+        />
         <BaselineBar
           control={baseline}
           duration={report.duration}

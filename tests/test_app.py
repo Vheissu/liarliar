@@ -1,5 +1,6 @@
 import json
 
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
@@ -181,3 +182,34 @@ def test_older_analyses_get_a_still_when_asked(browser, tmp_path, monkeypatch):
     assert browser.get(url).content == b"jpeg"
     assert browser.get(url).status_code == 200
     assert made == [7.5]
+
+
+def test_people_wait_for_someone_to_ask(browser, tmp_path, monkeypatch):
+    from server import focus
+
+    folder = tmp_path / "jobs" / ("c" * 32)
+    folder.mkdir(parents=True)
+    meta = {"id": folder.name, "state": "ready", "created": 5, "width": 1000}
+    (folder / "meta.json").write_text(json.dumps(meta))
+    (folder / "report.json").write_text(json.dumps(meta))
+    frames = [[i / 10, 100, 0, 5, 1, 0] for i in range(100)]
+    signals = {"frames": frames, "points": [234, 454]}
+    (folder / "signals.json").write_text(json.dumps(signals))
+    np.tile(np.array([4000, 3000, 5000, 3000], "<u2"), 100).tofile(
+        folder / "landmarks.bin"
+    )
+    calls = []
+
+    def appearances(target, *_):
+        calls.append(target)
+        yield 0, 50, np.array([1.0, 0])
+        yield 50, 100, np.array([0.0, 1])
+
+    monkeypatch.setattr(focus, "features", appearances)
+    url = f"/api/analyses/{folder.name}/people"
+    assert browser.get(url).json() == {"people": None} and not calls
+    assert browser.post(url).status_code == 403
+    found = browser.post(url, headers=LOCAL).json()["people"]
+    assert [p["ranges"] for p in found] == [[[0, 50]], [[50, 100]]]
+    assert browser.get(url).json()["people"] == found
+    assert len(calls) == 1

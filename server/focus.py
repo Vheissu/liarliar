@@ -5,6 +5,7 @@ import json
 import threading
 import urllib.request
 from bisect import bisect_right
+from functools import lru_cache
 from itertools import pairwise
 from pathlib import Path
 
@@ -131,21 +132,90 @@ def group(features):
     return runs
 
 
+def index_path(folder: Path):
+    sample = folder.name == "sample"
+    return DATA / "sample-focus.json" if sample else folder / "focus.json"
+
+
 def appearance_index(folder: Path):
     # Persist only anonymous frame ranges. The descriptor vectors die with this call.
-    destination = (DATA if folder.name == "sample" else folder) / (
-        "sample-focus.json" if folder.name == "sample" else "focus.json"
-    )
+    destination = index_path(folder)
     with LOCK:
         if destination.is_file():
             return json.loads(destination.read_text())
         data = json.loads((folder / "signals.json").read_text())
-        report = json.loads((folder / "report.json").read_text())
+        # The worker runs this before it writes the report.
+        about = folder / "report.json"
+        if not about.is_file():
+            about = folder / "meta.json"
+        width = json.loads(about.read_text())["width"]
         frames = np.array(data["frames"], float)
-        groups = group(features(folder, frames, data["points"], report["width"]))
+        groups = group(features(folder, frames, data["points"], width))
         if folder.is_dir():
             save(destination, groups)
         return groups
+
+
+def rank_people(frames, landmarks, points, runs, limit=6):
+    """Everyone with real screen time, each with one clear frame to show."""
+    times = frames[:, 0]
+    left, right = (landmarks[:, points.index(k)] for k in (234, 454))
+    size = np.linalg.norm(right - left, axis=1)
+    spans_by_person = {}
+    for a, b, person in runs:
+        spans_by_person.setdefault(person, []).append([a, b])
+    found = []
+    for ranges in spans_by_person.values():
+        rows = np.concatenate([np.arange(a, b) for a, b in ranges])
+        edge = np.concatenate(
+            [np.minimum(np.arange(b - a), np.arange(b - a)[::-1]) for a, b in ranges]
+        )
+        seen = frames[rows]
+        # Facing the camera with open eyes, close enough, and clear of a cut.
+        # Openings often run titles across a face, so prefer a later one.
+        cost = (
+            np.nan_to_num(np.abs(seen[:, 3]), nan=90)
+            + 20 * np.isnan(seen[:, 2])
+            + 10 * (edge < 12)
+            + 12 * (seen[:, 0] < 0.05 * times[-1])
+            - 120 * np.minimum(size[rows], 0.12)
+        )
+        if frames.shape[1] > 14:
+            cost += 40 * np.nan_to_num(seen[:, 12]) + 12 * np.nan_to_num(seen[:, 14])
+        best = int(rows[np.argmin(cost)])
+        ends = [min(b, len(times) - 1) for _, b in ranges]
+        seconds = sum(
+            times[end] - times[a] for (a, _), end in zip(ranges, ends, strict=True)
+        )
+        found.append(
+            {
+                "at": round(float(times[best]) + 0.0001, 4),
+                "seconds": round(float(seconds), 1),
+                "ranges": ranges,
+            }
+        )
+    enough = max(4, 0.02 * sum(p["seconds"] for p in found))
+    found = [p for p in found if p["seconds"] >= enough]
+    return sorted(found, key=lambda p: -p["seconds"])[:limit]
+
+
+@lru_cache(maxsize=4)
+def ranked(folder: Path, _version: int):
+    data = json.loads((folder / "signals.json").read_text())
+    frames = np.array(data["frames"], float)
+    landmarks = np.fromfile(folder / "landmarks.bin", dtype="<u2")
+    landmarks = landmarks.reshape(len(frames), len(data["points"]), 2) / 10000
+    return rank_people(frames, landmarks, data["points"], appearance_index(folder))
+
+
+def people(folder: Path, find=False):
+    """None until someone asks for the slow first pass."""
+    path = index_path(folder)
+    if not path.is_file():
+        if not find:
+            return None
+        appearance_index(folder)
+    return ranked(folder, path.stat().st_mtime_ns)
 
 
 def resolve_examples(frames, duration, runs, timestamps):

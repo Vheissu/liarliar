@@ -36,11 +36,13 @@ Select a result to review the moment in the full video. For a rematch, choose **
 
 ## Focus
 
-Enter one or more times after pasting a link or choosing a file. For a saved analysis, open **Focus** and enter times such as `01:55, 23:05.552`, or pause and select **Add current frame**. Seconds and hours are also accepted.
+The faces under the title show everyone with real time on screen. Select one to follow that person, or **Everyone** to go back. A green dot marks whoever is on screen now. An analysis made before this feature shows **Find the people in this video** instead, which takes about a minute for each hour of footage.
 
-Choose examples where the box tracks the same person. The first request downloads [OpenCV SFace](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface) and matches short stretches of footage locally. If two examples disagree, choose a clearer frame. The green line under the audio marks the matches.
+If the faces miss someone, open **Focus** and enter times such as `01:55, 23:05.552`, or pause and select **Add current frame**. Seconds and hours are also accepted. You can also enter times after pasting a link or choosing a file. Choose examples where the box tracks the same person. If two examples disagree, choose a clearer frame.
 
-Use the arrows to jump between appearances. **Skip others** plays matching stretches in sequence. Clear focus to restore the full recording. The graphs, tells, questions and key moments follow the selection. The transcript covers the whole recording.
+Matching downloads [OpenCV SFace](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface) the first time and runs locally. The green line under the audio marks the matches.
+
+Use the arrows to jump between appearances. **Skip others** plays matching stretches in sequence. The graphs, tells, questions and key moments follow the selection. The transcript covers the whole recording.
 
 The tracker follows one face at a time. It can miss someone in a group shot or match a similar face. A visible person may be listening to another speaker. The audio comes from the recording’s mix.
 
@@ -183,7 +185,7 @@ The JSON report includes detected tells, word timings, cluster details and selec
 
 The local server stores video, measurements and reports in `.data/jobs/`. Remove a saved analysis from **History**. Models live in `.data/models/`. Set `LIARLIAR_DATA` to change the storage directory.
 
-The local matcher discards face vectors after grouping. It caches anonymous frame ranges alongside the recording. The browser remembers selected timestamps for each analysis.
+The local matcher discards face vectors after grouping. It caches anonymous frame ranges alongside the recording, and the browser cuts the small portraits from the video each time. The browser remembers selected timestamps for each analysis.
 
 With an API key, the server sends two-minute audio sections to [OpenAI for transcription and speaker labels](https://developers.openai.com/api/docs/guides/speech-to-text). Labels are local to each section. Whisper can supply plain transcription if speaker labelling is unavailable. When the transcript includes candidate responses, a second pass sends the relevant audio sections to Whisper for word timestamps. GPT-6.3 Astra receives selected frame pairs and measurements for visual notes. Choosing **Scan transcript** sends transcript text, timing and available speaker labels to Astra. Results are cached with the analysis until the transcript or scan settings change. The app runs the tell detectors locally and never searches the web during analysis. API usage incurs charges. Local deletion only removes files on this machine.
 

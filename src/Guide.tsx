@@ -102,9 +102,9 @@ const topics: { title: string; icon: LucideIcon; body: ReactNode }[] = [
     icon: UserRoundSearch,
     body: (
       <p>
-        When more than one person appears, pause where the box is on the right face and add that frame. The
-        charts and tells follow that person, and <strong>Skip others</strong> plays only their parts. A
-        match can be wrong, especially in wide shots.
+        When more than one person appears, select a face under the title. The charts and tells follow that
+        person, and <strong>Skip others</strong> plays only their parts. A match can be wrong, especially in
+        wide shots. If someone is missing, open <strong>Focus</strong> and add a frame that shows them.
       </p>
     ),
   },

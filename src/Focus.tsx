@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { ChevronLeft, ChevronRight, Clock3, UserRoundSearch, X } from 'lucide-react'
+import { Clock3, UserRoundSearch, X } from 'lucide-react'
 import { type Focus, parseTimes } from './behaviour'
 import { fetchData, timecode, urlFor, type Analysis } from './model'
 import { Dialog } from './Dialogs'
+import { Appearances } from './People'
 
 function reference(t: number) {
   const fractional = String(Math.round((t - Math.floor(t)) * 1000000))
@@ -164,11 +165,14 @@ export function FocusBar({
   control,
   data,
   current,
+  known,
   jump,
 }: {
   control: Controller
   data: Analysis
   current: number
+  // The row of faces already shows who this is.
+  known: boolean
   jump: (t: number) => void
 }) {
   const { focus, clear, skip, setSkip, busy, edit } = control
@@ -179,34 +183,26 @@ export function FocusBar({
         Matching tracked faces…<button onClick={clear}>Cancel</button>
       </div>
     ) : null
-  const ranges = focus.ranges
-  const { frames } = data.signals
-  const index = ranges.findIndex(([a, b]) => a <= current && current < b)
-  const next = ranges.findIndex(([a]) => a > current)
-  const previous = index < 0 ? (next < 0 ? ranges.length - 1 : next - 1) : index - 1
-  const go = (n: number) => jump(frames[ranges[n][0]][0] + 0.0001)
   return (
     <div className="scope-chip focus-bar">
-      <UserRoundSearch size={16} className="mint" />
-      <button onClick={edit} title="Edit focus">
-        Focus <span className="number">{focus.examples.map((t) => timecode(t)).join(', ')}</span>
-      </button>
-      <div className="appearances">
-        <button aria-label="Previous appearance" disabled={previous < 0} onClick={() => go(previous)}>
-          <ChevronLeft size={17} />
-        </button>
-        <span>{index >= 0 ? index + 1 + ' of ' + ranges.length : ranges.length + ' matches'}</span>
-        <button aria-label="Next appearance" disabled={next < 0} onClick={() => go(next)}>
-          <ChevronRight size={17} />
-        </button>
-      </div>
+      {!known && (
+        <>
+          <UserRoundSearch size={16} className="mint" />
+          <button onClick={edit} title="Edit focus">
+            Focus <span className="number">{focus.examples.map((t) => timecode(t)).join(', ')}</span>
+          </button>
+        </>
+      )}
+      <Appearances ranges={focus.ranges} frames={data.signals.frames} {...{ current, jump }} />
       <label>
         <input type="checkbox" checked={skip} onChange={(e) => setSkip(e.target.checked)} />
         Skip others
       </label>
-      <button onClick={clear} aria-label="Clear focus" title="Clear focus">
-        <X size={16} />
-      </button>
+      {!known && (
+        <button onClick={clear} aria-label="Clear focus" title="Clear focus">
+          <X size={16} />
+        </button>
+      )}
     </div>
   )
 }
