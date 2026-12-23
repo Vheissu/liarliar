@@ -46,7 +46,7 @@ function words(tell: Tell, report: Report) {
 
 // Mark the words that set off a tell. A phrase can run past the end of the
 // line, so fall back to the part that is there.
-function Quoted({ tell, text }: { tell: Tell; text: string }) {
+function Quoted({ tell, text, brief = false }: { tell: Tell; text: string; brief?: boolean }) {
   const phrase = tell.phrase ?? tell.word
   if (!phrase) return <>{text}</>
   const lower = text.toLowerCase()
@@ -54,9 +54,12 @@ function Quoted({ tell, text }: { tell: Tell; text: string }) {
   while (length > 3 && !lower.includes(phrase.slice(0, length).toLowerCase())) length--
   const at = length > 3 || phrase.length <= 3 ? lower.indexOf(phrase.slice(0, length).toLowerCase()) : -1
   if (at < 0) return <>{text}</>
+  // The list cuts long lines short, so start close to the words that matter.
+  const from = brief && at > 26 ? Math.min(at, text.indexOf(' ', at - 18) + 1) : 0
   return (
     <>
-      {text.slice(0, at)}
+      {from > 0 && '…'}
+      {text.slice(from, at)}
       <mark>{text.slice(at, at + length)}</mark>
       {text.slice(at + length)}
     </>
@@ -147,7 +150,7 @@ export const TellList = memo(function TellList({
                 {tell.title}
               </span>
               <span className="note">
-                <Quoted tell={tell} text={words(tell, report) || tell.detail} />
+                <Quoted brief tell={tell} text={words(tell, report) || tell.detail} />
               </span>
             </button>
             <button
