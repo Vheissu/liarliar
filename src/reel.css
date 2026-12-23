@@ -185,10 +185,6 @@
 .reel-footer .analyse:hover {
   color: #09251a;
 }
-.reel progress {
-  width: 100%;
-  accent-color: var(--accent);
-}
 .reel-preview {
   width: 100%;
   height: auto;

@@ -112,10 +112,6 @@ article .make-short {
   color: #ffc06b;
   margin: 8px 0;
 }
-.contradictions progress {
-  width: 100%;
-  accent-color: var(--accent);
-}
 .pick-quotes .search input {
   flex: 1;
 }
