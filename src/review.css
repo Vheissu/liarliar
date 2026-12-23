@@ -337,9 +337,26 @@
   scrollbar-width: thin;
   scrollbar-color: #35424a transparent;
 }
-/* Leave the corner free for the video. */
+/* Leave the corner free for the video, however far down the page the column
+   starts. Browsers without scroll timelines only do it once the panel sticks. */
+@property --down {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes come-up {
+  from {
+    --down: 100dvh;
+  }
+}
+.side {
+  view-timeline: --side-column;
+}
 .side-stick.docked {
-  max-height: calc(100dvh - 44px - var(--side) * 0.5625);
+  max-height: max(200px, 100dvh - 32px - var(--side) * 0.5625 - max(12px, var(--down)));
+  animation: come-up linear both;
+  animation-timeline: --side-column;
+  animation-range: entry-crossing 0% exit-crossing 0%;
 }
 
 @media (max-width: 1080px) {
