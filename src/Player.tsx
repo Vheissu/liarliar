@@ -40,13 +40,14 @@ import { Monitor } from './Graph'
 import { Overlay } from './Overlay'
 import { Timeline } from './Timeline'
 import { holderOf, keyAction } from './keys'
+import { savedTime, saveTime } from './place'
 import { ShortcutsDialog } from './Dialogs'
 import { filterTells, findTells, type Tell } from './tells'
 import { TellOverlay, TellDetails } from './TellReview'
 import { Review, type ReviewTab } from './Review'
 import { FocusDialog, FocusBar, useFocus } from './Focus'
 import { ShiftDialog, ShiftMeter } from './Clusters'
-import { analyseBehaviour, focusMask, type Reading } from './behaviour'
+import { analyseBehaviour, focusMask, type Focus, type Reading } from './behaviour'
 
 export function Player({
   data,
@@ -61,7 +62,9 @@ export function Player({
   const { frames } = signals
   const video = useRef<HTMLVideoElement>(null)
   const screen = useRef<HTMLDivElement>(null)
-  const [time, setTime] = useState(report.startAt)
+  const [left] = useState(() => savedTime(report.id, report.duration))
+  const resume = useRef(left ?? report.startAt)
+  const [time, setTime] = useState(resume.current)
   const [playing, setPlaying] = useState(false)
   const [muted, setMuted] = useState(false)
   const [rate, setRate] = useState(1)
@@ -121,7 +124,18 @@ export function Player({
     [seek],
   )
 
-  const control = useFocus(data, jump)
+  // A saved focus comes back with the page. Keep the playhead where it was
+  // left, unless that shows someone else.
+  const restore = useCallback(
+    (saved: Focus) => {
+      const at = atTime(frames, resume.current)
+      if (left != null && saved.ranges.some(([a, b]) => a <= at && at < b)) return
+      resume.current = saved.examples[0]
+      seek(resume.current)
+    },
+    [frames, seek, left],
+  )
+  const control = useFocus(data, jump, restore)
   const { focus, skip } = control
   const mask = useMemo(() => focusMask(frames.length, focus), [focus, frames])
   const behaviour = useMemo(
@@ -346,6 +360,20 @@ export function Player({
     return () => v.cancelVideoFrameCallback(id)
   }, [playing])
 
+  const latest = useRef(time)
+  latest.current = time
+  useEffect(() => {
+    if (!playing) saveTime(report.id, time)
+  }, [playing, time, report.id])
+  useEffect(() => {
+    const keep = () => saveTime(report.id, latest.current)
+    window.addEventListener('pagehide', keep)
+    return () => {
+      window.removeEventListener('pagehide', keep)
+      keep()
+    }
+  }, [report.id])
+
   function openReel(create: boolean, short?: CustomClip[]) {
     setMenu(false)
     stop.current = null
@@ -538,7 +566,7 @@ export function Player({
             src={urlFor(report.id, 'video.mp4')}
             playsInline
             preload="auto"
-            onLoadedMetadata={() => seek(focus?.examples[0] ?? report.startAt)}
+            onLoadedMetadata={() => seek(resume.current)}
             onClick={toggle}
             onDoubleClick={fullscreen}
             onPlaying={() => setPlaying(true)}

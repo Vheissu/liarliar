@@ -16,6 +16,7 @@ import { fetchData, loadAnalysis, type Analysis, type HistoryData, type Job } fr
 import { Dialog, Guide, History } from './Dialogs'
 import { Player } from './Player'
 import { parseTimes } from './behaviour'
+import { addressFor, forget, requestedJob } from './place'
 import './style.css'
 
 type Sheet = 'History' | 'How it works'
@@ -53,19 +54,27 @@ function App() {
     return h
   }, [])
 
+  const open = useCallback((key: string, replace = false) => {
+    const address = addressFor(location.href, key)
+    if (address !== location.href) window.history[replace ? 'replaceState' : 'pushState'](null, '', address)
+    setId(key)
+  }, [])
+
   useEffect(() => {
     refresh()
       .then((h) => {
-        const requested = new URLSearchParams(location.search).get('v')
-        const last =
-          h.jobs.find((j) => j.state === 'ready' && j.videoId === requested) ??
-          h.jobs.find((j) => j.state === 'ready')
         const ongoing = h.jobs.find((j) => j.state === 'working')
         if (ongoing) setTracking(ongoing.id)
-        setId(last?.id || 'sample')
+        open(requestedJob(location.search, h.jobs) ?? 'sample', true)
       })
       .catch(() => setError('The local analysis server is unavailable.'))
-  }, [refresh])
+    const back = () => {
+      const key = new URLSearchParams(location.search).get('a')
+      if (key) setId(key)
+    }
+    window.addEventListener('popstate', back)
+    return () => window.removeEventListener('popstate', back)
+  }, [refresh, open])
 
   useEffect(() => {
     if (!id) return
@@ -77,6 +86,10 @@ function App() {
       })
     return () => controller.abort()
   }, [id])
+
+  useEffect(() => {
+    if (analysis) document.title = analysis.report.title + ' · Liar Liar'
+  }, [analysis])
 
   useEffect(() => {
     if (!tracking) return
@@ -92,7 +105,7 @@ function App() {
           return
         }
         if (item?.state === 'ready') {
-          setId(item.id)
+          open(item.id)
           setError('')
           setURL('')
           setExamples('')
@@ -109,7 +122,7 @@ function App() {
       stopped = true
       clearTimeout(timer)
     }
-  }, [tracking, refresh])
+  }, [tracking, refresh, open])
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -138,14 +151,10 @@ function App() {
   async function remove(key: string) {
     try {
       await fetchData('/api/analyses/' + key, { method: 'DELETE', headers })
-      try {
-        localStorage.removeItem('liarliar.focus.' + key)
-      } catch {
-        /* Storage may be unavailable. */
-      }
+      forget(key)
       if (key === tracking) setTracking('')
       const h = await refresh()
-      if (id === key) setId(h.jobs.find((item) => item.state === 'ready')?.id || 'sample')
+      if (id === key) open(h.jobs.find((item) => item.state === 'ready')?.id || 'sample', true)
     } catch (e) {
       setSheet(null)
       setError((e as Error).message)
@@ -339,7 +348,7 @@ function App() {
               active={id}
               remove={remove}
               open={(key) => {
-                setId(key)
+                open(key)
                 setSheet(null)
                 setError('')
               }}

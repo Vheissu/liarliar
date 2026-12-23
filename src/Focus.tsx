@@ -23,7 +23,7 @@ function initialTimes({ report }: Analysis) {
   return report.examples?.join(', ') || ''
 }
 
-export function useFocus(data: Analysis, jump: (t: number) => void) {
+export function useFocus(data: Analysis, jump: (t: number) => void, restore: (focus: Focus) => void) {
   const [focus, setFocus] = useState<Focus | null>(null)
   const [open, setOpen] = useState(false)
   const [text, setText] = useState(() => initialTimes(data))
@@ -70,7 +70,8 @@ export function useFocus(data: Analysis, jump: (t: number) => void) {
           }
         }
         setOpen(false)
-        jump(times[0])
+        if (manual) jump(times[0])
+        else restore(result)
       } catch (e) {
         if (!controller.signal.aborted) {
           setError((e as Error).message)
@@ -80,7 +81,7 @@ export function useFocus(data: Analysis, jump: (t: number) => void) {
         if (!controller.signal.aborted) setBusy(false)
       }
     },
-    [jump, report.id, report.duration, remember],
+    [jump, restore, report.id, report.duration, remember],
   )
   useEffect(() => {
     const input = initialTimes(data)
