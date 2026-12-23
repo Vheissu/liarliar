@@ -136,6 +136,18 @@ test('restore cuts and selection by peak after reordering, using current measure
   assert.equal(reelEdits(changed, restored, 4).clips[1].cut, null)
 })
 
+test('new suggestions stay out of a reel that turned them all down', () => {
+  const frames = Array.from({ length: 1000 }, (_, i) => [i * 0.05])
+  const data = { signals: { frames }, report: { duration: 50 } }
+  const risk = { scores: new Int16Array(1000).fill(18) }
+  const restore = (clips) =>
+    restoreReel(plan([450, 800, 100]), { clips, custom: [] }, data, risk, { readings: [] }).chosen
+  assert.deepEqual(restore([]), [true, true, true])
+  const off = [40, 12, 18.5].map((peak) => ({ peak, selected: false, cut: null }))
+  assert.deepEqual(restore(off), [false, false, false])
+  assert.deepEqual(restore([...off.slice(0, 2), { ...off[2], selected: true }]), [true, false, true])
+})
+
 test('custom ranges validate on the output frame grid and fit at the end of the video', () => {
   assert.deepEqual(customRange(3.19, 4.19, 4.19), { startFrame: 95, frames: 30 })
   assert.deepEqual(customRange(0, 60, 61), { startFrame: 0, frames: 1800 })

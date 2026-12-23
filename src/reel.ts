@@ -318,12 +318,14 @@ export function restoreReel(
 ): ReelDraft {
   const custom = edits?.custom ?? []
   const saved = new Map(edits?.clips.map((edit) => [edit.peak, edit]))
+  // Three start out ticked. Once someone unticks them all, new ones stay out too.
+  const declined = saved.size >= 3 && [...saved.values()].every((edit) => !edit.selected)
   const draft: ReelDraft = {
     vertical: edits?.vertical ?? false,
     separate: edits?.separate ?? false,
     chosen: [
       ...custom.map((item) => item.selected),
-      ...initial.map((clip, i) => saved.get(clip.peak)?.selected ?? i < 3),
+      ...initial.map((clip, i) => saved.get(clip.peak)?.selected ?? (!declined && i < 3)),
     ],
     clips: [
       ...custom.map((item) => customHighlight(item, data, risk, behaviour)),
