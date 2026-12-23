@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import { AlertCircle, ArrowUpRight, ScanFace, UserRoundSearch, X } from 'lucide-react'
+import { AlertCircle, ArrowUpRight, Scale, ScanFace, UserRoundSearch, X } from 'lucide-react'
 import { atTime, exportData, sampleURL, timecode, urlFor, type Analysis } from './model'
 import { AddTranscript } from './AddTranscript'
+import { calmStretch, profile } from './baseline'
+import { BaselineBar, useBaseline } from './BaselineBar'
 import { analyseBehaviour, focusMask, type Focus, type Reading } from './behaviour'
 import { ShiftDialog, ShiftMeter } from './Clusters'
 import { combinations, type WindowSeconds } from './combinations'
@@ -133,9 +135,14 @@ export function Player({
   const { focus, skip } = control
   const mask = useMemo(() => focusMask(frames.length, focus), [focus, frames])
   const turns = report.speakerTurns ?? report.transcript
+  const baseline = useBaseline(report)
   const behaviour = useMemo(
-    () => analyseBehaviour(frames, turns, mask, data.landmarks, signals.points),
-    [data, mask, frames, turns, signals],
+    () => analyseBehaviour(frames, turns, mask, data.landmarks, signals.points, baseline.range),
+    [data, mask, frames, turns, signals, baseline.range],
+  )
+  const usual = useMemo(
+    () => baseline.range && profile(frames, behaviour.runs, baseline.range),
+    [baseline.range, frames, behaviour],
   )
   const filtered = useMemo(
     () =>
@@ -182,7 +189,10 @@ export function Player({
     [frames, behaviour, tells, seconds],
   )
   const asked = useMemo(() => findQuestions(report.transcript, turns), [report, turns])
-  const questions = useMemo(() => reactions(asked, tells, frames, risk), [asked, tells, frames, risk])
+  const questions = useMemo(
+    () => reactions(asked, tells, frames, risk, behaviour.readings),
+    [asked, tells, frames, risk, behaviour],
+  )
   const [scoreFrame, viewScore] = useState<number | null>(null)
   const [help, showHelp] = useState(false)
   const explain = () => {
@@ -526,6 +536,19 @@ export function Player({
             <span>Focus</span>
           </button>
           <button
+            className="focus-button"
+            aria-label="Set a baseline"
+            aria-pressed={!!baseline.range}
+            title="Compare with how they normally behave"
+            onClick={() => {
+              video.current?.pause()
+              baseline.edit(!baseline.editing)
+            }}
+          >
+            <Scale size={18} />
+            <span>Baseline</span>
+          </button>
+          <button
             aria-label="Overlays"
             title="Overlays (O)"
             className="overlay-switch"
@@ -551,7 +574,21 @@ export function Player({
           </p>
         ),
       )}
-      <FocusBar control={control} data={data} current={current} jump={jump} />
+      <div className="scopes">
+        <FocusBar control={control} data={data} current={current} jump={jump} />
+        <BaselineBar
+          control={baseline}
+          duration={report.duration}
+          now={() => time}
+          suggest={() => {
+            const found = calmStretch(frames, behaviour, tells)
+            if (found) jump(found.start + 0.0001)
+            return found
+          }}
+          play={(range) => playSpan(range.start, range.end, 'Couldn’t play the baseline.')}
+          follow={focus ? undefined : (at) => void control.apply(at.toFixed(3), true)}
+        />
+      </div>
       {control.open && <FocusDialog control={control} time={time} />}
       <div className="hero">
         <Monitor frames={displayFrames} current={current} seek={seek} reading={reading} />
@@ -639,6 +676,7 @@ export function Player({
           questions,
           band,
         }}
+        baseline={baseline.range}
         filter={tab === 'Tells' ? tellFilter : 'All tells'}
         active={openTell ?? activeTell}
         change={changeWindow}
@@ -673,6 +711,12 @@ export function Player({
               runs={behaviour.runs}
               shifts={reading?.count ?? 0}
               open={openTell}
+              usual={usual}
+              setBaseline={() => {
+                video.current?.pause()
+                baseline.edit(true)
+                scrollTo({ top: 0, behavior: 'smooth' })
+              }}
               inspect={(tell) => (tell ? pick(tell) : setTell(null))}
             />
             <Gaze {...{ data, current, tells, jump }} runs={behaviour.runs} />

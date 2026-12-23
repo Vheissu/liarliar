@@ -54,6 +54,8 @@ export interface Job {
 export interface Report extends Job {
   speakerTurns?: SpeakerTurn[]
   examples?: number[]
+  // The warm-up from a hot seat recording, in seconds.
+  baseline?: [number, number]
   answers?: Answer[]
   duration: number
   width: number
@@ -193,7 +195,8 @@ export function exportData(
           },
           behaviour: {
             definition:
-              'Distinct sustained shifts in two seconds relative to recent readings. No measure of honesty.',
+              'Distinct sustained shifts in two seconds relative to the baseline, or to recent readings without one. No measure of honesty.',
+            baseline: behaviour.baseline,
             scope: behaviour.labelled
               ? 'Speaker turn and continuous shot'
               : 'Continuous shot, movement only',

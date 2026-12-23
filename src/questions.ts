@@ -26,6 +26,8 @@ export type Reaction = Question & {
   // Seconds between the question and the first word back.
   delay?: number
   peak: number
+  // The most signals outside their usual range at once.
+  shifts: number | null
   visible: boolean
 }
 
@@ -89,6 +91,7 @@ export function reactions(
   tells: Tell[],
   frames: Frame[],
   risk: Pick<Risk, 'runs' | 'scores'>,
+  readings: ({ count: number | null } | null)[] = [],
 ): Reaction[] {
   const last = frames.at(-1)?.[0] ?? 0
   return questions.map((q, i) => {
@@ -100,12 +103,15 @@ export function reactions(
       if (!kinds.has(t.kind)) kinds.set(t.kind, t)
     }
     let peak = -1,
-      seen = 0
+      seen = 0,
+      shifts: number | null = null
     const a = atTime(frames, q.end),
       b = atTime(frames, until)
     for (let n = a; n <= b; n++) {
       if (risk.runs[n]) seen++
       peak = Math.max(peak, risk.scores[n])
+      const count = readings[n]?.count
+      if (count != null) shifts = Math.max(shifts ?? 0, count)
     }
     return {
       ...q,
@@ -114,6 +120,7 @@ export function reactions(
       tells: [...kinds.values()].sort((x, y) => x.at - y.at),
       delay: q.reply && Math.max(0, q.reply.start - q.end),
       peak,
+      shifts,
       visible: seen > 0.4 * (b - a + 1),
     }
   })

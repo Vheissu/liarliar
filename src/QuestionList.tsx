@@ -58,6 +58,10 @@ const Row = memo(function Row({
           <dd className="number">{item.delay == null ? '–' : item.delay.toFixed(1) + 's'}</dd>
         </div>
         <div>
+          <dt>Shifts</dt>
+          <dd className="number">{item.shifts ?? '–'}</dd>
+        </div>
+        <div>
           <dt>Peak</dt>
           <dd className="number" style={{ color: riskColour(item.peak) }}>
             {item.peak < 0 ? '–' : item.peak}

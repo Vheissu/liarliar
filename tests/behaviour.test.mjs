@@ -106,3 +106,22 @@ test('a speaker’s typical range and variability govern the result', () => {
   })
   assert.equal(noisy.clusters.length, 0)
 })
+
+test('a chosen baseline outlasts cuts and the first seconds of a shot', () => {
+  const frames = Array.from({ length: 25 * 40 }, (_, i) => {
+    const t = i / 25
+    // Calm for ten seconds, then a new shot where the head sits at 30 degrees.
+    return [t, 115, -1, t < 20 ? 4 : 30, 2, i === 500 ? 1 : 0]
+  })
+  const turns = [{ speaker: 'A', start: 0, end: 40 }]
+  const mask = focusMask(frames.length, null)
+  const rolling = analyseBehaviour(frames, turns, mask)
+  assert.equal(rolling.readings[540].count, null, 'the rolling baseline restarts at the cut')
+  assert.equal(rolling.readings[900].count, 0, 'and soon accepts the new position')
+  const fixed = analyseBehaviour(frames, turns, mask, undefined, [], { start: 0, end: 10 })
+  assert.equal(fixed.readings[300].count, 0)
+  const shift = fixed.readings[900].signals.find((s) => s.metric === 'head')
+  assert.ok(shift.shifted && shift.baseline === 4)
+  assert.equal(fixed.readings[900].since, 0)
+  assert.deepEqual(fixed.baseline, { start: 0, end: 10 })
+})

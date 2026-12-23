@@ -19,6 +19,8 @@ export type Reading = {
 }
 export type Cluster = { start: number; peak: number; end: number; reading: Reading }
 export type Behaviour = {
+  // Set when a chosen stretch replaced the rolling reference.
+  baseline: { start: number; end: number } | null
   runs: Int32Array
   readings: (Reading | null)[]
   clusters: Cluster[]
@@ -67,10 +69,10 @@ const historySeconds = 20
 const minHistory = 2
 type Bin = { time: number; values: (number | null)[] }
 
-function compare(bins: Bin[], allowPitch: boolean): Shift[] {
+function compare(bins: Bin[], allowPitch: boolean, chosen?: Bin[]): Shift[] {
   const now = bins.at(-1)!.time
   const recent = bins.filter((b) => b.time > now - windowSeconds + 1e-5)
-  const prior = bins.slice(0, bins.length - recent.length)
+  const prior = chosen ?? bins.slice(0, bins.length - recent.length)
   if (prior.length * bin < minHistory) return []
   const signals: Shift[] = []
   for (let i = allowPitch ? 0 : 1; i < metrics.length; i++) {
@@ -138,14 +140,54 @@ function speakerTrack(frames: Frame[], turns: SpeakerTurn[]) {
   return { speakers, labelled: intervals.length > 0 }
 }
 
+function binned(frames: Frame[], mask: Uint8Array, range: { start: number; end: number }) {
+  const bins: Bin[] = []
+  let rows: Frame[] = []
+  const flush = () => {
+    if (rows.length >= 2)
+      bins.push({
+        time: rows[0][0],
+        values: metrics.map((_, col) => {
+          const valid = rows.map((row) => row[col + 1]).filter((v): v is number => v != null)
+          return valid.length >= Math.max(2, rows.length / 2) ? median(valid) : null
+        }),
+      })
+    rows = []
+  }
+  for (let i = 0; i < frames.length && frames[i][0] <= range.end; i++) {
+    const f = frames[i]
+    if (f[0] < range.start) continue
+    if (rows.length && (f[5] || f[0] - rows[0][0] >= bin - 1e-6)) flush()
+    if (mask[i] && f[3] != null) rows.push(f)
+  }
+  flush()
+  return bins
+}
+
+const jawColumn = 14
+function speaking(frames: Frame[], index: number, time: number) {
+  let low = Infinity,
+    high = -Infinity
+  for (let i = index; i >= 0 && frames[i][0] > time - windowSeconds; i--) {
+    const jaw = frames[i][jawColumn]
+    if (jaw == null) continue
+    low = Math.min(low, jaw)
+    high = Math.max(high, jaw)
+  }
+  return high - low > 0.035
+}
+
 export function analyseBehaviour(
   frames: Frame[],
   turns: SpeakerTurn[],
   mask: Uint8Array,
   landmarks?: Uint16Array,
   points: number[] = [],
+  baseline: { start: number; end: number } | null = null,
 ): Behaviour {
   const { speakers, labelled } = speakerTrack(frames, turns)
+  // A chosen baseline stays fixed across cuts and speaker turns.
+  const chosen = baseline ? binned(frames, mask, baseline) : undefined
   const readings: (Reading | null)[] = Array(frames.length).fill(null)
   const clusters: Cluster[] = []
   const runs = new Int32Array(frames.length)
@@ -212,11 +254,13 @@ export function analyseBehaviour(
       history.push({ time: t, values })
       while (history[0].time <= t - windowSeconds - historySeconds) history.shift()
       first = i
-      const signals = compare(history, labelled)
+      // Labels say when a voice changes. Without them, a fixed baseline can
+      // still use pitch while the jaw on screen is moving.
+      const signals = compare(history, chosen ? speaking(frames, i, t) : labelled, chosen)
       const count = signals.length >= 2 ? signals.filter((s) => s.shifted).length : null
       reading = {
         speaker,
-        since: Math.max(since, t - windowSeconds - historySeconds),
+        since: baseline?.start ?? Math.max(since, t - windowSeconds - historySeconds),
         time: t,
         signals,
         count,
@@ -238,7 +282,7 @@ export function analyseBehaviour(
     readings[i] = reading
   }
   if (active) active.end = frames.at(-1)![0]
-  return { readings, clusters, labelled, runs }
+  return { baseline, readings, clusters, labelled, runs }
 }
 
 export function excerpt(segments: Segment[], time: number) {

@@ -246,6 +246,7 @@ export function Roll({
   change,
   questions,
   band,
+  baseline,
 }: {
   data: Analysis
   time: number
@@ -264,6 +265,7 @@ export function Roll({
   change: (seconds: WindowSeconds) => void
   questions: Reaction[]
   band: { start: number; end: number } | null
+  baseline: { start: number; end: number } | null
 }) {
   const {
     report: { duration, transcript },
@@ -473,6 +475,15 @@ export function Roll({
               {labels.map((t) => (
                 <i key={t} className="roll-line" style={{ left: percent(t, duration) }} />
               ))}
+              {baseline && (
+                <i
+                  className="roll-base"
+                  style={{
+                    left: percent(baseline.start, duration),
+                    width: percent(baseline.end - baseline.start, duration),
+                  }}
+                />
+              )}
               {band && (
                 <i
                   className="roll-band"

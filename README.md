@@ -36,6 +36,14 @@ Use the arrows to jump between appearances. **Skip others** plays matching stret
 
 The tracker follows one face at a time. It can miss someone in a group shot or match a similar face. A visible person may be listening to another speaker. The audio comes from the recording’s mix.
 
+## Baseline
+
+A movement only stands out next to what’s normal for that person. Select **Baseline** and mark a stretch where they talk about something easy, such as their name or their job. **Find a calm stretch** suggests one with steady speech and no tells. Leave **Follow this person** ticked when more than one person appears.
+
+With a baseline set, **Signal shifts** and the lie risk compare each moment with that stretch instead of the last 20 seconds. The panel beside the list shows how pitch, blinks, eyes, head, body and hands differ within five seconds of the playhead. Coloured bars mark the larger changes.
+
+One camera angle works best. From another angle the same person’s head and eyes appear to sit somewhere else.
+
 ## Tells
 
 Pick a group from the menu above the list, or a lane on the chart roll. Choose **Mismatch** to find a head shake near an affirmative response, or a nod near a negative one. **In sync** finds the opposite pairings. The word matcher recognises short English responses and requires word timing and visible jaw movement. A voice change near the gesture is marked in **Details**.
@@ -151,7 +159,7 @@ The graph scales each trace to its visible range. Gaps indicate missing readings
 
 ## Signal shifts
 
-A dashed line marks each signal’s recent median. Open **Signal shifts** to see the baseline, its range and the observed reading. Each sustained change counts once in the two-second window. Two or more different signals moving outside their ranges make a cluster. The **Signal shifts** tab lists the strongest point in each stretch.
+A dashed line marks each signal’s recent median, or its median in the baseline you set. Open **Signal shifts** to see the baseline, its range and the observed reading. Each sustained change counts once in the two-second window. Two or more different signals moving outside their ranges make a cluster. The **Signal shifts** tab lists the strongest point in each stretch.
 
 A change of speaker, a cut or a break in tracking resets the baseline. With too little history, the player shows a dash. Recordings without speaker labels use visual signals alone. The [research notes](docs/research.md) cover the thresholds and limits.
 

@@ -6,8 +6,11 @@ import {
   ChevronLeft,
   ChevronRight,
   Play,
+  Scale,
   Scissors,
 } from 'lucide-react'
+import { compareProfiles, profile, type Profile } from './baseline'
+import { Differences } from './BaselineBar'
 import { finish, onset, patterns, type Combination } from './combinations'
 import { timecode, type Analysis } from './model'
 import { breakdown, type Moment, type Risk } from './risk'
@@ -33,6 +36,8 @@ export function MomentPanel({
   jump,
   replay,
   makeClip,
+  usual,
+  setBaseline,
 }: {
   data: Analysis
   risk: Risk
@@ -48,6 +53,9 @@ export function MomentPanel({
   jump: (time: number) => void
   replay: (moment: Moment) => void
   makeClip: (moment: Moment, title: string) => void
+  // How this person behaves in the chosen baseline.
+  usual: Profile | null
+  setBaseline: () => void
 }) {
   const [mode, setMode] = useState('all')
   const { frames } = data.signals
@@ -75,6 +83,12 @@ export function MomentPanel({
     items.length > 0
       ? { at: open?.at ?? driver!.at, start: Math.min(from, ...items.map((t) => t.start)), end: to }
       : momentAround(risk, frames, current)
+  // Half-second steps keep the numbers readable during playback.
+  const middle = Math.round(time * 2) / 2
+  const changes = useMemo(
+    () => usual && compareProfiles(profile(frames, runs, { start: middle - 5, end: middle + 5 }), usual),
+    [usual, frames, runs, middle],
+  )
   const points = Object.entries(breakdown(risk, current, shifts)).filter(([, n]) => n)
   return (
     <section className="moment" aria-label="This moment">
@@ -159,6 +173,14 @@ export function MomentPanel({
           </p>
         )
       })}
+      {changes ? (
+        <Differences changes={changes} />
+      ) : (
+        <button className="baseline-hint" onClick={setBaseline}>
+          <Scale size={16} />
+          Set a baseline to see what’s unusual for them
+        </button>
+      )}
       {points.length > 0 && (
         <details className="moment-points">
           <summary>How it scored {score}</summary>

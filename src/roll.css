@@ -221,6 +221,14 @@
   background: #ffffff14;
   pointer-events: none;
 }
+.roll-base {
+  position: absolute;
+  inset: 0 auto 22px 0;
+  min-width: 3px;
+  background: #76f4bf17;
+  border-top: 2.5px solid var(--accent);
+  pointer-events: none;
+}
 .roll-flags {
   position: relative;
   height: var(--flags);

@@ -106,7 +106,7 @@
 }
 .question dl {
   display: grid;
-  grid-template-columns: auto auto;
+  grid-template-columns: repeat(3, auto);
   gap: 18px;
   align-content: start;
   text-align: right;

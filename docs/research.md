@@ -136,6 +136,19 @@ The player excludes **In sync** gestures from scoring. It calculates the stronge
 
 **Overlapping** scores shared detection windows and individual tells. **Within 2s** adds short sequences, and **Within 4s** includes both shorter and longer sequences. The chart keeps the highest reading in each display column. Rankings use the original frame scores and keep peaks in the same continuous shot at least five seconds apart.
 
+## Baseline
+
+Polygraph examiners compare answers to the questions that matter with answers to [comparison questions](https://www.nationalacademies.org/read/10420/chapter/12). Jack Schafer, a retired FBI agent, [describes a similar approach](https://www.psychologytoday.com/us/blog/let-their-words-do-the-talking/201712/detecting-deception-is-possible-not-easy) to conversation. Watch someone while they have no reason to lie, then look for clusters of changes. The idea is popular and the evidence is thin. A [2019 update](https://pubmed.ncbi.nlm.nih.gov/30284848/) of the National Academy of Sciences review called the scientific basis of comparison questions weak and the error rate unknown.
+
+A chosen baseline replaces the rolling one described under [Calculation](#calculation) and stays fixed across cuts and speaker turns. Pitch only counts while the jaw on screen is moving. The comparison panel measures five seconds either side of the playhead.
+
+- Pitch, shoulder speed and wrist speed use medians. Wrist speed takes the faster visible wrist.
+- Blinks use a rate per minute. They follow the same 55–480 ms rule as the blink tells.
+- Eyes and head use the distance travelled each second between 200 ms averages, which keeps landmark jitter from adding up.
+- A bar gains colour when pitch changes by at least 12% and 8 Hz, or another measure changes by at least 60% and passes a small minimum. We chose these limits by replaying interviews.
+
+**Find a calm stretch** looks for 20 seconds in one shot with a moving jaw and voiced sound. It prefers stretches with no tells, few signal shifts and an earlier start. A short recording can give a stretch of 12 or 8 seconds.
+
 ## Clusters
 
 A [book review in the CIA’s Studies in Intelligence](https://www.cia.gov/resources/csi/static/Intel-Officers-Bookshelf-57.1.pdf#page=3) describes how former examiners considered the timing of several verbal and nonverbal cues together. The review gives no accuracy test for a video classifier. [Hartwig and Bond (2014)](https://doi.org/10.1002/acp.3052) estimated that combining cues could distinguish true and false messages above chance. Their studies included speech content. That result doesn’t establish an accuracy rate for a frame of video.

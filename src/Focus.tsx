@@ -174,8 +174,8 @@ export function FocusBar({
   const { focus, clear, skip, setSkip, busy, edit } = control
   if (!focus)
     return busy ? (
-      <div className="progress">
-        <UserRoundSearch size={18} />
+      <div className="scope-chip" role="status">
+        <UserRoundSearch size={16} className="mint" />
         Matching tracked faces…<button onClick={clear}>Cancel</button>
       </div>
     ) : null
@@ -186,9 +186,10 @@ export function FocusBar({
   const previous = index < 0 ? (next < 0 ? ranges.length - 1 : next - 1) : index - 1
   const go = (n: number) => jump(frames[ranges[n][0]][0] + 0.0001)
   return (
-    <div className="focus-bar">
-      <button onClick={edit} title="Edit examples">
-        <UserRoundSearch size={17} /> {focus.examples.map((t) => timecode(t)).join(', ')}
+    <div className="scope-chip focus-bar">
+      <UserRoundSearch size={16} className="mint" />
+      <button onClick={edit} title="Edit focus">
+        Focus <span className="number">{focus.examples.map((t) => timecode(t)).join(', ')}</span>
       </button>
       <div className="appearances">
         <button aria-label="Previous appearance" disabled={previous < 0} onClick={() => go(previous)}>
@@ -204,7 +205,7 @@ export function FocusBar({
         Skip others
       </label>
       <button onClick={clear} aria-label="Clear focus" title="Clear focus">
-        <X size={17} />
+        <X size={16} />
       </button>
     </div>
   )

@@ -937,46 +937,11 @@ video {
   justify-content: space-between;
   margin-top: 8px;
 }
-.focus-bar {
-  margin: -4px 0 12px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  font-size: 13px;
-  color: var(--soft);
-}
-.focus-bar > button:first-child {
-  color: var(--accent);
-  justify-content: flex-start;
-  max-width: 43%;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  text-align: left;
-}
-.focus-bar button {
-  height: auto;
-  min-height: 30px;
-}
-.focus-bar label {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  cursor: pointer;
-}
-.focus-bar input {
-  accent-color: var(--accent);
-  width: 14px;
-  height: 14px;
-}
 .appearances {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 4px;
   font-variant-numeric: tabular-nums;
-}
-.appearances button {
-  width: 26px;
 }
 
 /* Dialogs */
@@ -1256,23 +1221,6 @@ kbd {
   }
   .progress-left {
     flex: 1;
-  }
-  .focus-bar {
-    display: grid;
-    grid-template-columns: 1fr auto auto;
-    gap: 0 9px;
-    font-size: 12px;
-  }
-  .focus-bar > button:first-child {
-    max-width: none;
-    grid-column: 1/3;
-  }
-  .focus-bar > button:last-child {
-    grid-column: 3;
-    grid-row: 1;
-  }
-  .focus-bar label {
-    margin: 0;
   }
   /* On a phone the docked video pins to the top, above whatever you read. */
   .screen.docked {
