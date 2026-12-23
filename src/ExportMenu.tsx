@@ -3,7 +3,7 @@ import { ChevronDown, Download } from 'lucide-react'
 
 export type ExportItem = { label: string; kind: string; act: () => void; disabled?: boolean }
 
-export function ExportMenu({ items }: { items: ExportItem[] }) {
+export function ExportMenu({ items, busy }: { items: ExportItem[]; busy: boolean }) {
   const [open, setOpen] = useState(false)
   return (
     <div
@@ -20,9 +20,11 @@ export function ExportMenu({ items }: { items: ExportItem[] }) {
         aria-label="Export analysis"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
+        aria-busy={busy}
+        disabled={busy}
       >
         <Download size={16} />
-        <span>Export</span>
+        <span role="status">{busy ? 'Preparing…' : 'Export'}</span>
         <ChevronDown size={14} />
       </button>
       {open && (

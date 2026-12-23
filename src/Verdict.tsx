@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { EyeOff, Play } from 'lucide-react'
 import { measures } from './baseline'
 import type { Reaction } from './questions'
-import { record, saveGuess, savedGuesses, strength, strongest } from './seat'
+import { record, saveGuess, savedGuesses, strength, strongest, whichLied } from './seat'
 import { groups } from './TellReview'
 import type { Tell } from './tells'
 import './verdict.css'
@@ -51,11 +51,6 @@ export function Signs({ item, inspect }: { item: Reaction; inspect: (t: Tell) =>
   )
 }
 
-const list = (numbers: number[]) =>
-  numbers.length < 2
-    ? 'Question ' + numbers[0]
-    : 'Questions ' + numbers.slice(0, -1).join(', ') + ' and ' + numbers.at(-1)
-
 // Commit to one answer, let the person say what was true, and keep score
 // against picking at random.
 export function Verdict({
@@ -95,7 +90,7 @@ export function Verdict({
             {caught
               ? 'Caught. Question ' + pick.number + ' was a lie'
               : guess.lies.length
-                ? 'Missed. The lie was ' + list(guess.lies).toLowerCase()
+                ? 'Missed. T' + whichLied(guess.lies).slice(1)
                 : 'Missed. Every answer was true'}
           </h3>
         ) : (

@@ -100,6 +100,12 @@ export function strongest(items: Reaction[]) {
   return strength(ranked[0]) > strength(ranked[1]) ? ranked[0] : null
 }
 
+// “the lie was question 2” or “the lies were questions 1, 2 and 4”.
+export const whichLied = (lies: number[]) =>
+  lies.length > 1
+    ? 'the lies were questions ' + lies.slice(0, -1).join(', ') + ' and ' + lies.at(-1)
+    : 'the lie was question ' + lies[0]
+
 // `chance` is how often a random pick would have landed on a lie that round.
 export type Guess = { id: string; lies: number[]; right: boolean; chance: number }
 

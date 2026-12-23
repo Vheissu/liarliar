@@ -3,6 +3,7 @@ import {
   ChevronDown,
   Clapperboard,
   Eye,
+  FileText,
   FlaskConical,
   Gamepad2,
   Gauge,
@@ -153,6 +154,17 @@ const topics: { title: string; icon: LucideIcon; body: ReactNode }[] = [
         <strong>Scan transcript</strong> compares statements from the whole recording. A reversal means
         someone describes changing their mind. A tension means both statements could still be true. Play
         both quotes before you decide, or use <strong>Pick two quotes</strong> to choose your own.
+      </p>
+    ),
+  },
+  {
+    title: 'Case file',
+    icon: FileText,
+    body: (
+      <p>
+        <strong>Export → Case file</strong> saves a report you can send or print. It holds the charts, the
+        strongest moments with a still and the words spoken, and what else could explain each tell. Set a
+        focus first to leave everyone else out.
       </p>
     ),
   },

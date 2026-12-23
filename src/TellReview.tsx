@@ -33,7 +33,7 @@ const icons = {
 // The order here sets the order of every legend, lane and stack.
 export const groups = Object.fromEntries(
   (Object.keys(icons) as TellGroup[]).map((name) => [name, { icon: icons[name], ...palette[name] }]),
-) as Record<TellGroup, { icon: typeof Eye; colour: string; ink: string }>
+) as Record<TellGroup, (typeof palette)[TellGroup] & { icon: typeof Eye }>
 
 function words(tell: Tell, report: Report) {
   return (

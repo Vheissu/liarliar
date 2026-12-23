@@ -139,6 +139,12 @@ Automatic cuts favour pauses and sentence endings within six seconds before and 
 
 Both formats render locally with FFmpeg, OpenCV and Pillow and use H.264 at 30 fps. The renderer normalises the source audio and adds a short fade at each cut. It burns in the tracking overlays and captions using the saved measurements and transcript. Longer transcript segments split across caption pages using estimated timing. Clips without transcript coverage have no captions.
 
+## Case file
+
+Choose **Export → Case file** for a report you can read, send or print. It’s one HTML file with the charts, stills, fonts and links inside, so it opens in any browser without Liar Liar. It holds up to five of the strongest moments with the frame, the tells and the words spoken, replies that reach two signs, contradictions from a scan you’ve already run, and other explanations for every tell it mentions.
+
+The file follows the current focus, baseline and **Group tells** setting. A hot seat file leads with the questions and the pick. Building one happens in the browser and sends nothing.
+
 ## Playback
 
 | Control | Action |

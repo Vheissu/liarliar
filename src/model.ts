@@ -3,6 +3,7 @@ import { rules, breakdown, type Risk } from './risk'
 import { patterns, type Combination, type WindowSeconds } from './combinations'
 import { trackEyes, type EyeTrack } from './eyes'
 import { palette } from './palette'
+import { timecode } from './frames'
 import type { Reaction } from './questions'
 import type { Tell } from './tells'
 import type { Behaviour, Focus, SpeakerTurn } from './behaviour'
@@ -84,27 +85,12 @@ export interface HistoryData {
 export const sampleURL =
   'https://commons.wikimedia.org/wiki/File:PRISM_-_Snowden_Interview_-_Laura_Poitras_HQ.webm'
 
-export function timecode(time: number, decimals = false) {
-  const seconds = Math.max(0, time)
-  const hh = Math.floor(seconds / 3600)
-  const mm = Math.floor(seconds / 60) % 60
-  const ss = Math.floor(seconds) % 60
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return (
-    (hh ? hh + ':' : '') +
-    pad(mm) +
-    ':' +
-    pad(ss) +
-    (decimals ? '.' + pad(Math.floor(seconds * 100 + 0.000001) % 100) : '')
-  )
-}
-
 export function formatValue(metric: Metric, v: number | null) {
   if (v == null) return '–'
   return v.toFixed(metric === 'pitch' ? 0 : 1).replace('-', '−')
 }
 
-export { atTime } from './frames'
+export { atTime, timecode } from './frames'
 
 export const urlFor = (id: string, asset: string) => '/api/analyses/' + id + '/' + asset
 

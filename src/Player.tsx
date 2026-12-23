@@ -33,6 +33,7 @@ import { Review, type ReviewTab } from './Review'
 import { scoreRisk, type Moment } from './risk'
 import { RiskDialog, RiskMeter } from './RiskMeter'
 import { Roll } from './Roll'
+import { saveCase } from './saveCase'
 import { askedQuestions } from './seat'
 import { SpotTheTell } from './SpotTheTell'
 import { TellDetails, TellOverlay } from './TellReview'
@@ -81,6 +82,7 @@ export function Player({
     create: boolean
   } | null>(null)
   const [error, setError] = useState('')
+  const [preparing, setPreparing] = useState(false)
   const [tab, setTab] = useState<ReviewTab>(report.questions?.length ? 'Questions' : 'Tells')
   const [shiftDetail, inspectShifts] = useState<Reading | null | undefined>(undefined)
   const [tellFilter, setTellFilter] = useState('All tells')
@@ -484,6 +486,18 @@ export function Player({
     requestAnimationFrame(() => document.querySelector('.review')?.scrollIntoView({ block: 'start' }))
   }
 
+  async function printCase() {
+    video.current?.pause()
+    setPreparing(true)
+    try {
+      await saveCase(data, { risk, tells, questions, usual, baseline: baseline.range, focused: !!focus })
+    } catch {
+      setError('Couldn’t build the case file. Try again.')
+    } finally {
+      setPreparing(false)
+    }
+  }
+
   const save = (kind: 'report' | 'frames' | 'text') =>
     exportData(data, kind, behaviour, focus, mask, tells, risk, questions, {
       windowSeconds: seconds,
@@ -504,6 +518,7 @@ export function Player({
           { label: 'Contradictions', kind: '9:16', act: () => openTab('Contradictions') },
         ]
       : []),
+    { label: 'Case file', kind: 'HTML', act: () => void printCase(), disabled: control.busy },
     { label: 'Analysis report', kind: 'JSON', act: () => save('report') },
     { label: 'Frame data', kind: 'CSV', act: () => save('frames') },
     ...(spoken ? [{ label: 'Transcript', kind: 'TXT', act: () => save('text') }] : []),
@@ -567,7 +582,7 @@ export function Player({
             <span>Overlays</span>
             <span className="switch" />
           </button>
-          <ExportMenu items={exports} />
+          <ExportMenu items={exports} busy={preparing} />
         </div>
       </div>
       {report.warnings.map((w) =>
